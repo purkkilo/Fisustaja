@@ -20,6 +20,8 @@ function valueMatches(actual, expected) {
       return expected.$in.map(String).includes(String(actual));
     if ("$lte" in expected) return new Date(actual) <= new Date(expected.$lte);
     if ("$ne" in expected) return String(actual) !== String(expected.$ne);
+    if ("$nin" in expected)
+      return !expected.$nin.map(String).includes(String(actual));
   }
   return String(actual) === String(expected);
 }

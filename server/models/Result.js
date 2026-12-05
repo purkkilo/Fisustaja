@@ -64,4 +64,9 @@ const ResultSchema = new Schema({
   },
 });
 
+// one boat number per competition (signing on two laptops at once)
+ResultSchema.index({ competition_id: 1, boat_number: 1 }, { unique: true });
+// results are listed per competition and per cup
+ResultSchema.index({ cup_id: 1 });
+
 module.exports = Result = mongoose.model("results", ResultSchema);

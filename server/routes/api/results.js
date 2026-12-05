@@ -1,7 +1,13 @@
 const express = require("express");
 const { pickQuery, parseObjectId } = require("../../utils/query");
 const { publicScope, userScope } = require("../../utils/publicScope");
-const { sanitizeUpdate } = require("../../utils/updates");
+const { sanitizeUpdate, updatedValue } = require("../../utils/updates");
+const {
+  boatNumberTaken,
+  duplicateInBatch,
+  isDuplicateKeyError,
+  failTaken,
+} = require("../../utils/boatNumbers");
 const { ok, created, mutated, fail } = require("../../utils/responses");
 const { requireParentCompetitionAccess } = require("../../utils/ownership");
 const router = express.Router();
@@ -81,6 +87,14 @@ router.post("/", requireAuth, async (req, res, next) => {
       if (!parent) return;
     }
 
+    const twice = duplicateInBatch(req.body);
+    if (twice !== null) return failTaken(res, twice);
+    for (const item of req.body) {
+      if (await boatNumberTaken(item.competition_id, item.boat_number)) {
+        return failTaken(res, item.boat_number);
+      }
+    }
+
     if (req.body.length === 1) {
       const saved = await new Result(req.body[0]).save();
       return created(res, saved);
@@ -88,6 +102,8 @@ router.post("/", requireAuth, async (req, res, next) => {
     const saved = await Result.insertMany(req.body);
     return created(res, saved);
   } catch (err) {
+    if (isDuplicateKeyError(err))
+      return failTaken(res, err.keyValue?.boat_number);
     return next(err);
   }
 });
@@ -102,10 +118,17 @@ router.put("/:id/update", requireAuth, async (req, res, next) => {
     if (error) return fail(res, 400, error);
     if (!Object.keys(update).length) return mutated(res);
 
+    const boatNumber = updatedValue(update, "boat_number");
+    if (await boatNumberTaken(result.competition_id, boatNumber, result._id)) {
+      return failTaken(res, boatNumber);
+    }
+
     const updateResult = await Result.updateOne({ _id: result._id }, update);
     if (updateResult.matchedCount === 0) return fail(res, 404, "Not found");
     return mutated(res);
   } catch (err) {
+    if (isDuplicateKeyError(err))
+      return failTaken(res, err.keyValue?.boat_number);
     return next(err);
   }
 });
@@ -119,12 +142,22 @@ router.put("/update-many", requireAuth, async (req, res, next) => {
 
     const { update, error } = sanitizeUpdate(req.body.valueToSet, PROTECTED);
     if (error) return fail(res, 400, error);
+    const boatNumber = updatedValue(update, "boat_number");
+    // one number for many boats would sign the same number in twice
+    if (boatNumber !== undefined && ids.length > 1) {
+      return failTaken(res, boatNumber);
+    }
 
-    const objectIds = [];
+    const found = [];
     for (const id of ids) {
       const result = await requireResultAccess(req, res, id);
       if (!result) return;
-      objectIds.push(result._id);
+      found.push(result);
+    }
+    const objectIds = found.map((r) => r._id);
+
+    if (await boatNumberTaken(found[0].competition_id, boatNumber, objectIds)) {
+      return failTaken(res, boatNumber);
     }
 
     if (Object.keys(update).length) {
@@ -132,6 +165,8 @@ router.put("/update-many", requireAuth, async (req, res, next) => {
     }
     return mutated(res);
   } catch (err) {
+    if (isDuplicateKeyError(err))
+      return failTaken(res, err.keyValue?.boat_number);
     return next(err);
   }
 });
@@ -153,6 +188,12 @@ router.put("/:id/replace", requireAuth, async (req, res, next) => {
     delete replacement._id;
     replacement.competition_id = competitionId;
 
+    if (
+      await boatNumberTaken(competitionId, replacement.boat_number, result._id)
+    ) {
+      return failTaken(res, replacement.boat_number);
+    }
+
     const updateResult = await Result.replaceOne(
       { _id: result._id },
       replacement,
@@ -160,6 +201,8 @@ router.put("/:id/replace", requireAuth, async (req, res, next) => {
     if (updateResult.matchedCount === 0) return fail(res, 404, "Not found");
     return mutated(res);
   } catch (err) {
+    if (isDuplicateKeyError(err))
+      return failTaken(res, err.keyValue?.boat_number);
     return next(err);
   }
 });
@@ -171,6 +214,8 @@ router.put("/replace-many", requireAuth, async (req, res, next) => {
     }
 
     const ops = [];
+    const ids = [];
+    const checks = [];
     for (const item of req.body) {
       const existing = await requireResultAccess(req, res, item._id);
       if (!existing) return;
@@ -190,11 +235,23 @@ router.put("/replace-many", requireAuth, async (req, res, next) => {
           replacement,
         },
       });
+      ids.push(existing._id);
+      checks.push(replacement);
+    }
+
+    const twice = duplicateInBatch(checks);
+    if (twice !== null) return failTaken(res, twice);
+    for (const item of checks) {
+      if (await boatNumberTaken(item.competition_id, item.boat_number, ids)) {
+        return failTaken(res, item.boat_number);
+      }
     }
 
     await Result.bulkWrite(ops);
     return mutated(res);
   } catch (err) {
+    if (isDuplicateKeyError(err))
+      return failTaken(res, err.keyValue?.boat_number);
     return next(err);
   }
 });
