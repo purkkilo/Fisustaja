@@ -9,11 +9,12 @@ The results used as example data come from [savo-karjalacup](https://www.savokar
 ## Features
 
 - **Competitions and cups**: create competitions with their own fish species, multipliers and schedule, and link them into a cup with cumulative points
-- **Signing**: register boats and teams into a competition
-- **Weighing**: weigh queue, per-species weight inputs, biggest fish entries and live standings while the weighing is going on
+- **Signing**: register boats and teams into a competition, or import them from a CSV file; a boat number can only be used once per competition
+- **Weighing**: weigh queue that narrows down as you type, per-species weight inputs, biggest fish entries, live standings and Undo after a save. Signing and weighing refresh on their own, so several laptops can work at once
+- **Race-day status**: the server keeps one status per competition (draft, signing, weighing, all in, final) and calculates all points, placements and cup points
 - **Results**: individual and team results, podium, biggest fishes, biggest catches and statistics charts
-- **Cup overview**: standings and statistics across all competitions in a cup
-- **Sharing**: PDF and CSV export, plus public result pages for competitions and cups marked as public (shareable link or the phone's share sheet)
+- **Cup overview**: standings and statistics across all competitions in a cup; a new competition can copy its settings from the cup's previous one
+- **Sharing**: PDF and CSV export, plus phone-friendly public result pages for competitions and cups marked as public (shareable link or the phone's share sheet) and a public page listing what is live now and what just finished
 - **Accounts**: login with httpOnly cookies and login rate limiting; admins create users and see everyone's cups and competitions
 - Finnish and English UI, light and dark theme
 
@@ -57,6 +58,15 @@ npm run build-app   # builds the client into server/public
 npm start           # Express serves the API and the built client
 ```
 
+On start the server moves competitions saved by older versions from `state` / `isFinished` to `status` and stores their points and placements. Results have a unique index on competition and boat number; if an old database already has the same boat number twice in one competition, MongoDB can't build that index (the server logs it and keeps running) until the duplicates are fixed:
+
+```js
+db.results.aggregate([
+  { $group: { _id: { c: "$competition_id", b: "$boat_number" }, n: { $sum: 1 } } },
+  { $match: { n: { $gt: 1 } } },
+])
+```
+
 ### Tests and linting
 
 ```bash
@@ -90,6 +100,7 @@ client/          Vue app (Vite)
   src/locales/     fi / en translations
 server/          Express API
   routes/api/      competitions, cups, results, fishes, users
+  utils/scoring.js points, placements, cup points and status (the only place they are calculated)
   models/          Mongoose models
   test/            API tests
 ```
