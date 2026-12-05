@@ -69,7 +69,22 @@
           @pdf="openPdf('#normal-table')"
         >
           <template #default="{ search }">
+            <!-- phones: a list first, the full table on request -->
+            <template v-if="phone && !fullTable">
+              <PhoneLeaderboard
+                :rows="normal_points"
+                :show-cup="!!competition.isCupCompetition"
+              />
+              <v-btn
+                variant="text"
+                class="mt-2"
+                prepend-icon="mdi-table"
+                @click="fullTable = true"
+                >{{ $t("results-page.full-table") }}</v-btn
+              >
+            </template>
             <NormalComp
+              v-else
               :loading="loading"
               :search="search"
               :headers="headers"
@@ -281,6 +296,8 @@ import BiggestFishes from "./BiggestFishes.vue";
 import BiggestAmounts from "./BiggestAmounts.vue";
 import ResultsPanel from "./ResultsPanel.vue";
 import ResultsPodium from "./ResultsPodium.vue";
+import PhoneLeaderboard from "./PhoneLeaderboard.vue";
+import { useDisplay } from "vuetify";
 import PillTabs from "@/components/ui/PillTabs.vue";
 
 // The statistics view brings chart.js with it: load it when opened
@@ -337,6 +354,9 @@ const {
   savePdf,
   saveSelectedPdfs,
 } = useCompetitionResults({ publicOnly: props.publicOnly });
+
+const { smAndDown: phone } = useDisplay();
+const fullTable = ref(false);
 
 const pdfDialog = ref(false);
 const printDialog = ref(false);

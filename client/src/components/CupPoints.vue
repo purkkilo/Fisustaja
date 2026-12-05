@@ -68,8 +68,31 @@
         />
       </template>
 
+      <!-- phones: the standings as a list, the full table on request -->
+      <div v-if="isResults && phone && !fullTable" class="cpoints__list">
+        <ol class="cpoints__phone" :aria-label="$t('point-status')">
+          <li v-for="row in phoneRows" :key="row.boat_number">
+            <PlacementBadge :placement="row.final_placement" />
+            <span class="cpoints__who">
+              <span class="font-weight-bold">{{ row.captain_name }}</span>
+              <span class="fs-muted text-body-small">{{
+                $t("results-page.boat", { n: row.boat_number })
+              }}</span>
+            </span>
+            <span class="fs-num cpoints__total"
+              >{{ row.final_cup_points }} p</span
+            >
+          </li>
+        </ol>
+        <v-btn
+          variant="text"
+          prepend-icon="mdi-table"
+          @click="fullTable = true"
+          >{{ $t("results-page.full-table") }}</v-btn
+        >
+      </div>
       <v-data-table
-        v-if="isResults"
+        v-else-if="isResults"
         :headers="headers"
         :items="results"
         :search="search || ''"
@@ -167,6 +190,7 @@
 <script setup>
 import { computed, onMounted, ref } from "vue";
 import { useI18n } from "vue-i18n";
+import { useDisplay } from "vuetify";
 import { getPdfInkSaver, setPdfInkSaver } from "@/utils/pdfPreferences";
 import FsSection from "./ui/FsSection.vue";
 import PlacementBadge from "./results/PlacementBadge.vue";
@@ -184,6 +208,20 @@ const props = defineProps({
 });
 const emit = defineEmits(["calculate", "change", "refresh", "save", "sort"]);
 const { t } = useI18n();
+const { smAndDown: phone } = useDisplay();
+const fullTable = ref(false);
+// the list follows the search box too
+const phoneRows = computed(() => {
+  const text = String(search.value || "").toLowerCase();
+  return props.results.filter(
+    (r) =>
+      !text ||
+      String(r.boat_number).includes(text) ||
+      String(r.captain_name || "")
+        .toLowerCase()
+        .includes(text),
+  );
+});
 
 const headerOptions = computed(() => [
   { value: "locality", title: t("locality") },
@@ -225,6 +263,31 @@ onMounted(() => {
 </script>
 
 <style scoped>
+.cpoints__list {
+  padding: 4px 16px 12px;
+}
+.cpoints__phone {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+}
+.cpoints__phone li {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 10px 0;
+  border-bottom: 1px solid rgba(var(--v-border-color), var(--v-border-opacity));
+}
+.cpoints__who {
+  display: flex;
+  flex-direction: column;
+  flex: 1 1 auto;
+  min-width: 0;
+}
+.cpoints__total {
+  font-size: 18px;
+  font-weight: 700;
+}
 .cpoints {
   display: flex;
   flex-direction: column;

@@ -494,7 +494,8 @@
     "live": "Updating live",
     "updated-at": "updated {time}",
     "behind": "Behind",
-    "tie": "tie"
+    "tie": "tie",
+    "full-table": "Show the full table"
   },
   "overview-page": {
     "catch": "Catch by species",
@@ -577,7 +578,17 @@
   "public-page": {
     "pick": "Pick a competition to see its results.",
     "not-found": "Competition not found, or its results aren't public.",
-    "cup-not-found": "Cup not found, or it isn't public."
+    "cup-not-found": "Cup not found, or it isn't public.",
+    "live": "Live",
+    "live-now": "Live now",
+    "recent": "Recently finished",
+    "upcoming": "Coming up",
+    "open-results": "Open results",
+    "nothing-now": "There are no live or recently finished public competitions right now.",
+    "search-older": "Find older competitions with the search field.",
+    "all": "All public competitions",
+    "on-water": "on the water",
+    "no-boats": "No boats yet."
   },
   "stats-page": {
     "species": "Points by species",

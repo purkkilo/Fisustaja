@@ -494,7 +494,8 @@
     "live": "Päivittyy itsestään",
     "updated-at": "päivitetty {time}",
     "behind": "Ero edelliseen",
-    "tie": "tasan"
+    "tie": "tasan",
+    "full-table": "Näytä koko taulukko"
   },
   "overview-page": {
     "catch": "Saalis lajeittain",
@@ -577,7 +578,17 @@
   "public-page": {
     "pick": "Valitse kilpailu nähdäksesi sen tulokset.",
     "not-found": "Kilpailua ei löytynyt, tai sen tulokset eivät ole julkisia.",
-    "cup-not-found": "Cupia ei löytynyt, tai se ei ole julkinen."
+    "cup-not-found": "Cupia ei löytynyt, tai se ei ole julkinen.",
+    "live": "Livenä",
+    "live-now": "Käynnissä nyt",
+    "recent": "Äskettäin päättyneet",
+    "upcoming": "Tulossa",
+    "open-results": "Avaa tulokset",
+    "nothing-now": "Juuri nyt ei ole käynnissä olevia tai äskettäin päättyneitä julkisia kilpailuja.",
+    "search-older": "Vanhemmat kilpailut löytyvät hakukentästä.",
+    "all": "Kaikki julkiset kilpailut",
+    "on-water": "vesillä",
+    "no-boats": "Ei vielä veneitä."
   },
   "stats-page": {
     "species": "Pisteet lajeittain",

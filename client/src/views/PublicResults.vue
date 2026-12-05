@@ -2,7 +2,16 @@
   <!-- /public-results and /public-results/<id>: results of public
        competitions. The id in the address is what organizers share. -->
   <div class="fs-page public">
+    <router-link
+      v-if="competitionId"
+      :to="{ name: 'PublicResults' }"
+      class="public__back"
+    >
+      <v-icon icon="mdi-arrow-left" size="18" />
+      {{ $t("public-page.all") }}
+    </router-link>
     <PageHead
+      v-else
       :title="$t('shell.public-comps')"
       :eyebrow="$t('shell.public')"
       tone="results"
@@ -69,9 +78,44 @@
       />
     </template>
 
-    <p v-else-if="!loadingList" class="fs-panel pa-8 fs-muted">
-      {{ $t("public-page.pick") }}
-    </p>
+    <!-- no competition chosen: what is on now and what just ended -->
+    <template v-else>
+      <v-skeleton-loader
+        v-if="loadingList && !competitions.length"
+        type="card, card"
+        class="fs-panel"
+      />
+      <v-alert v-else-if="listFailed" type="error" variant="tonal">{{
+        $t("errors.load-failed")
+      }}</v-alert>
+      <template v-else>
+        <section
+          v-for="group in visibleGroups"
+          :key="group.key"
+          :aria-labelledby="`browse-${group.key}`"
+          class="browse"
+        >
+          <h2 :id="`browse-${group.key}`" class="browse__title">
+            {{ $t(group.title) }}
+            <span class="fs-num browse__count">{{ group.items.length }}</span>
+          </h2>
+          <div class="browse__grid">
+            <PublicCompetitionCard
+              v-for="c in group.items"
+              :key="c._id"
+              :competition="c"
+              :live="group.key === 'live'"
+            />
+          </div>
+        </section>
+        <p v-if="!visibleGroups.length" class="fs-panel pa-8 fs-muted">
+          {{ $t("public-page.nothing-now") }}
+        </p>
+        <p class="fs-muted text-body-medium">
+          {{ $t("public-page.search-older") }}
+        </p>
+      </template>
+    </template>
   </div>
 </template>
 
@@ -84,6 +128,9 @@ import PageHead from "@/components/ui/PageHead.vue";
 import ShareLinkButton from "@/components/ui/ShareLinkButton.vue";
 import { usePageTitle } from "@/composables/usePageTitle";
 import { formatDateToLocaleDateString } from "@/utils/format";
+import { browseGroups } from "@/utils/publicBrowse";
+import { useLivePolling } from "@/composables/useLivePolling";
+import PublicCompetitionCard from "@/components/public/PublicCompetitionCard.vue";
 
 defineOptions({ name: "PublicResults" });
 const route = useRoute();
@@ -123,8 +170,25 @@ function open(id) {
 
 watch(competitionId, () => (loaded.value = null));
 
-onMounted(async () => {
-  loadingList.value = true;
+const groups = computed(() => browseGroups(competitions.value));
+const visibleGroups = computed(() =>
+  [
+    { key: "live", title: "public-page.live-now", items: groups.value.live },
+    {
+      key: "recent",
+      title: "public-page.recent",
+      items: groups.value.recent,
+    },
+    {
+      key: "upcoming",
+      title: "public-page.upcoming",
+      items: groups.value.upcoming,
+    },
+  ].filter((g) => g.items.length),
+);
+
+async function loadList({ quiet = false } = {}) {
+  if (!quiet) loadingList.value = true;
   try {
     const list = await CompetitionService.list({ isPublic: true });
     for (const c of list) {
@@ -139,12 +203,20 @@ onMounted(async () => {
         .join(" · ");
     }
     competitions.value = list.sort((a, b) => b.start_date - a.start_date);
+    listFailed.value = false;
   } catch (error) {
-    listFailed.value = true;
+    if (!quiet) listFailed.value = true;
     console.error(error.message);
   } finally {
     loadingList.value = false;
   }
+}
+
+onMounted(() => loadList());
+// the browse page keeps "live now" fresh
+useLivePolling(() => loadList({ quiet: true }), {
+  active: () => !competitionId.value,
+  intervalMs: 60000,
 });
 </script>
 
@@ -153,8 +225,56 @@ onMounted(async () => {
   max-width: 1320px;
   margin: 0 auto;
 }
+/* the search takes the whole row on phones */
+.public :deep(.page-head__actions) {
+  flex: 1 1 280px;
+  justify-content: flex-end;
+}
 .public__select {
-  flex: 0 1 460px;
-  min-width: 260px;
+  flex: 1 1 auto;
+  min-width: 0;
+  max-width: 460px;
+}
+.public__back {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  font-weight: 700;
+  color: rgb(var(--v-theme-results));
+  text-decoration: none;
+}
+.browse {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+.browse__title {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  margin: 0;
+  font-size: 20px;
+}
+.browse__count {
+  padding: 1px 10px;
+  border-radius: 999px;
+  background: rgb(var(--v-theme-results-soft));
+  font-size: 14px;
+}
+/* phones first: one column, more as the screen grows */
+.browse__grid {
+  display: grid;
+  grid-template-columns: 1fr;
+  gap: 12px;
+}
+@media (min-width: 640px) {
+  .browse__grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+@media (min-width: 1040px) {
+  .browse__grid {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+  }
 }
 </style>
