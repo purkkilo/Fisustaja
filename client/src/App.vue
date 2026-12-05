@@ -1,15 +1,19 @@
 <template>
   <v-app id="app">
-    <AppSidebar v-if="store.logged_in" v-model="drawer" :rail="inCompetition" />
+    <AppSidebar
+      v-if="store.logged_in && !bare"
+      v-model="drawer"
+      :rail="inCompetition"
+    />
     <AppTopBar
-      v-if="!store.logged_in || !mdAndUp"
+      v-if="!bare && (!store.logged_in || !mdAndUp)"
       :logged-in="store.logged_in"
       @menu="drawer = !drawer"
     />
 
     <v-main>
       <router-view />
-      <footer class="fs-footer">
+      <footer v-if="!bare" class="fs-footer">
         2018–{{ new Date().getFullYear() }} © Jori Kosonen
       </footer>
     </v-main>
@@ -38,6 +42,8 @@ const drawer = ref(mdAndUp.value);
 
 // competition pages (router meta) get the competition header and a narrow sidebar
 const inCompetition = computed(() => !!route.meta.competition);
+// full-page views (the big screen) get no sidebar, top bar or footer
+const bare = computed(() => !!route.meta.bare);
 
 watch(
   () => store.isDark,

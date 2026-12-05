@@ -644,5 +644,22 @@
     "cup": "cup {n} p",
     "temp": "replacement {name}",
     "no-match": "No boats match the search."
+  },
+  "screen": {
+    "open": "Big screen",
+    "open-help": "Open the status and results in a new tab for a TV or projector",
+    "boats": "boats",
+    "on-water": "on the water",
+    "weighed": "weighed",
+    "standings": "Standings",
+    "final-results": "Final results",
+    "no-results": "Results show here once the first boats are weighed.",
+    "latest": "Just weighed",
+    "no-weighings": "No weighings yet.",
+    "biggest": "Biggest fish",
+    "on-phone": "Results on your phone:",
+    "fullscreen": "Fullscreen",
+    "close": "Close",
+    "not-found": "Competition not found. Log in, or publish the results so the screen works without a login."
   }
 }

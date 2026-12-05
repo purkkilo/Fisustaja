@@ -54,6 +54,17 @@ const routes = [
     },
   },
   {
+    // the big screen at the venue: own competitions with a login, public
+    // ones without (a TV doesn't need to log in)
+    path: "/screen/:id",
+    name: "BigScreen",
+    component: () => import("../views/BigScreen.vue"),
+    meta: {
+      requiresAuth: false,
+      bare: true,
+    },
+  },
+  {
     path: "/dashboard",
     name: "dashboard",
     component: () => import("../views/Dashboard.vue"),

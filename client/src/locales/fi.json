@@ -644,5 +644,22 @@
     "cup": "cup {n} p",
     "temp": "varakapteeni {name}",
     "no-match": "Haulla ei löytynyt veneitä."
+  },
+  "screen": {
+    "open": "Iso näyttö",
+    "open-help": "Avaa tilanne ja tulokset uuteen välilehteen koko näytölle (TV tai tykki)",
+    "boats": "venettä",
+    "on-water": "vesillä",
+    "weighed": "punnittu",
+    "standings": "Tilanne nyt",
+    "final-results": "Lopputulokset",
+    "no-results": "Tulokset näkyvät tässä, kun ensimmäiset veneet on punnittu.",
+    "latest": "Viimeksi punnitut",
+    "no-weighings": "Ei punnituksia vielä.",
+    "biggest": "Suurimmat kalat",
+    "on-phone": "Tulokset puhelimeen:",
+    "fullscreen": "Koko näyttö",
+    "close": "Sulje",
+    "not-found": "Kilpailua ei löytynyt. Kirjaudu sisään tai julkaise tulokset, niin näyttö toimii myös ilman kirjautumista."
   }
 }

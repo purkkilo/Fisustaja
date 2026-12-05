@@ -38,6 +38,15 @@
       <!-- page buttons (teleported from the page) and the publish menu -->
       <div class="fs-comp-header__actions">
         <div :id="ACTIONS_ID" class="fs-comp-header__page-actions"></div>
+        <v-btn
+          :to="{ name: 'BigScreen', params: { id: competition._id } }"
+          target="_blank"
+          variant="text"
+          color="white"
+          prepend-icon="mdi-television"
+          :title="$t('screen.open-help')"
+          >{{ $t("screen.open") }}</v-btn
+        >
         <PublishMenu :competition="competition" />
       </div>
     </div>
