@@ -1,35 +1,15 @@
 <template>
-  <!-- /overview: the selected competition at a glance -->
+  <!-- /c/:id/overview: the competition at a glance -->
   <div class="fs-page overview">
-    <v-alert v-if="!competitionId" type="info" variant="tonal">
-      {{ $t("overview-page.not-selected") }}
-      <template #append>
-        <v-btn to="/dashboard" variant="text">{{ $t("shell.home") }}</v-btn>
-      </template>
-    </v-alert>
-    <v-alert v-else-if="error" type="error" variant="tonal">{{
-      $t(error)
-    }}</v-alert>
-
     <template v-if="competition">
-      <PageHead
-        :title="competition.name"
-        :eyebrow="$t('overview')"
-        :subtitle="when"
-        tone="weighing"
-      >
-        <template #badges>
-          <StatusChip :status="status" />
-        </template>
-        <template #actions>
-          <v-btn
-            to="/comp-settings"
-            variant="outlined"
-            prepend-icon="mdi-cog-outline"
-            >{{ $t("overview-page.edit-settings") }}</v-btn
-          >
-        </template>
-      </PageHead>
+      <Teleport defer :to="HEADER_ACTIONS">
+        <v-btn
+          :to="page('settings')"
+          variant="outlined"
+          prepend-icon="mdi-cog-outline"
+          >{{ $t("overview-page.edit-settings") }}</v-btn
+        >
+      </Teleport>
 
       <div class="overview__steps">
         <StatTile
@@ -40,8 +20,7 @@
           :unit="$t('dashboard.boats')"
           :note="$t('overview-page.signed-up')"
           :active="step === 'signing'"
-          :loading="loading && !results"
-          to="/signing"
+          :to="page('signing')"
         />
         <StatTile
           tone="weighing"
@@ -55,8 +34,7 @@
               : $t('dashboard.none-on-water')
           "
           :active="step === 'weighing'"
-          :loading="loading && !results"
-          to="/weighting"
+          :to="page('weighing')"
         />
         <StatTile
           tone="results"
@@ -70,8 +48,7 @@
               : $t('dashboard.results-hidden')
           "
           :active="step === 'results'"
-          :loading="loading && !results"
-          to="/results"
+          :to="page('results')"
         />
       </div>
 
@@ -174,6 +151,8 @@
                   :prepend-icon="
                     competition.isPublic ? 'mdi-earth' : 'mdi-lock-outline'
                   "
+                  :to="page('overview', { publish: 1 })"
+                  :title="$t('publish-menu.change')"
                   >{{
                     competition.isPublic
                       ? $t("dashboard.public")
@@ -184,7 +163,7 @@
             </div>
           </dl>
           <v-btn
-            to="/comp-settings"
+            :to="page('settings')"
             variant="outlined"
             prepend-icon="mdi-cog-outline"
             >{{ $t("overview-page.edit-settings") }}</v-btn
@@ -192,24 +171,18 @@
         </FsSection>
       </div>
     </template>
-    <v-skeleton-loader
-      v-else-if="loading"
-      type="heading, table"
-      class="fs-panel"
-    />
   </div>
 </template>
 
 <script setup>
-import { computed, onMounted, ref } from "vue";
+import { computed } from "vue";
 import { useI18n } from "vue-i18n";
 import { useMainStore } from "@/store";
-import CompetitionService from "../services/CompetitionService";
-import ResultService from "../services/ResultService.js";
 import { competitionSummary, formatKg } from "@/utils/overview";
 import { activeStep, competitionStatus } from "@/utils/competitionStatus";
+import { competitionPath } from "@/utils/routes";
+import { HEADER_ACTIONS } from "@/components/layout/headerActions";
 import FsSection from "../components/ui/FsSection.vue";
-import PageHead from "../components/ui/PageHead.vue";
 import StatTile from "../components/ui/StatTile.vue";
 import StatusChip from "../components/StatusChip.vue";
 
@@ -217,13 +190,11 @@ defineOptions({ name: "Overview" });
 const store = useMainStore();
 const { locale } = useI18n();
 
-const stored = JSON.parse(localStorage.getItem("competition") || "null");
-const competitionId = stored?._id ?? null;
-
-const competition = ref(null);
-const results = ref(null);
-const loading = ref(false);
-const error = ref("");
+// loaded by CompetitionLayout
+const competition = computed(() => store.competition);
+const results = computed(() => store.competition?.signees ?? []);
+const page = (name, query) =>
+  competitionPath(competition.value._id, name, query);
 
 const lang = computed(() => (locale.value === "fi" ? "fi-FI" : "en-GB"));
 const summary = computed(() =>
@@ -242,29 +213,6 @@ const when = computed(() => {
   return start.toDateString() === end.toDateString()
     ? `${date(start)} ${time(start)}–${time(end)}`
     : `${date(start)} ${time(start)} – ${date(end)} ${time(end)}`;
-});
-
-async function load(id) {
-  loading.value = true;
-  error.value = "";
-  try {
-    const found = await CompetitionService.getById(id);
-    const list = await ResultService.list({ competition_id: found._id });
-    found.signees = list;
-    competition.value = found;
-    results.value = list;
-    store.refreshCompetition(found);
-    if (found.cup_id) localStorage.setItem("cup", found.cup_id);
-  } catch (err) {
-    console.error(err.response?.data?.error || err.message);
-    error.value = "overview-page.load-failed";
-  } finally {
-    loading.value = false;
-  }
-}
-
-onMounted(() => {
-  if (competitionId) load(competitionId);
 });
 </script>
 

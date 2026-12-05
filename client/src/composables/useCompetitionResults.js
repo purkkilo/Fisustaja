@@ -195,7 +195,15 @@ export function useCompetitionResults({ publicOnly = false } = {}) {
 
       calculateAll();
       // a public visitor's page must not change the organizer's current competition
-      if (!publicOnly) store.refreshCompetition(found);
+      // (the same object, so the header and publish menu stay in step)
+      if (!publicOnly) {
+        if (store.competition?._id === found._id) {
+          Object.assign(store.competition, found, { signees: rawResults });
+          competition.value = store.competition;
+        } else {
+          store.refreshCompetition({ ...found, signees: rawResults });
+        }
+      }
 
       lastUpdated.value = new Date();
     } catch (err) {

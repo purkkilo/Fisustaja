@@ -1,5 +1,5 @@
 <template>
-  <!-- /weighting: queue | the boat on the scale | live standings -->
+  <!-- /c/:id/weighing: queue | the boat on the scale | live standings -->
   <div class="fs-page">
     <v-skeleton-loader v-if="loadingSite" type="table" class="fs-panel" />
     <p v-else-if="!signees.length" class="fs-panel pa-8 fs-muted">
@@ -122,6 +122,7 @@
 import { computed, nextTick } from "vue";
 import { confirm } from "@/plugins/alerts";
 import { t } from "@/i18n";
+import { useRoute } from "vue-router";
 import { useWeighting } from "@/composables/useWeighting";
 import { useLivePolling } from "@/composables/useLivePolling";
 import WeighQueue from "../components/weighting/WeighQueue.vue";
@@ -131,6 +132,7 @@ import LiveStandings from "../components/weighting/LiveStandings.vue";
 import { showToast as notify } from "@/composables/useToast";
 
 defineOptions({ name: "Weighting" });
+const route = useRoute();
 
 const {
   competition,
@@ -149,7 +151,7 @@ const {
   stillOnWater,
   returned,
   totalPoints,
-  load,
+  start,
   refresh,
   selectBoat,
   selectBoatByNumber,
@@ -227,13 +229,7 @@ async function allReturnedClicked() {
   if (ok && (await markAllReturned())) notify("all-finished");
 }
 
-// The competition being run is remembered in localStorage
-const stored = JSON.parse(localStorage.getItem("competition") || "null");
-if (stored?._id) {
-  load(stored._id);
-} else {
-  loadingSite.value = false;
-}
+start(String(route.params.id));
 
 // Other laptops weigh too: pick up their weighings
 useLivePolling(refresh, {

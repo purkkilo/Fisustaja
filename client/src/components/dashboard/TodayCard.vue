@@ -147,17 +147,17 @@ const next = computed(
   () =>
     ({
       signing: {
-        path: "/signing",
+        path: "signing",
         label: "dashboard.continue-signing",
         color: "signing",
       },
       weighing: {
-        path: "/weighting",
+        path: "weighing",
         label: "dashboard.continue-weighing",
         color: "weighing",
       },
       results: {
-        path: "/results",
+        path: "results",
         label: "dashboard.open-results",
         color: "results",
       },

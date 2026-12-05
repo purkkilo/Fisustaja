@@ -8,7 +8,6 @@
     />
 
     <v-main>
-      <CompetitionHeader v-if="store.logged_in && inCompetition" />
       <router-view />
       <footer class="fs-footer">
         2018–{{ new Date().getFullYear() }} © Jori Kosonen
@@ -26,7 +25,6 @@ import { useRoute } from "vue-router";
 import { useMainStore } from "@/store";
 import AppSidebar from "./components/layout/AppSidebar.vue";
 import AppTopBar from "./components/layout/AppTopBar.vue";
-import CompetitionHeader from "./components/layout/CompetitionHeader.vue";
 import AppToast from "./components/AppToast.vue";
 
 defineOptions({ name: "App" });

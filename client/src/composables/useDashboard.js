@@ -10,6 +10,7 @@ import {
   nextCompetition,
   pickTodaysCompetition,
 } from "@/utils/competitionStatus";
+import { competitionPath, cupPath } from "@/utils/routes";
 
 export function useDashboard() {
   const store = useMainStore();
@@ -66,23 +67,13 @@ export function useDashboard() {
     }
   }
 
-  /** Make `competition` the one the app works on, then go to `path`. */
-  function openCompetition(competition, path = "/overview") {
-    store.refreshCompetition(competition);
-    localStorage.setItem(
-      "competition",
-      JSON.stringify({
-        _id: competition._id,
-        start_date: competition.start_date,
-        end_date: competition.end_date,
-      }),
-    );
-    router.push({ path });
+  /** Open a competition's page ("overview", "signing", ...). */
+  function openCompetition(competition, page = "overview") {
+    router.push(competitionPath(competition._id, page));
   }
 
   function openCup(cup) {
-    localStorage.setItem("cup", cup._id);
-    router.push({ path: "/cup-overview" });
+    router.push(cupPath(cup._id));
   }
 
   /**

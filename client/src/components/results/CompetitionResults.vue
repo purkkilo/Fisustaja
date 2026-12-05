@@ -1,5 +1,5 @@
 <template>
-  <!-- Results of one competition, used by /results and /public-results:
+  <!-- Results of one competition, used by /c/:id/results and /public-results:
        view switch + actions, provisional banner, podium and the tables. -->
   <div class="cresults">
     <div class="cresults__bar">
@@ -266,7 +266,6 @@
         </v-card-actions>
       </v-card>
     </v-dialog>
-
   </div>
 </template>
 
@@ -275,6 +274,7 @@ import { computed, defineAsyncComponent, ref, watch } from "vue";
 import { useI18n } from "vue-i18n";
 import { useCompetitionResults } from "@/composables/useCompetitionResults";
 import { useLivePolling } from "@/composables/useLivePolling";
+import { useQueryTab } from "@/composables/useQueryTab";
 import NormalComp from "./NormalComp.vue";
 import TeamComp from "./TeamComp.vue";
 import BiggestFishes from "./BiggestFishes.vue";
@@ -350,6 +350,11 @@ const views = computed(() => [
   { value: "biggest-fish-amounts", label: t("biggest-amounts") },
   { value: "stats", label: t("statistics") },
 ]);
+// the open view is in the address: ?tab=biggest-fishes
+useQueryTab(tab, {
+  allowed: () => views.value.map((v) => v.value),
+  fallback: "normal-competition",
+});
 const normalOptions = computed(() =>
   normal_options.map((value) => ({ value, label: t(value) })),
 );

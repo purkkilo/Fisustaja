@@ -1,5 +1,5 @@
 <template>
-  <!-- /signing: the boat list and the add/edit form side by side -->
+  <!-- /c/:id/signing: the boat list and the add/edit form side by side -->
   <div class="fs-page">
     <ErrorList :errors="errors" />
     <v-skeleton-loader v-if="loadingSite" type="table" class="fs-panel" />
@@ -45,6 +45,7 @@ import { computed, nextTick, onMounted, ref, watch } from "vue";
 import { useMainStore } from "@/store";
 import { confirm } from "@/plugins/alerts";
 import { t } from "@/i18n";
+import { useRoute } from "vue-router";
 import { useSigning } from "@/composables/useSigning";
 import { useLivePolling } from "@/composables/useLivePolling";
 import {
@@ -60,6 +61,7 @@ import SigneesTable from "../components/signing/SigneesTable.vue";
 import { showToast as notify } from "@/composables/useToast";
 
 defineOptions({ name: "Signing" });
+const route = useRoute();
 const store = useMainStore();
 
 const {
@@ -228,12 +230,14 @@ useLivePolling(refreshQuietly, {
   intervalMs: 15000,
 });
 
+// CompetitionLayout has loaded the boats: show them at once, then fetch
+// a fresh list and the cup's signees
 onMounted(async () => {
-  const stored = localStorage.getItem("competition");
-  if (!stored) return;
-  loadingSite.value = true;
-  await load(JSON.parse(stored)._id);
   resetForm();
+  await load(String(route.params.id));
+  if (!selectedId.value && !form.value.captain_name) {
+    form.value.boat_number = nextNumber();
+  }
 });
 </script>
 

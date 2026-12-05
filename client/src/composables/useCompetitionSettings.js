@@ -8,6 +8,7 @@ import {
   cupFields,
 } from "@/utils/competition";
 import constants from "@/data/constants";
+import { forgetCompetition } from "@/utils/routes";
 import { toast } from "@/composables/useToast";
 
 const copy = (value) => JSON.parse(JSON.stringify(value));
@@ -52,12 +53,16 @@ export function useCompetitionSettings() {
     nextTick(() => document.getElementById("error-list")?.scrollIntoView());
   }
 
+  /** Uses the copy CompetitionLayout loaded; fetches only without one. */
   async function load(competitionId) {
     loading.value = true;
     try {
-      const found = await CompetitionService.getById(competitionId);
-      competition.value = found;
-      store.refreshCompetition(found);
+      if (store.competition?._id !== competitionId) {
+        store.refreshCompetition(
+          await CompetitionService.getById(competitionId),
+        );
+      }
+      competition.value = store.competition;
       resetForm();
       if (!cups.value.length) await loadCups();
     } catch (err) {
@@ -169,8 +174,9 @@ export function useCompetitionSettings() {
     }
     if (errors.value.length) return false;
 
+    const { signees, ...saved } = competition.value;
     const updated = {
-      ...competition.value,
+      ...saved,
       name: name.value,
       locality: locality.value,
       isTeamCompetition: isTeamCompetition.value,
@@ -204,8 +210,8 @@ export function useCompetitionSettings() {
     loading.value = true;
     try {
       await CompetitionService.updateCompetition(updated._id, updated);
-      competition.value = updated;
-      store.refreshCompetition(updated);
+      store.refreshCompetition({ ...updated, signees });
+      competition.value = store.competition;
       editing.value = false;
       return true;
     } catch (err) {
@@ -216,48 +222,12 @@ export function useCompetitionSettings() {
     }
   }
 
-  // Saves single fields; `rollback` puts the old values back if saving fails
-  async function saveValues(values, rollback) {
-    updating.value = true;
-    try {
-      store.refreshCompetition(competition.value);
-      await CompetitionService.updateValues(competition.value._id, {
-        $set: values,
-      });
-      return true;
-    } catch (err) {
-      toast.failed(err, "errors.save-failed");
-      rollback();
-      store.refreshCompetition(competition.value);
-      return false;
-    } finally {
-      updating.value = false;
-    }
-  }
-
-  function togglePublic() {
-    const c = competition.value;
-    const previous = c.isPublic;
-    c.isPublic = !previous;
-    return saveValues({ isPublic: c.isPublic }, () => (c.isPublic = previous));
-  }
-
-  function toggleFinished() {
-    const c = competition.value;
-    const previous = { isFinished: c.isFinished, state: c.state };
-    c.isFinished = !c.isFinished;
-    c.state = c.isFinished ? "ended" : "not-finished";
-    return saveValues({ isFinished: c.isFinished, state: c.state }, () =>
-      Object.assign(c, previous),
-    );
-  }
-
   async function remove() {
     updating.value = true;
     try {
       await CompetitionService.deleteCompetition(competition.value._id);
+      forgetCompetition(competition.value._id);
       store.competition = null;
-      localStorage.removeItem("competition");
       return true;
     } catch (err) {
       toast.failed(err, "errors.delete-failed");
@@ -293,8 +263,6 @@ export function useCompetitionSettings() {
     addFish,
     removeFish,
     save,
-    togglePublic,
-    toggleFinished,
     remove,
   };
 }

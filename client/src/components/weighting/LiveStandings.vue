@@ -36,7 +36,9 @@
           })
         }}</span
       >
-      <router-link to="/results" class="live__link"
+      <router-link
+        :to="competitionPath($route.params.id, 'results')"
+        class="live__link"
         >{{ $t("weighing-page.full-leaderboard") }} →</router-link
       >
     </div>
@@ -45,6 +47,7 @@
 
 <script setup>
 import { computed } from "vue";
+import { competitionPath } from "@/utils/routes";
 
 const props = defineProps({
   // ranked rows; the boat being weighed has preview: true

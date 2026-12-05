@@ -596,5 +596,15 @@
     "by-competition": "Catch by competition",
     "by-competition-lead": "Each competition's catch in kilograms, split by species."
   },
-  "undo": "Undo"
+  "undo": "Undo",
+  "publish-menu": {
+    "public": "Public",
+    "private": "Private",
+    "change": "Change publishing in the header's publish menu",
+    "moved": "Publishing the results and finishing the competition are in the header's publish menu.",
+    "open": "Open the publish menu"
+  },
+  "competition-page": {
+    "not-found": "The competition was not found, or you don't have access to it."
+  }
 }

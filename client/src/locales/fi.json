@@ -596,5 +596,15 @@
     "by-competition": "Saalis kilpailuittain",
     "by-competition-lead": "Kunkin kilpailun saalis kiloina, jaettuna lajeittain."
   },
-  "undo": "Kumoa"
+  "undo": "Kumoa",
+  "publish-menu": {
+    "public": "Julkinen",
+    "private": "Ei julkinen",
+    "change": "Muuta julkaisua otsikon julkaisuvalikosta",
+    "moved": "Tulosten julkaisu ja kilpailun päättäminen tehdään otsikon julkaisuvalikosta.",
+    "open": "Avaa julkaisuvalikko"
+  },
+  "competition-page": {
+    "not-found": "Kilpailua ei löytynyt tai sinulla ei ole siihen oikeutta."
+  }
 }

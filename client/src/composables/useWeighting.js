@@ -160,6 +160,23 @@ export function useWeighting() {
     }
   }
 
+  /**
+   * Start from the copy CompetitionLayout loaded (shown at once), then
+   * fetch the biggest fishes and a fresh boat list in the background.
+   */
+  function start(competitionId) {
+    const loaded = store.competition;
+    if (loaded?._id === competitionId && Array.isArray(loaded.signees)) {
+      competition.value = loaded;
+      for (const s of loaded.signees) s.total_points = pointsOf(s);
+      signees.value = loaded.signees;
+      weights.value = emptyWeights(loaded.fishes);
+      loadingSite.value = false;
+      return load(competitionId, { quiet: true });
+    }
+    return load(competitionId);
+  }
+
   /** Background refresh while the page is open. */
   function refresh() {
     if (!competition.value?._id || saving.value || savingFish.value) {
@@ -370,6 +387,7 @@ export function useWeighting() {
     totalPoints,
     previewPlacement,
     load,
+    start,
     refresh,
     selectBoat,
     selectBoatByNumber,

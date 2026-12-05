@@ -159,9 +159,7 @@ async function saveCup(form) {
 onMounted(() => {
   // the dashboard is "outside" any competition or cup
   store.refreshCompetition(null);
-  localStorage.removeItem("competition");
   store.refreshCup(null);
-  localStorage.removeItem("cup");
   load();
 });
 </script>

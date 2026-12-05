@@ -8,6 +8,7 @@ import CupService from "@/services/CupService";
 import { copyText } from "@/utils/clipboard";
 import { showToast as notify } from "@/composables/useToast";
 import { toast } from "@/composables/useToast";
+import { competitionPath } from "@/utils/routes";
 
 export function useAdmin() {
   const store = useMainStore();
@@ -80,16 +81,7 @@ export function useAdmin() {
   }
 
   function openCompetition(competition) {
-    store.refreshCompetition(competition);
-    localStorage.setItem(
-      "competition",
-      JSON.stringify({
-        _id: competition._id,
-        start_date: competition.start_date,
-        end_date: competition.end_date,
-      }),
-    );
-    router.push({ path: "/overview" });
+    router.push(competitionPath(competition._id));
   }
 
   async function deleteCompetition(competition) {

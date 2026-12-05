@@ -1,5 +1,5 @@
 <template>
-  <!-- /cup-overview: manage a cup, its competitions and signees -->
+  <!-- /cups/:id: manage a cup, its competitions and signees -->
   <div class="fs-page cup">
     <PageHead
       :title="cup ? `${cup.name} ${cup.year}` : $t('cup.normal')"
@@ -46,14 +46,8 @@
       </template>
     </PageHead>
 
-    <v-alert v-if="!cupId" type="info" variant="tonal">
-      {{ $t("errors.no-cup-selected") }}
-      <template #append>
-        <v-btn to="/dashboard" variant="text">{{ $t("shell.home") }}</v-btn>
-      </template>
-    </v-alert>
     <v-skeleton-loader
-      v-else-if="loading && !cup"
+      v-if="loading && !cup"
       type="heading, table"
       class="fs-panel"
     />
@@ -86,10 +80,7 @@
             <CupCompetitionsTable
               :competitions="allCompetitions"
               :search="compSearch || ''"
-              :loading="updating"
-              @toggle-finished="toggleCompetitionFinished"
-              @toggle-public="toggleCompetitionPublic"
-              @open="openCompetition"
+              :loading="loading"
             />
           </FsSection>
 
@@ -260,10 +251,11 @@
 </template>
 
 <script setup>
-import { computed, defineAsyncComponent, onMounted, ref, watch } from "vue";
+import { computed, defineAsyncComponent, ref, watch } from "vue";
 import { useI18n } from "vue-i18n";
-import { useRouter } from "vue-router";
-import { useMainStore } from "@/store";
+import { useRoute, useRouter } from "vue-router";
+import { useQueryTab } from "@/composables/useQueryTab";
+import { rememberCup } from "@/utils/routes";
 import { confirm } from "@/plugins/alerts";
 import { useCupOverview } from "@/composables/useCupOverview";
 import PdfSettingsDialog from "../components/PdfSettingsDialog.vue";
@@ -285,7 +277,6 @@ const CupStats = defineAsyncComponent(
 
 const { t } = useI18n();
 const router = useRouter();
-const store = useMainStore();
 const {
   loading,
   cup,
@@ -305,19 +296,17 @@ const {
   setShowUnfinished,
   savePdf,
   saving,
-  updating,
   signeeError,
   saveCupDetails,
   toggleCupPublic,
-  toggleCompetitionPublic,
-  toggleCompetitionFinished,
   nextBoatNumber,
   addSignee,
   editSignee,
   deleteSignee,
 } = useCupOverview();
 
-const cupId = localStorage.getItem("cup");
+const route = useRoute();
+const cupId = computed(() => String(route.params.id));
 const tab = ref("overview");
 const compSearch = ref("");
 const signeeSearch = ref("");
@@ -401,23 +390,20 @@ function askDeleteSignee(signee) {
     .catch(() => {}); // cancelled
 }
 
-// Make it the "current competition" and go to its overview
-function openCompetition(competition) {
-  store.competition = competition;
-  localStorage.setItem(
-    "competition",
-    JSON.stringify({
-      _id: competition._id,
-      start_date: competition.start_date,
-      end_date: competition.end_date,
-    }),
-  );
-  router.push({ path: "/overview" });
-}
-
-onMounted(() => {
-  if (cupId) load(cupId);
+// the open view is in the address: ?tab=points
+useQueryTab(tab, {
+  allowed: () => tabs.value.filter((t) => !t.disabled).map((t) => t.value),
+  fallback: "overview",
 });
+
+watch(
+  cupId,
+  (id) => {
+    rememberCup(id);
+    load(id);
+  },
+  { immediate: true },
+);
 </script>
 
 <style scoped>

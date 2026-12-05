@@ -1,5 +1,6 @@
 <template>
-  <!-- Competitions of a cup: toggle finished/public, open a competition -->
+  <!-- Competitions of a cup. Finished/public are changed in the
+       competition's publish menu, which the chips open. -->
   <v-data-table
     :headers="columns"
     :items="competitions"
@@ -19,28 +20,28 @@
       </span>
     </template>
     <template #[`item.isFinished`]="{ item }">
-      <v-switch
-        :model-value="!!item.isFinished"
-        :aria-label="`${item.name}: ${$t('ended')}`"
-        :disabled="loading"
-        color="results"
-        inset
-        hide-details
-        density="compact"
-        @update:model-value="emit('toggle-finished', item)"
-      />
+      <v-chip
+        size="small"
+        variant="tonal"
+        :color="item.isFinished ? 'results' : undefined"
+        :prepend-icon="item.isFinished ? 'mdi-trophy' : 'mdi-timer-sand'"
+        :to="publishLink(item)"
+        :title="$t('publish-menu.change')"
+        >{{ item.isFinished ? $t("yes") : $t("no") }}</v-chip
+      >
     </template>
     <template #[`item.isPublic`]="{ item }">
-      <v-switch
-        :model-value="!!item.isPublic"
-        :aria-label="`${item.name}: ${$t('public')}`"
-        :disabled="loading"
-        color="signing"
-        inset
-        hide-details
-        density="compact"
-        @update:model-value="emit('toggle-public', item)"
-      />
+      <v-chip
+        size="small"
+        variant="tonal"
+        :color="item.isPublic ? 'signing' : undefined"
+        :prepend-icon="item.isPublic ? 'mdi-earth' : 'mdi-lock-outline'"
+        :to="publishLink(item)"
+        :title="$t('publish-menu.change')"
+        >{{
+          item.isPublic ? $t("dashboard.public") : $t("dashboard.private")
+        }}</v-chip
+      >
     </template>
     <template #[`item.cup_points_multiplier`]="{ item }">
       <span class="fs-num font-weight-bold"
@@ -53,7 +54,7 @@
         color="weighing"
         append-icon="mdi-arrow-right"
         :disabled="loading"
-        @click="emit('open', item)"
+        :to="competitionPath(item._id)"
         >{{ $t("dashboard.open") }}</v-btn
       >
     </template>
@@ -64,13 +65,16 @@
 import { computed } from "vue";
 import { useI18n } from "vue-i18n";
 import { formatDateToLocaleDateString } from "@/utils/format";
+import { competitionPath } from "@/utils/routes";
 
 defineProps({
   competitions: { type: Array, required: true },
   search: { type: String, default: "" },
   loading: { type: Boolean, default: false },
 });
-const emit = defineEmits(["toggle-finished", "toggle-public", "open"]);
+
+const publishLink = (item) =>
+  competitionPath(item._id, "overview", { publish: 1 });
 
 const { t } = useI18n();
 

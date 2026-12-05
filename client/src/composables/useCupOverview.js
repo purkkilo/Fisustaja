@@ -1,6 +1,5 @@
 import { ref } from "vue";
 import CupService from "@/services/CupService";
-import CompetitionService from "@/services/CompetitionService";
 import { useMainStore } from "@/store";
 import { capitalize_words } from "@/utils/format";
 import { useCupStandings } from "./useCupStandings";
@@ -16,7 +15,6 @@ export function useCupOverview() {
   const { cup, signees, notify } = standings;
 
   const saving = ref(false);
-  const updating = ref(false);
   const signeeError = ref("");
 
   // ---- the cup itself ----
@@ -54,49 +52,6 @@ export function useCupOverview() {
     } finally {
       saving.value = false;
     }
-  }
-
-  // ---- competitions ----
-  async function updateCompetition(competition, values, rollback) {
-    updating.value = true;
-    try {
-      await CompetitionService.updateValues(competition._id, { $set: values });
-    } catch (err) {
-      if (rollback) rollback();
-      toast.failed(err, "errors.save-failed");
-    } finally {
-      updating.value = false;
-    }
-  }
-
-  function toggleCompetitionPublic(competition) {
-    const previous = competition.isPublic;
-    competition.isPublic = !previous;
-    return updateCompetition(
-      competition,
-      { isPublic: competition.isPublic },
-      () => {
-        competition.isPublic = previous;
-      },
-    );
-  }
-
-  function toggleCompetitionFinished(competition) {
-    const previousFinished = competition.isFinished;
-    const previousState = competition.state;
-    competition.isFinished = !previousFinished;
-    competition.state = competition.isFinished ? "ended" : "not-finished";
-    return updateCompetition(
-      competition,
-      {
-        isFinished: competition.isFinished,
-        state: competition.state,
-      },
-      () => {
-        competition.isFinished = previousFinished;
-        competition.state = previousState;
-      },
-    );
   }
 
   // ---- signees ----
@@ -185,12 +140,9 @@ export function useCupOverview() {
   return {
     ...standings,
     saving,
-    updating,
     signeeError,
     saveCupDetails,
     toggleCupPublic,
-    toggleCompetitionPublic,
-    toggleCompetitionFinished,
     nextBoatNumber,
     addSignee,
     editSignee,

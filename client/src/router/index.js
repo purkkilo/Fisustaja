@@ -2,6 +2,13 @@ import { createRouter, createWebHistory } from "vue-router";
 import { useMainStore } from "@/store";
 import { bootstrapAuth } from "@/composables/useAuthBootstrap";
 import Home from "../views/Home.vue";
+import {
+  LEGACY_COMPETITION_PATHS,
+  competitionPath,
+  cupPath,
+  lastCupId,
+  legacyRedirect,
+} from "@/utils/routes";
 
 const routes = [
   {
@@ -64,7 +71,7 @@ const routes = [
     },
   },
   {
-    path: "/cup-overview",
+    path: "/cups/:id",
     name: "CupOverview",
     component: () => import("../views/CupOverview.vue"),
     meta: {
@@ -80,49 +87,50 @@ const routes = [
     },
   },
   {
-    path: "/weighting",
-    name: "Weighting",
-    component: () => import("../views/Weighting.vue"),
+    // One competition: the layout loads it once and shows its header
+    path: "/c/:id",
+    component: () => import("../views/CompetitionLayout.vue"),
     meta: {
       requiresAuth: true,
       competition: true,
     },
+    children: [
+      { path: "", redirect: (to) => competitionPath(to.params.id) },
+      {
+        path: "overview",
+        name: "Overview",
+        component: () => import("../views/Overview.vue"),
+      },
+      {
+        path: "signing",
+        name: "Signing",
+        component: () => import("../views/Signing.vue"),
+      },
+      {
+        path: "weighing",
+        name: "Weighting",
+        component: () => import("../views/Weighting.vue"),
+      },
+      {
+        path: "results",
+        name: "Results",
+        component: () => import("../views/Results.vue"),
+      },
+      {
+        path: "settings",
+        name: "CompSettings",
+        component: () => import("../views/CompSettings.vue"),
+      },
+    ],
   },
+  // Addresses from before the id was in the address (old bookmarks)
+  ...Object.keys(LEGACY_COMPETITION_PATHS).map((path) => ({
+    path,
+    redirect: () => legacyRedirect(path),
+  })),
   {
-    path: "/overview",
-    name: "Overview",
-    component: () => import("../views/Overview.vue"),
-    meta: {
-      requiresAuth: true,
-      competition: true,
-    },
-  },
-  {
-    path: "/comp-settings",
-    name: "CompSettings",
-    component: () => import("../views/CompSettings.vue"),
-    meta: {
-      requiresAuth: true,
-      competition: true,
-    },
-  },
-  {
-    path: "/results",
-    name: "Results",
-    component: () => import("../views/Results.vue"),
-    meta: {
-      requiresAuth: true,
-      competition: true,
-    },
-  },
-  {
-    path: "/signing",
-    name: "Signing",
-    component: () => import("../views/Signing.vue"),
-    meta: {
-      requiresAuth: true,
-      competition: true,
-    },
+    path: "/cup-overview",
+    redirect: () => (lastCupId() ? cupPath(lastCupId()) : "/dashboard"),
   },
   {
     name: "404",

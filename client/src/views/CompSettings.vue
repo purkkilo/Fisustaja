@@ -1,28 +1,19 @@
 <template>
-  <!-- /comp-settings: view and edit the current competition's settings -->
+  <!-- /c/:id/settings: view and edit the competition's settings -->
   <div class="fs-page settings">
-    <PageHead
-      :title="editing ? $t('modify-settings') : $t('settings-page.title')"
-      :eyebrow="$t('steps.settings')"
-      tone="muted"
-    >
-      <template #actions>
-        <v-btn
-          v-if="!editing"
-          :disabled="!competition"
-          variant="outlined"
-          prepend-icon="mdi-pencil"
-          @click="startEditing"
-          >{{ $t("modify-info") }}</v-btn
-        >
-      </template>
-    </PageHead>
+    <Teleport defer :to="HEADER_ACTIONS">
+      <v-btn
+        v-if="!editing"
+        :disabled="!competition"
+        variant="outlined"
+        prepend-icon="mdi-pencil"
+        @click="startEditing"
+        >{{ $t("modify-info") }}</v-btn
+      >
+    </Teleport>
 
-    <v-alert v-if="!competitionId" type="info" variant="tonal">
-      {{ $t("overview-page.not-selected") }}
-    </v-alert>
     <v-skeleton-loader
-      v-else-if="loading && !competition"
+      v-if="loading && !competition"
       type="heading, list-item-three-line, list-item-three-line"
       class="fs-panel"
     />
@@ -46,34 +37,13 @@
           tone="results"
           :title="$t('settings-page.publishing')"
         >
-          <div class="toggle">
-            <v-switch
-              :model-value="!!competition.isPublic"
-              :label="$t('settings-page.public-label')"
-              :loading="updating"
-              :disabled="updating"
-              color="signing"
-              inset
-              hide-details
-              @update:model-value="togglePublic"
-            />
-            <span class="fs-muted">{{ $t("settings-page.public-help") }}</span>
-          </div>
-          <div class="toggle">
-            <v-switch
-              :model-value="!!competition.isFinished"
-              :label="$t('settings-page.finished-label')"
-              :loading="updating"
-              :disabled="updating"
-              color="results"
-              inset
-              hide-details
-              @update:model-value="toggleFinished"
-            />
-            <span class="fs-muted">{{
-              $t("settings-page.finished-help")
-            }}</span>
-          </div>
+          <span class="fs-muted">{{ $t("publish-menu.moved") }}</span>
+          <v-btn
+            variant="outlined"
+            prepend-icon="mdi-earth"
+            :to="{ query: { publish: 1 } }"
+            >{{ $t("publish-menu.open") }}</v-btn
+          >
         </FsSection>
 
         <FsSection
@@ -190,18 +160,17 @@
         >
       </div>
     </form>
-
   </div>
 </template>
 
 <script setup>
 import { useI18n } from "vue-i18n";
-import { useRouter } from "vue-router";
+import { useRoute, useRouter } from "vue-router";
 import { confirm } from "@/plugins/alerts";
 import { useRules } from "@/composables/useRules";
 import { useCompetitionSettings } from "@/composables/useCompetitionSettings";
 import ErrorList from "../components/ErrorList.vue";
-import PageHead from "../components/ui/PageHead.vue";
+import { HEADER_ACTIONS } from "@/components/layout/headerActions";
 import FsSection from "../components/ui/FsSection.vue";
 import CompetitionSummary from "../components/competition-form/CompetitionSummary.vue";
 import YesNoField from "../components/competition-form/YesNoField.vue";
@@ -214,6 +183,7 @@ import { showToast as notify } from "@/composables/useToast";
 defineOptions({ name: "CompSettings" });
 
 const { t } = useI18n();
+const route = useRoute();
 const router = useRouter();
 const rules = useRules();
 const {
@@ -242,8 +212,6 @@ const {
   addFish,
   removeFish,
   save,
-  togglePublic,
-  toggleFinished,
   remove,
 } = useCompetitionSettings();
 
@@ -260,10 +228,7 @@ function askDelete() {
     .catch(() => {}); // cancelled
 }
 
-// The competition being edited is remembered in localStorage
-const stored = JSON.parse(localStorage.getItem("competition") || "null");
-const competitionId = stored?._id ?? null;
-if (competitionId) load(competitionId);
+load(String(route.params.id));
 </script>
 
 <style scoped>
@@ -285,19 +250,6 @@ if (competitionId) load(competitionId);
   flex-direction: column;
   gap: 24px;
   min-width: 0;
-}
-.toggle {
-  display: flex;
-  flex-direction: column;
-  gap: 2px;
-}
-.toggle .fs-muted {
-  font-size: 14px;
-  padding-left: 4px;
-}
-.toggle :deep(.v-label) {
-  opacity: 1;
-  font-weight: 600;
 }
 .settings__form {
   display: flex;

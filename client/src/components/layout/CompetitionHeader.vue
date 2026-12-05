@@ -4,6 +4,12 @@
   <header v-if="competition" class="fs-comp-header">
     <nav :aria-label="$t('shell.breadcrumb')" class="fs-comp-header__crumbs">
       <router-link to="/dashboard">{{ $t("shell.home") }}</router-link>
+      <template v-if="competition.isCupCompetition && competition.cup_id">
+        <span aria-hidden="true">/</span>
+        <router-link :to="cupPath(competition.cup_id)">{{
+          competition.cup_name
+        }}</router-link>
+      </template>
       <span aria-hidden="true">/</span>
       <span>{{ competition.name }}</span>
     </nav>
@@ -28,6 +34,11 @@
         <span class="fs-comp-header__clock-label">{{
           $t(clock.labelKey)
         }}</span>
+      </div>
+      <!-- page buttons (teleported from the page) and the publish menu -->
+      <div class="fs-comp-header__actions">
+        <div :id="ACTIONS_ID" class="fs-comp-header__page-actions"></div>
+        <PublishMenu :competition="competition" />
       </div>
     </div>
 
@@ -64,33 +75,24 @@
 </template>
 
 <script setup>
-import { computed, onMounted, ref } from "vue";
+import { computed, toRef } from "vue";
 import { useI18n } from "vue-i18n";
 import { useRoute } from "vue-router";
-import { useMainStore } from "@/store";
-import CompetitionService from "@/services/CompetitionService";
 import { useCompetitionClock } from "@/composables/useCompetitionClock";
 import { competitionStatus } from "@/utils/competitionStatus";
+import { competitionPath, cupPath } from "@/utils/routes";
+import { HEADER_ACTIONS_ID as ACTIONS_ID } from "./headerActions";
+import PublishMenu from "./PublishMenu.vue";
 
-const store = useMainStore();
+// the competition loaded by CompetitionLayout (the store's copy)
+const props = defineProps({
+  competition: { type: Object, required: true },
+});
 const route = useRoute();
 const { t, locale } = useI18n();
 
-// Pages load the competition into the store; until they do, use our own copy
-const fetched = ref(null);
-const competition = computed(() => store.competition ?? fetched.value);
+const competition = toRef(props, "competition");
 const { now, clock } = useCompetitionClock(competition);
-
-onMounted(async () => {
-  if (store.competition) return;
-  const stored = JSON.parse(localStorage.getItem("competition") || "null");
-  if (!stored?._id) return;
-  try {
-    fetched.value = await CompetitionService.getById(stored._id);
-  } catch (err) {
-    console.error(err.message);
-  }
-});
 
 const status = computed(() => competitionStatus(competition.value, now.value));
 
@@ -115,9 +117,8 @@ const meta = computed(() => {
     .join(" · ");
 });
 
-// counts only once the page has loaded the signees
 const signees = computed(() =>
-  Array.isArray(store.competition?.signees) ? store.competition.signees : null,
+  Array.isArray(competition.value.signees) ? competition.value.signees : null,
 );
 const onWater = computed(
   () => signees.value?.filter((s) => !s.returned).length ?? 0,
@@ -128,9 +129,9 @@ const signingDone = computed(() =>
 
 const tabs = computed(() =>
   [
-    { to: "/overview", label: t("steps.overview") },
+    { page: "overview", label: t("steps.overview") },
     {
-      to: "/signing",
+      page: "signing",
       label: t("steps.signing"),
       badge: signingDone.value ? "✓" : "1",
       badgeClass: "bg-signing",
@@ -138,7 +139,7 @@ const tabs = computed(() =>
       countClass: "fs-comp-header__count--plain",
     },
     {
-      to: "/weighting",
+      page: "weighing",
       label: t("steps.weighing"),
       badge: "2",
       badgeClass: "bg-weighing",
@@ -149,18 +150,21 @@ const tabs = computed(() =>
       countClass: "bg-weighing",
     },
     {
-      to: "/results",
+      page: "results",
       label: t("steps.results"),
       badge: "3",
       badgeClass: "fs-comp-header__badge--ring",
     },
     {
-      to: "/comp-settings",
+      page: "settings",
       label: t("steps.settings"),
       icon: "mdi-tune-variant",
       push: true,
     },
-  ].map((tab) => ({ ...tab, active: route.path === tab.to })),
+  ].map((tab) => {
+    const to = competitionPath(competition.value._id, tab.page);
+    return { ...tab, to, active: route.path === to };
+  }),
 );
 </script>
 
@@ -239,6 +243,19 @@ const tabs = computed(() =>
 .fs-comp-header__clock-label {
   font-size: 13px;
   color: #c3d5e0;
+}
+.fs-comp-header__actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 10px;
+}
+.fs-comp-header__page-actions {
+  display: contents;
+}
+.fs-comp-header__page-actions :deep(.v-btn--variant-outlined),
+.fs-comp-header__page-actions :deep(.v-btn--variant-text) {
+  color: #ffffff;
 }
 .fs-comp-header__tabs {
   display: flex;

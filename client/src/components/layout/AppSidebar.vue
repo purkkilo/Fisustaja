@@ -96,6 +96,7 @@ import { usePreferences } from "@/composables/usePreferences";
 import UserService from "@/services/UserService";
 import FishLogo from "./FishLogo.vue";
 import { toast } from "@/composables/useToast";
+import { competitionPath, cupPath } from "@/utils/routes";
 
 const open = defineModel({ type: Boolean, default: true });
 const props = defineProps({
@@ -124,17 +125,14 @@ const initials = computed(() =>
     .toUpperCase(),
 );
 
-function openCup() {
-  const cupId = store.competition?.cup_id ?? store.cup?._id;
-  if (cupId) localStorage.setItem("cup", cupId);
-  router.push("/cup-overview");
-}
-
 const sections = computed(() => {
   const competition = store.competition;
   const cupName = competition?.isCupCompetition
     ? competition.cup_name
     : store.cup?.name;
+  const cupId = competition?.isCupCompetition
+    ? competition.cup_id
+    : store.cup?._id;
   const work = [
     {
       key: "home",
@@ -149,7 +147,7 @@ const sections = computed(() => {
       icon: "mdi-flag-outline",
       title: competition.name,
       subtitle: t("shell.current-competition"),
-      to: "/overview",
+      to: competitionPath(competition._id),
       active: !!route.meta.competition,
     });
   }
@@ -159,8 +157,8 @@ const sections = computed(() => {
       icon: "mdi-trophy-outline",
       title: cupName,
       subtitle: t("shell.current-cup"),
-      onClick: openCup,
-      active: route.path === "/cup-overview",
+      to: cupPath(cupId),
+      active: route.path === cupPath(cupId),
     });
   }
   work.push({
