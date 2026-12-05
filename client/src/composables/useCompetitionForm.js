@@ -1,4 +1,4 @@
-import { computed, nextTick, ref } from "vue";
+import { computed, nextTick, ref, watch } from "vue";
 import { useI18n } from "vue-i18n";
 import CompetitionService from "@/services/CompetitionService";
 import CupService from "@/services/CupService";
@@ -8,7 +8,10 @@ import {
   combineDateTime,
   competitionFieldErrors,
   cupFields,
+  latestCompetition,
+  settingsFrom,
 } from "@/utils/competition";
+import { toast } from "@/composables/useToast";
 import constants from "@/data/constants";
 
 const copy = (value) => JSON.parse(JSON.stringify(value));
@@ -75,6 +78,48 @@ export function useCompetitionForm() {
     } finally {
       loading.value = false;
     }
+  }
+
+  // ---- copying settings from the cup's previous competition ----
+  const previous = ref(null);
+  watch(
+    () => (isCupCompetition.value ? cup.value?._id : null),
+    async (cupId) => {
+      previous.value = null;
+      if (!cupId) return;
+      try {
+        const list = await CompetitionService.list({ cup_id: cupId });
+        if (cup.value?._id === cupId) previous.value = latestCompetition(list);
+      } catch (err) {
+        console.error(err.response?.data?.error || err.message);
+      }
+    },
+  );
+
+  /** Fish species, multipliers and cup points from `previous`. */
+  function copyFromPrevious() {
+    if (!previous.value) return;
+    const s = settingsFrom(previous.value);
+    isTeamCompetition.value = s.isTeamCompetition;
+    participationPoints.value = s.participationPoints;
+    pointsMultiplier.value = s.pointsMultiplier;
+    if (s.placementPoints.length) placementPoints.value = s.placementPoints;
+    species.value = s.fishes.map((f, i) => ({
+      text: f.name,
+      color: f.color,
+      id: i,
+    }));
+    fishSpecs.value = s.fishes.map((f) => ({
+      name: f.name,
+      multiplier: f.multiplier,
+      minsize: f.minsize,
+    }));
+    // the copied steps are checked again before saving
+    locked.value.species = false;
+    locked.value.specs = false;
+    toast.success("create-page.copied", {
+      params: { name: previous.value.name },
+    });
   }
 
   function unlock(step) {
@@ -161,7 +206,10 @@ export function useCompetitionForm() {
         multiplier,
         minsize: f.minsize,
         weights: 0,
-        color: colors[i],
+        // a species' own colour (picked, or copied from an earlier competition)
+        color:
+          species.value.find((s) => s.text.slice(0, 40) === f.name)?.color ??
+          colors[i],
       });
     });
     if (errors.value.length) return;
@@ -207,6 +255,8 @@ export function useCompetitionForm() {
     isTeamCompetition,
     cups,
     cup,
+    previous,
+    copyFromPrevious,
     participationPoints,
     pointsMultiplier,
     placementPoints,

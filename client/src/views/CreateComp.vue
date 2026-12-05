@@ -126,6 +126,23 @@
                     >{{ $t("dashboard.new-cup") }}</v-btn
                   >
                 </div>
+                <v-alert
+                  v-if="previous && !locked.basic"
+                  type="info"
+                  variant="tonal"
+                  density="compact"
+                  icon="mdi-content-copy"
+                >
+                  {{ $t("create-page.copy-help", { name: previous.name }) }}
+                  <template #append>
+                    <v-btn
+                      variant="outlined"
+                      size="small"
+                      @click="copyFromPrevious"
+                      >{{ $t("create-page.copy") }}</v-btn
+                    >
+                  </template>
+                </v-alert>
                 <div class="pair">
                   <NumberStepper
                     v-model="participationPoints"
@@ -282,6 +299,8 @@ const {
   isTeamCompetition,
   cups,
   cup,
+  previous,
+  copyFromPrevious,
   participationPoints,
   pointsMultiplier,
   placementPoints,

@@ -527,7 +527,10 @@
     "steps": "Kilpailun luonnin vaiheet",
     "specs": "Kertoimet ja alamitat",
     "done": "Valmis",
-    "current": "Työn alla"
+    "current": "Työn alla",
+    "copy-help": "Cupin edellinen kilpailu: {name}. Kopioi sen kalalajit, kertoimet ja cup-pisteet?",
+    "copy": "Kopioi asetukset",
+    "copied": "Asetukset kopioitu kilpailusta {name}. Tarkista kalat ja kertoimet."
   },
   "cup-page": {
     "views": "Cupin näkymät",

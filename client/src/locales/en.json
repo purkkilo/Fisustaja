@@ -527,7 +527,10 @@
     "steps": "Steps of creating a competition",
     "specs": "Multipliers and minimum sizes",
     "done": "Done",
-    "current": "In progress"
+    "current": "In progress",
+    "copy-help": "The cup's previous competition: {name}. Copy its fish species, multipliers and cup points?",
+    "copy": "Copy settings",
+    "copied": "Settings copied from {name}. Check the fish and multipliers."
   },
   "cup-page": {
     "views": "Cup views",

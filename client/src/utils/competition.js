@@ -71,3 +71,37 @@ export function cupFields(f) {
     cup_points_multiplier: multiplier,
   };
 }
+
+/** The competition of a cup that started last (before `exceptId`), or null. */
+export function latestCompetition(competitions, exceptId = null) {
+  return (
+    [...(competitions || [])]
+      .filter((c) => c._id !== exceptId)
+      .sort((a, b) => new Date(b.start_date) - new Date(a.start_date))[0] ??
+    null
+  );
+}
+
+/**
+ * Settings to copy from an earlier competition: fish species with their
+ * multipliers, minimum sizes and colours, and the cup points (placement
+ * points as base points, without the cup multiplier).
+ */
+export function settingsFrom(competition) {
+  const multiplier = Number(competition.cup_points_multiplier) || 1;
+  return {
+    isTeamCompetition: !!competition.isTeamCompetition,
+    participationPoints: Number(competition.cup_participation_points) || 0,
+    pointsMultiplier: multiplier,
+    placementPoints: (competition.cup_placement_points || []).map((p, i) => ({
+      placement: Number(p.placement) || i + 1,
+      points: Math.round((Number(p.points) / multiplier) * 100) / 100,
+    })),
+    fishes: (competition.fishes || []).map((f) => ({
+      name: f.name,
+      multiplier: Number(f.multiplier),
+      minsize: String(f.minsize ?? "0"),
+      color: f.color,
+    })),
+  };
+}

@@ -4,6 +4,8 @@ import {
   competitionFieldErrors,
   cupFields,
   fromDateInput,
+  latestCompetition,
+  settingsFrom,
   toDateInput,
 } from "./competition";
 
@@ -100,5 +102,52 @@ describe("date input helpers", () => {
 
   it("round-trips", () => {
     expect(toDateInput(fromDateInput("2026-12-31"))).toBe("2026-12-31");
+  });
+});
+
+describe("latestCompetition", () => {
+  it("picks the one that started last, skipping the given id", () => {
+    const list = [
+      { _id: "a", start_date: "2026-05-01" },
+      { _id: "b", start_date: "2026-07-01" },
+      { _id: "c", start_date: "2026-06-01" },
+    ];
+    expect(latestCompetition(list)._id).toBe("b");
+    expect(latestCompetition(list, "b")._id).toBe("c");
+    expect(latestCompetition([])).toBe(null);
+  });
+});
+
+describe("settingsFrom", () => {
+  it("copies species and cup points as base points", () => {
+    const s = settingsFrom({
+      isTeamCompetition: true,
+      cup_points_multiplier: 2,
+      cup_participation_points: 5,
+      cup_placement_points: [
+        { placement: 1, points: 60 },
+        { placement: 2, points: 55 },
+      ],
+      fishes: [
+        {
+          id: 0,
+          name: "Hauki",
+          multiplier: 1,
+          minsize: 40,
+          color: "#f00",
+          weights: 999,
+        },
+      ],
+    });
+    expect(s).toEqual({
+      isTeamCompetition: true,
+      participationPoints: 5,
+      pointsMultiplier: 2,
+      placementPoints: [
+        { placement: 1, points: 30 },
+        { placement: 2, points: 27.5 },
+      ],
+      fishes: [{ name: "Hauki", multiplier: 1, minsize: "40", color: "#f00" }],
+    });
   });
 });
