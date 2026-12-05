@@ -15,8 +15,13 @@ import { toast } from "@/composables/useToast";
  * Loads a cup with its competitions, results and catches, and calculates the
  * cup standings. Shared by the cup overview (admin) and public cups pages.
  * @param publicOnly only count public competitions
+ * @param reportMissing tell the organizer about boats missing from the
+ *   cup's list (not on the big screen)
  */
-export function useCupStandings({ publicOnly = false } = {}) {
+export function useCupStandings({
+  publicOnly = false,
+  reportMissing = true,
+} = {}) {
   const store = useMainStore();
 
   const loading = ref(false);
@@ -135,7 +140,12 @@ export function useCupStandings({ publicOnly = false } = {}) {
     // The organizer is told once which boats are missing from the cup's
     // list (not again on every recalculation); public visitors never
     const missing = result.missing.join(", ");
-    if (!publicOnly && missing && missing !== reportedMissing) {
+    if (
+      reportMissing &&
+      !publicOnly &&
+      missing &&
+      missing !== reportedMissing
+    ) {
       alert(t("cup-page.missing-signees", { boats: missing }));
     }
     reportedMissing = missing;

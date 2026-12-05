@@ -1,6 +1,10 @@
 import { describe, expect, it } from "vitest";
 import {
+  availableViews,
   biggestBySpecies,
+  nextView,
+  screenSettings,
+  topFishesBySpecies,
   latestWeighed,
   newlyWeighed,
   pageCount,
@@ -87,5 +91,60 @@ describe("big screen data", () => {
     expect(newlyWeighed(null, results).size).toBe(0);
     const before = weighedIds(results.slice(0, 2));
     expect([...newlyWeighed(before, results)]).toEqual(["c"]);
+  });
+});
+
+describe("screen views", () => {
+  it("offers the cup view only in a cup competition", () => {
+    expect(availableViews({ isCupCompetition: false })).not.toContain("cup");
+    expect(availableViews({ isCupCompetition: true })).toContain("cup");
+  });
+
+  it("checks saved settings and falls back to the defaults", () => {
+    expect(screenSettings(null)).toEqual({
+      views: ["overview", "standings", "biggest"],
+      seconds: 30,
+      cycle: true,
+    });
+    const available = availableViews({ isCupCompetition: false });
+    expect(
+      screenSettings(
+        {
+          views: ["cup", "catch", "nope", "overview"],
+          seconds: 60,
+          cycle: false,
+        },
+        available,
+      ),
+    ).toEqual({ views: ["overview", "catch"], seconds: 60, cycle: false });
+    // nothing left to show: the first available view
+    expect(screenSettings({ views: ["cup"], seconds: 7 }, available)).toEqual({
+      views: ["overview"],
+      seconds: 30,
+      cycle: true,
+    });
+  });
+
+  it("moves to the next or previous view, wrapping around", () => {
+    const views = ["overview", "standings", "biggest"];
+    expect(nextView(views, "overview")).toBe("standings");
+    expect(nextView(views, "biggest")).toBe("overview");
+    expect(nextView(views, "overview", -1)).toBe("biggest");
+    expect(nextView(views, "catch")).toBe("overview");
+  });
+
+  it("lists the heaviest fish of each species", () => {
+    const fishes = [
+      { name: "Hauki", weight: 2100 },
+      { name: "Hauki", weight: "3200" },
+      { name: "Hauki", weight: 900 },
+      { name: "Hauki", weight: 1500 },
+      { name: "Ahven", weight: 0 },
+    ];
+    const species = [{ name: "Ahven" }, { name: "Hauki", color: "#a00" }];
+    const [pike, ...rest] = topFishesBySpecies(fishes, species);
+    expect(rest).toEqual([]);
+    expect(pike.color).toBe("#a00");
+    expect(pike.fishes.map((f) => f.weight)).toEqual([3200, 2100, 1500]);
   });
 });

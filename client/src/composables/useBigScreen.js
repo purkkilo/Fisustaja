@@ -85,6 +85,7 @@ export function useBigScreen() {
   return {
     competition,
     results,
+    fishes,
     loading,
     error,
     lastUpdated,

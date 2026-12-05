@@ -73,3 +73,73 @@ export function newlyWeighed(previous, results) {
 /** Ids of the weighed boats, to compare with the next refresh. */
 export const weighedIds = (results) =>
   new Set(results.filter((r) => r.returned).map((r) => String(r._id)));
+
+// ---- views the screen can cycle through ----
+
+/** Every view, in the order they are shown. "cup" only for cup competitions. */
+export const SCREEN_VIEWS = [
+  "overview",
+  "standings",
+  "biggest",
+  "catch",
+  "cup",
+];
+export const SCREEN_INTERVALS = [15, 30, 60, 120]; // seconds
+const DEFAULT_SETTINGS = {
+  views: ["overview", "standings", "biggest"],
+  seconds: 30,
+  cycle: true,
+};
+
+/** Views that make sense for this competition. */
+export function availableViews(competition) {
+  return SCREEN_VIEWS.filter(
+    (v) => v !== "cup" || !!competition?.isCupCompetition,
+  );
+}
+
+/**
+ * Screen settings from what was saved (localStorage), checked against the
+ * views this competition has. Unknown values fall back to the defaults.
+ * @returns {{ views: string[], seconds: number, cycle: boolean }}
+ */
+export function screenSettings(saved, available = SCREEN_VIEWS) {
+  const s = saved && typeof saved === "object" ? saved : {};
+  let views = Array.isArray(s.views)
+    ? SCREEN_VIEWS.filter((v) => s.views.includes(v) && available.includes(v))
+    : DEFAULT_SETTINGS.views.filter((v) => available.includes(v));
+  if (!views.length) views = [available[0] ?? "overview"];
+  return {
+    views,
+    seconds: SCREEN_INTERVALS.includes(Number(s.seconds))
+      ? Number(s.seconds)
+      : DEFAULT_SETTINGS.seconds,
+    cycle: typeof s.cycle === "boolean" ? s.cycle : DEFAULT_SETTINGS.cycle,
+  };
+}
+
+/** The view after `current` (or before it with step -1), wrapping around. */
+export function nextView(views, current, step = 1) {
+  if (!views.length) return "overview";
+  const index = views.indexOf(current);
+  if (index === -1) return views[0];
+  return views[(index + step + views.length) % views.length];
+}
+
+/**
+ * The `count` heaviest single fish of each species, in species order.
+ * Species without a fish yet are left out.
+ */
+export function topFishesBySpecies(fishes, species = [], count = 3) {
+  return species
+    .map((s) => ({
+      name: s.name,
+      color: s.color,
+      fishes: fishes
+        .filter((f) => f.name === s.name && Number(f.weight) > 0)
+        .map((f) => ({ ...f, weight: Number(f.weight) }))
+        .sort((a, b) => b.weight - a.weight)
+        .slice(0, count),
+    }))
+    .filter((s) => s.fishes.length);
+}
