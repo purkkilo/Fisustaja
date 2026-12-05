@@ -1,27 +1,36 @@
 <template>
+  <!-- The app's one toast; shown with toast.success/error from useToast -->
   <v-snackbar
-    v-model="snackbar"
+    v-model="state.open"
     class="fs-toast"
     :class="[
       isError ? 'fs-toast--error' : 'fs-toast--ok',
       { 'fs-toast--dark': isDark },
     ]"
     location="bottom"
-    :timeout="timeout"
+    :timeout="state.timeout"
     rounded="lg"
     min-height="68"
+    :role="isError ? 'alert' : 'status'"
   >
     <div class="fs-toast__body">
       <v-icon :icon="icon" size="20" />
-      <span>{{ $t(text) }}</span>
+      <span>{{ message }}</span>
     </div>
     <template #actions>
+      <v-btn
+        v-if="state.action"
+        variant="text"
+        class="fs-toast__action"
+        @click="runAction"
+        >{{ $t(state.action.text) }}</v-btn
+      >
       <v-btn
         variant="text"
         icon="mdi-close"
         size="small"
         :aria-label="$t('close')"
-        @click="snackbar = false"
+        @click="hideToast"
       />
     </template>
   </v-snackbar>
@@ -30,35 +39,34 @@
 <script setup>
 import { computed } from "vue";
 import { useTheme } from "vuetify";
+import { useI18n } from "vue-i18n";
+import { useToast } from "@/composables/useToast";
 
-defineOptions({ name: "NotificationBar" });
-const props = defineProps({
-  text: { type: String, default: "" },
-});
-const snackbar = defineModel("snackbar", { type: Boolean, default: false });
+defineOptions({ name: "AppToast" });
+const { state, hideToast } = useToast();
 const theme = useTheme();
+const { t } = useI18n();
 
 const isDark = computed(() => theme.global.current.value.dark);
-
-const isError = computed(
-  () =>
-    props.text.startsWith("errors.") ||
-    props.text.includes("failed") ||
-    props.text.includes("not-matching") ||
-    props.text.includes("something-wrong"),
+const isError = computed(() => state.type === "error");
+const message = computed(() =>
+  state.text ? t(state.text, state.params ?? {}) : "",
 );
-
 const icon = computed(() =>
   isError.value ? "mdi-alert-circle-outline" : "mdi-check-circle-outline",
 );
 
-const timeout = computed(() => (isError.value ? 5000 : 2800));
+function runAction() {
+  const action = state.action;
+  hideToast();
+  action?.onClick?.();
+}
 </script>
 
 <style scoped>
 .fs-toast :deep(.v-snackbar__wrapper) {
   min-width: 0;
-  max-width: min(420px, calc(100vw - 32px));
+  max-width: min(460px, calc(100vw - 32px));
   padding: 4px 4px 4px 8px;
   border: 1px solid transparent;
   box-shadow: 0 12px 32px rgba(19, 52, 74, 0.22);
@@ -89,7 +97,11 @@ const timeout = computed(() => (isError.value ? 5000 : 2800));
   line-height: 1.35;
   padding: 6px 0;
 }
-.fs-toast--dark :deep(.v-btn) {
+.fs-toast__action {
+  font-weight: 700;
+  text-transform: uppercase;
+}
+.fs-toast :deep(.v-btn) {
   color: inherit;
 }
 </style>

@@ -5,7 +5,8 @@ import { useMainStore } from "@/store";
 import CompetitionService from "@/services/CompetitionService";
 import ResultService from "@/services/ResultService";
 import CupService from "@/services/CupService";
-import { nextBoatNumber } from "@/utils/signees";
+import { nextBoatNumber, signeeSaveError } from "@/utils/signees";
+import { toast } from "@/composables/useToast";
 
 export function useSigning() {
   const store = useMainStore();
@@ -28,27 +29,42 @@ export function useSigning() {
   );
 
   const sameNumber = (a, b) => Number(a) === Number(b);
+  // bumped by every save, so a refresh that started before it is dropped
+  let writes = 0;
 
-  async function load(id = competitionId.value) {
+  /**
+   * Load the competition and its boats. `quiet` is the background refresh
+   * (boats signed on other laptops): no spinner, no error toast.
+   */
+  async function load(id = competitionId.value, { quiet = false } = {}) {
     if (!id) return;
     competitionId.value = id;
-    refreshing.value = true;
+    if (!quiet) refreshing.value = true;
+    const writesBefore = writes;
     try {
       const comp = await CompetitionService.getById(id);
       const results = await ResultService.list({
         competition_id: comp._id,
       });
+      if (quiet && (writes !== writesBefore || saving.value)) return;
       comp.signees = results;
       store.refreshCompetition(comp);
       cup.value = comp.isCupCompetition
         ? await CupService.getById(comp.cup_id)
         : null;
     } catch (err) {
-      console.error(err.message);
+      if (quiet) console.error(err.response?.data?.error || err.message);
+      else toast.failed(err, "errors.load-failed");
     } finally {
       loadingSite.value = false;
       refreshing.value = false;
     }
+  }
+
+  /** Background refresh while the page is open. */
+  function refresh() {
+    if (!competitionId.value || saving.value) return Promise.resolve();
+    return load(competitionId.value, { quiet: true });
   }
 
   const nextNumber = () => nextBoatNumber(signees.value);
@@ -93,45 +109,68 @@ export function useSigning() {
     if (index === -1) list.push(entry);
     else if (list[index].competition_id === comp._id) list[index] = entry;
     else return;
-    cup.value.signees = list;
-    await CupService.updateValues(comp.cup_id, { $set: { signees: list } });
+    try {
+      await CupService.updateValues(comp.cup_id, { $set: { signees: list } });
+      cup.value.signees = list;
+    } catch (err) {
+      // the boat itself is saved; only the cup's list is behind
+      toast.failed(err, "errors.save-failed");
+    }
   }
 
   /**
-   * Insert a new signee, or update `existing` with the given details.
-   * @returns the saved signee, or null on failure
+   * Insert a new signee, or update `existing` with the given details. An
+   * update sends only the signing details (`$set`), so it never overwrites
+   * a catch weighed on another laptop.
+   * @returns {Promise<{ signee?: object, error?: string }>} the saved
+   *   signee, or the translation key of the error
    */
   async function saveSignee(details, existing = null) {
     const comp = competition.value;
     saving.value = true;
+    let signee;
     try {
-      const signee = {
-        ...(existing ?? { returned: false }),
-        ...details,
-        competition_id: comp._id,
-        cup_id: comp.cup_id,
-      };
       if (existing) {
-        await ResultService.updateResult(existing._id, signee);
+        await ResultService.updateValues(existing._id, { $set: details });
+        signee = { ...existing, ...details };
         store.replaceSignee(signee);
       } else {
+        signee = {
+          returned: false,
+          ...details,
+          competition_id: comp._id,
+          cup_id: comp.cup_id,
+        };
         const created = await ResultService.insertResults([signee]);
         signee._id = created._id;
         store.addSignee(signee);
       }
-      rememberTeam(signee.team);
-      await syncCupSignee(signee);
-      if (!comp.state) {
-        comp.state = "signing";
-        await CompetitionService.updateValues(comp._id, { state: comp.state });
-      }
-      return signee;
+      writes++;
     } catch (err) {
-      console.error(err.message);
-      return null;
+      console.error(err.response?.data?.error || err.message);
+      const error = signeeSaveError(err);
+      // someone else took the number: show their boat in the list
+      if (error === "errors.number-used") {
+        saving.value = false;
+        await load(comp._id, { quiet: true });
+      }
+      return { error };
     } finally {
       saving.value = false;
     }
+    rememberTeam(signee.team);
+    await syncCupSignee(signee);
+    if (!comp.state) {
+      try {
+        await CompetitionService.updateValues(comp._id, {
+          $set: { state: "signing" },
+        });
+        comp.state = "signing";
+      } catch (err) {
+        console.error(err.response?.data?.error || err.message);
+      }
+    }
+    return { signee };
   }
 
   async function deleteSignee(signee) {
@@ -139,9 +178,10 @@ export function useSigning() {
     try {
       await ResultService.deleteResult(signee._id);
       store.removeSignee(signee);
+      writes++;
       return true;
     } catch (err) {
-      console.error(err.message);
+      toast.failed(err, "errors.delete-failed");
       return false;
     } finally {
       saving.value = false;
@@ -158,6 +198,7 @@ export function useSigning() {
     teams,
     isTeamCompetition,
     load,
+    refresh,
     nextNumber,
     findByBoatNumber,
     findById,

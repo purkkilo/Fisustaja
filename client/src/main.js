@@ -7,6 +7,7 @@ import i18n from "./i18n";
 import vuetify from "./plugins/vuetify";
 import { setupAuthInterceptor } from "./services/http";
 import { useMainStore } from "./store";
+import { toast } from "./composables/useToast";
 
 const app = createApp(App);
 const pinia = createPinia();
@@ -24,6 +25,7 @@ setupAuthInterceptor({
   onUnauthorized: () => {
     store.clearSession();
     if (router.currentRoute.value.meta?.requiresAuth) {
+      toast.error("errors.session-expired");
       router.push({
         path: "/login",
         query: { redirect: router.currentRoute.value.fullPath },

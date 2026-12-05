@@ -1,4 +1,4 @@
-import { nextTick, ref } from "vue";
+import { ref } from "vue";
 import CupService from "@/services/CupService";
 import CompetitionService from "@/services/CompetitionService";
 import ResultService from "@/services/ResultService";
@@ -8,6 +8,8 @@ import { alert } from "@/plugins/alerts";
 import { t } from "@/i18n";
 import { calculateCupStandings, cupHeaders } from "@/utils/cupResults";
 import { sortBy } from "@/utils/format";
+import { showToast as notify } from "@/composables/useToast";
+import { toast } from "@/composables/useToast";
 
 /**
  * Loads a cup with its competitions, results and catches, and calculates the
@@ -33,14 +35,6 @@ export function useCupStandings({ publicOnly = false } = {}) {
   const selectedCompetitions = ref(0);
   const showUnfinishedCompetitions = ref(false);
   const headerLabel = ref("locality");
-
-  const snackbar = ref(false);
-  const text = ref("");
-  function notify(message) {
-    text.value = message;
-    snackbar.value = false;
-    nextTick(() => (snackbar.value = true));
-  }
 
   async function load(cupOrId) {
     loading.value = true;
@@ -80,7 +74,7 @@ export function useCupStandings({ publicOnly = false } = {}) {
       setCompetitionData();
     } catch (err) {
       cup.value = null;
-      console.error(err.response?.data?.error || err.message);
+      toast.failed(err, "errors.load-failed");
     } finally {
       loading.value = false;
     }
@@ -197,8 +191,6 @@ export function useCupStandings({ publicOnly = false } = {}) {
     selectNumbers,
     selectedCompetitions,
     showUnfinishedCompetitions,
-    snackbar,
-    text,
     notify,
     load,
     setCompetitionData,

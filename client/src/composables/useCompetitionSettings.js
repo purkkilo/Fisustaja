@@ -8,6 +8,7 @@ import {
   cupFields,
 } from "@/utils/competition";
 import constants from "@/data/constants";
+import { toast } from "@/composables/useToast";
 
 const copy = (value) => JSON.parse(JSON.stringify(value));
 
@@ -60,7 +61,7 @@ export function useCompetitionSettings() {
       resetForm();
       if (!cups.value.length) await loadCups();
     } catch (err) {
-      console.error(err.response?.data?.error || err.message);
+      toast.failed(err, "errors.load-failed");
     } finally {
       loading.value = false;
     }
@@ -74,7 +75,7 @@ export function useCompetitionSettings() {
       cup.value =
         list.find((c) => c._id === competition.value?.cup_id) ?? cup.value;
     } catch (err) {
-      console.error(err.message);
+      toast.failed(err, "errors.load-failed");
     }
   }
 
@@ -225,7 +226,7 @@ export function useCompetitionSettings() {
       });
       return true;
     } catch (err) {
-      console.error(err.message);
+      toast.failed(err, "errors.save-failed");
       rollback();
       store.refreshCompetition(competition.value);
       return false;
@@ -259,7 +260,7 @@ export function useCompetitionSettings() {
       localStorage.removeItem("competition");
       return true;
     } catch (err) {
-      console.error(err.message);
+      toast.failed(err, "errors.delete-failed");
       return false;
     } finally {
       updating.value = false;

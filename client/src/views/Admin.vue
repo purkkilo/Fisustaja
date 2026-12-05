@@ -92,7 +92,6 @@
         />
       </FsSection>
     </div>
-    <NotificationBar v-model:snackbar="snackbar" :text="text" />
   </div>
 </template>
 
@@ -101,7 +100,6 @@ import { onMounted, ref } from "vue";
 import { t } from "@/i18n";
 import { confirm } from "@/plugins/alerts";
 import { useAdmin } from "@/composables/useAdmin";
-import NotificationBar from "../components/NotificationBar.vue";
 import UserList from "../components/admin/UserList.vue";
 import AdminCompetitionsTable from "../components/admin/AdminCompetitionsTable.vue";
 import PageHead from "../components/ui/PageHead.vue";
@@ -120,8 +118,6 @@ const {
   loadingCups,
   loadingCompetitions,
   deleting,
-  snackbar,
-  text,
   load,
   openCompetition,
   deleteCompetition,

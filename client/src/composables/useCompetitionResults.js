@@ -11,6 +11,8 @@ import {
   calculateNormalResults,
 } from "@/utils/results";
 import { getPdfInkSaver, setPdfInkSaver } from "@/utils/pdfPreferences";
+import { showToast as notify } from "@/composables/useToast";
+import { toast } from "@/composables/useToast";
 
 // jsPDF, its fonts and chart.js load only when a PDF is made
 const loadPdf = () => import("@/pdf");
@@ -110,13 +112,6 @@ export function useCompetitionResults({ publicOnly = false } = {}) {
   const selected_biggest_amount = ref(null);
 
   // notifications
-  const snackbar = ref(false);
-  const text = ref("");
-  function notify(message) {
-    text.value = message;
-    snackbar.value = false;
-    nextTick(() => (snackbar.value = true));
-  }
 
   const hasResults = computed(
     () =>
@@ -204,8 +199,11 @@ export function useCompetitionResults({ publicOnly = false } = {}) {
 
       lastUpdated.value = new Date();
     } catch (err) {
-      console.error(err.response?.data?.error || err.message);
-      if (quiet) return;
+      if (quiet) {
+        console.error(err.response?.data?.error || err.message);
+        return;
+      }
+      toast.failed(err, "errors.load-failed");
       competition.value = null;
       signees.value = [];
       biggest_fishes.value = [];
@@ -382,8 +380,6 @@ export function useCompetitionResults({ publicOnly = false } = {}) {
       r = await saveAllAsPDF(
         previous,
         orientation(),
-        text.value,
-        snackbar.value,
         selected_biggest_fish.value,
         selected_biggest_amount.value,
         selected_print.value,
@@ -401,8 +397,7 @@ export function useCompetitionResults({ publicOnly = false } = {}) {
       await restoreChartsAfterPdf();
       tab.value = r?.tab || previous;
     }
-    text.value = r.text;
-    snackbar.value = r.snackbar;
+    if (!r.chartsLoaded) notify("errors.charts-missing", { type: "error" });
   }
 
   return {
@@ -431,8 +426,6 @@ export function useCompetitionResults({ publicOnly = false } = {}) {
     biggest_amounts_results,
     biggest_amounts_headers,
     selected_biggest_amount,
-    snackbar,
-    text,
     pdf,
     isLandscape,
     inkSaver,

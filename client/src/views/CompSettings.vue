@@ -191,18 +191,15 @@
       </div>
     </form>
 
-    <NotificationBar v-model:snackbar="snackbar" :text="text" />
   </div>
 </template>
 
 <script setup>
-import { nextTick, ref } from "vue";
 import { useI18n } from "vue-i18n";
 import { useRouter } from "vue-router";
 import { confirm } from "@/plugins/alerts";
 import { useRules } from "@/composables/useRules";
 import { useCompetitionSettings } from "@/composables/useCompetitionSettings";
-import NotificationBar from "../components/NotificationBar.vue";
 import ErrorList from "../components/ErrorList.vue";
 import PageHead from "../components/ui/PageHead.vue";
 import FsSection from "../components/ui/FsSection.vue";
@@ -212,6 +209,7 @@ import NumberStepper from "../components/competition-form/NumberStepper.vue";
 import PlacementPointsEditor from "../components/competition-form/PlacementPointsEditor.vue";
 import DateTimeFields from "../components/competition-form/DateTimeFields.vue";
 import FishSpecsEditor from "../components/competition-form/FishSpecsEditor.vue";
+import { showToast as notify } from "@/composables/useToast";
 
 defineOptions({ name: "CompSettings" });
 
@@ -248,14 +246,6 @@ const {
   toggleFinished,
   remove,
 } = useCompetitionSettings();
-
-const snackbar = ref(false);
-const text = ref("");
-function notify(message) {
-  text.value = message;
-  snackbar.value = false;
-  nextTick(() => (snackbar.value = true));
-}
 
 async function saveSettings() {
   if (await save(t)) notify("notification.updated");

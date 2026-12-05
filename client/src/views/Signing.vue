@@ -37,7 +37,6 @@
         @edit-existing="fillForm(clashState.clash, null)"
       />
     </div>
-    <NotificationBar v-model:snackbar="snackbar" :text="text" />
   </div>
 </template>
 
@@ -47,6 +46,7 @@ import { useMainStore } from "@/store";
 import { confirm } from "@/plugins/alerts";
 import { t } from "@/i18n";
 import { useSigning } from "@/composables/useSigning";
+import { useLivePolling } from "@/composables/useLivePolling";
 import {
   boatNumberClash,
   emptySigneeForm,
@@ -54,10 +54,10 @@ import {
   signeeToForm,
 } from "@/utils/signees";
 import { downloadCsv, toCsv } from "@/utils/csv";
-import NotificationBar from "../components/NotificationBar.vue";
 import ErrorList from "../components/ErrorList.vue";
 import SigneeForm from "../components/signing/SigneeForm.vue";
 import SigneesTable from "../components/signing/SigneesTable.vue";
+import { showToast as notify } from "@/composables/useToast";
 
 defineOptions({ name: "Signing" });
 const store = useMainStore();
@@ -71,6 +71,7 @@ const {
   teams,
   isTeamCompetition,
   load,
+  refresh: refreshQuietly,
   nextNumber,
   findByBoatNumber,
   findById,
@@ -86,8 +87,6 @@ const selectedId = ref(null);
 const replaceTarget = ref(null);
 const errors = ref([]);
 const notification = ref(null);
-const snackbar = ref(false);
-const text = ref("");
 
 const editing = computed(() =>
   selectedId.value ? findById(selectedId.value) : null,
@@ -109,12 +108,6 @@ watch(
 // confirm() rejects on cancel
 const ask = (message, title) =>
   confirm(message, title, "question").catch(() => false);
-
-function notify(message) {
-  text.value = message;
-  snackbar.value = false;
-  nextTick(() => (snackbar.value = true));
-}
 
 function showErrors(keys) {
   errors.value = keys;
@@ -184,8 +177,12 @@ async function save() {
   errors.value = [];
 
   const existing = replaceTarget.value ?? editing.value;
-  const saved = await saveSignee(signee, existing);
-  if (!saved) return showErrors(["errors.in-saving"]);
+  const { error } = await saveSignee(signee, existing);
+  if (error) {
+    // the form keeps what was typed
+    notify(error, { type: "error" });
+    return showErrors([error]);
+  }
   notify(existing ? "boat-updated" : "boat-added");
   resetForm();
 }
@@ -201,8 +198,6 @@ async function remove() {
   if (await deleteSignee(signee)) {
     notify("boat-removed");
     resetForm();
-  } else {
-    showErrors(["errors.something-wrong"]);
   }
 }
 
@@ -226,6 +221,12 @@ async function refresh() {
   await load();
   if (!selectedId.value) form.value.boat_number = nextNumber();
 }
+
+// Boats signed on other laptops show up without a manual refresh
+useLivePolling(refreshQuietly, {
+  active: () => !!store.competition,
+  intervalMs: 15000,
+});
 
 onMounted(async () => {
   const stored = localStorage.getItem("competition");

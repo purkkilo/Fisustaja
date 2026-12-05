@@ -86,7 +86,6 @@
     <p v-else-if="!loadingList && !cupId" class="fs-panel pa-8 fs-muted">
       {{ $t("cup-page.pick-public") }}
     </p>
-    <NotificationBar v-model:snackbar="snackbar" :text="text" />
   </div>
 </template>
 
@@ -96,7 +95,6 @@ import { useI18n } from "vue-i18n";
 import { useRoute, useRouter } from "vue-router";
 import CupService from "../services/CupService";
 import { useCupStandings } from "@/composables/useCupStandings";
-import NotificationBar from "../components/NotificationBar.vue";
 import CupPoints from "../components/CupPoints.vue";
 import PillTabs from "../components/ui/PillTabs.vue";
 import PageHead from "../components/ui/PageHead.vue";
@@ -125,8 +123,6 @@ const {
   headers,
   isResults,
   selectNumbers,
-  snackbar,
-  text,
   load,
   recalculate,
   setHeaderLabel,

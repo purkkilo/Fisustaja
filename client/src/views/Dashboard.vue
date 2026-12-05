@@ -90,7 +90,6 @@
     </div>
 
     <CreateCupDialog v-model="cupDialog" :saving="savingCup" @save="saveCup" />
-    <NotificationBar v-model:snackbar="snackbar" :text="text" />
   </div>
 </template>
 
@@ -103,7 +102,7 @@ import TodayCard from "../components/dashboard/TodayCard.vue";
 import CompetitionsTable from "../components/dashboard/CompetitionsTable.vue";
 import CupCard from "../components/dashboard/CupCard.vue";
 import CreateCupDialog from "../components/dashboard/CreateCupDialog.vue";
-import NotificationBar from "../components/NotificationBar.vue";
+import { toast } from "@/composables/useToast";
 
 defineOptions({ name: "Dashboard" });
 const store = useMainStore();
@@ -127,8 +126,6 @@ const {
 
 const search = ref("");
 const cupDialog = ref(false);
-const snackbar = ref(false);
-const text = ref("");
 
 const lang = computed(() => (locale.value === "fi" ? "fi-FI" : "en-GB"));
 const formatDate = (d) => new Date(d).toLocaleDateString(lang.value);
@@ -156,9 +153,7 @@ async function saveCup(form) {
   const created = await createCup(form);
   if (!created) return;
   cupDialog.value = false;
-  text.value = "dashboard.cup-created";
-  snackbar.value = false;
-  requestAnimationFrame(() => (snackbar.value = true));
+  toast.success("dashboard.cup-created");
 }
 
 onMounted(() => {

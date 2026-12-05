@@ -14,10 +14,7 @@
         2018–{{ new Date().getFullYear() }} © Jori Kosonen
       </footer>
     </v-main>
-    <notification-bar
-      v-model:snackbar="snackbar"
-      :text="text"
-    ></notification-bar>
+    <AppToast />
   </v-app>
 </template>
 
@@ -30,7 +27,7 @@ import { useMainStore } from "@/store";
 import AppSidebar from "./components/layout/AppSidebar.vue";
 import AppTopBar from "./components/layout/AppTopBar.vue";
 import CompetitionHeader from "./components/layout/CompetitionHeader.vue";
-import NotificationBar from "./components/NotificationBar.vue";
+import AppToast from "./components/AppToast.vue";
 
 defineOptions({ name: "App" });
 const store = useMainStore();
@@ -40,8 +37,6 @@ const theme = useTheme();
 const { mdAndUp } = useDisplay();
 
 const drawer = ref(mdAndUp.value);
-const snackbar = ref(false);
-const text = ref("errors.session-expired");
 
 // competition pages (router meta) get the competition header and a narrow sidebar
 const inCompetition = computed(() => !!route.meta.competition);

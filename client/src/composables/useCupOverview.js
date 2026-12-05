@@ -4,6 +4,7 @@ import CompetitionService from "@/services/CompetitionService";
 import { useMainStore } from "@/store";
 import { capitalize_words } from "@/utils/format";
 import { useCupStandings } from "./useCupStandings";
+import { toast } from "@/composables/useToast";
 
 /**
  * Cup overview for the cup's owner: everything from useCupStandings plus
@@ -31,8 +32,7 @@ export function useCupOverview() {
       store.refreshCup(cup.value);
       notify("notification.updated");
     } catch (err) {
-      console.error(err.message);
-      notify("errors.in-saving");
+      toast.failed(err, "errors.save-failed");
     } finally {
       saving.value = false;
     }
@@ -48,10 +48,9 @@ export function useCupOverview() {
         $set: { isPublic: cup.value.isPublic },
       });
     } catch (err) {
-      console.error(err.message);
       cup.value.isPublic = previous;
       store.refreshCup(cup.value);
-      notify("errors.in-saving");
+      toast.failed(err, "errors.save-failed");
     } finally {
       saving.value = false;
     }
@@ -63,9 +62,8 @@ export function useCupOverview() {
     try {
       await CompetitionService.updateValues(competition._id, { $set: values });
     } catch (err) {
-      console.error(err.message);
       if (rollback) rollback();
-      notify("errors.in-saving");
+      toast.failed(err, "errors.save-failed");
     } finally {
       updating.value = false;
     }
@@ -111,8 +109,7 @@ export function useCupOverview() {
       notify("notification.updated");
       return true;
     } catch (err) {
-      console.log(err);
-      notify("errors.in-saving");
+      toast.failed(err, "errors.save-failed");
       return false;
     } finally {
       saving.value = false;

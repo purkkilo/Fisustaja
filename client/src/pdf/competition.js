@@ -171,8 +171,6 @@ export async function saveStatsAsPDF(
 export async function saveAllAsPDF(
   tab,
   orientation = "portrait",
-  text,
-  snackbar,
   selected_fish,
   selected_amount,
   selected_print,
@@ -424,7 +422,6 @@ export async function saveAllAsPDF(
 
   return {
     tab,
-    text: chartsLoaded ? text : t("errors.charts-missing"),
-    snackbar: chartsLoaded ? snackbar : true,
+    chartsLoaded,
   };
 }

@@ -217,7 +217,12 @@
     "team-too-long": "Valitse tiimin nimeksi enintään 40 merkkiä pitkä nimi (nimi lyhennetty 40 merkkiin)!",
     "too-many-attempts": "Liian monta kirjautumisyritystä. Yritä uudelleen 15 minuutin päästä.",
     "email-used": "Sähköposti on jo käytössä!",
-    "name-used": "Käyttäjänimi on jo varattu!"
+    "name-used": "Käyttäjänimi on jo varattu!",
+    "network": "Ei yhteyttä palvelimeen. Tarkista verkkoyhteys ja yritä uudelleen.",
+    "load-failed": "Tietojen lataus epäonnistui. Yritä uudelleen päivittämällä sivu.",
+    "save-failed": "Tallennus epäonnistui. Yritä uudelleen!",
+    "delete-failed": "Poisto epäonnistui. Yritä uudelleen!",
+    "boat-number-taken": "Venenumero {n} on jo käytössä tässä kilpailussa!"
   },
   "fetching": "Haetaan",
   "finished": "Päättynyt",
@@ -466,7 +471,11 @@
     "back-on-water": "Palauta vesille",
     "back-on-water-confirm": "Poistetaanko veneen {n} punnitus ja palautetaanko se vesille?",
     "pick-boat": "Valitse punnittava vene",
-    "pick-boat-help": "Kirjoita venenumero tai valitse vene vesillä olevien listasta."
+    "pick-boat-help": "Kirjoita venenumero tai valitse vene vesillä olevien listasta.",
+    "save-failed": "Punnitusta ei tallennettu! Painot ovat yhä lomakkeella, yritä uudelleen.",
+    "saved-boat": "Vene {n} punnittu.",
+    "no-catch-saved": "Vene {n} palasi ilman saalista.",
+    "back-on-water-done": "Vene {n} palautettu vesille."
   },
   "results-page": {
     "views": "Tulosnäkymä",
@@ -586,5 +595,6 @@
     "progress-needs-two": "Pistekehitys näkyy, kun cupissa on vähintään kaksi päättynyttä kilpailua.",
     "by-competition": "Saalis kilpailuittain",
     "by-competition-lead": "Kunkin kilpailun saalis kiloina, jaettuna lajeittain."
-  }
+  },
+  "undo": "Kumoa"
 }

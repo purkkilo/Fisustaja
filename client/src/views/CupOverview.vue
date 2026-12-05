@@ -256,7 +256,6 @@
       v-model:landscape="isLandscape"
       @download="savePdf('Ilmoittautuneet', { isLandscape })"
     />
-    <NotificationBar v-model:snackbar="snackbar" :text="text" />
   </div>
 </template>
 
@@ -267,7 +266,6 @@ import { useRouter } from "vue-router";
 import { useMainStore } from "@/store";
 import { confirm } from "@/plugins/alerts";
 import { useCupOverview } from "@/composables/useCupOverview";
-import NotificationBar from "../components/NotificationBar.vue";
 import PdfSettingsDialog from "../components/PdfSettingsDialog.vue";
 import CupPoints from "../components/CupPoints.vue";
 import CupCompetitionsTable from "../components/cup/CupCompetitionsTable.vue";
@@ -301,8 +299,6 @@ const {
   headers,
   isResults,
   selectNumbers,
-  snackbar,
-  text,
   load,
   recalculate,
   setHeaderLabel,

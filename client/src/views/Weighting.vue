@@ -115,20 +115,20 @@
 
       <LiveStandings class="weighing__live" :rows="liveStandings" />
     </div>
-    <NotificationBar v-model:snackbar="snackbar" :text="text" />
   </div>
 </template>
 
 <script setup>
-import { computed, nextTick, ref } from "vue";
+import { computed, nextTick } from "vue";
 import { confirm } from "@/plugins/alerts";
 import { t } from "@/i18n";
 import { useWeighting } from "@/composables/useWeighting";
-import NotificationBar from "../components/NotificationBar.vue";
+import { useLivePolling } from "@/composables/useLivePolling";
 import WeighQueue from "../components/weighting/WeighQueue.vue";
 import BiggestFishForm from "../components/weighting/BiggestFishForm.vue";
 import FishWeightInput from "../components/weighting/FishWeightInput.vue";
 import LiveStandings from "../components/weighting/LiveStandings.vue";
+import { showToast as notify } from "@/composables/useToast";
 
 defineOptions({ name: "Weighting" });
 
@@ -150,6 +150,7 @@ const {
   returned,
   totalPoints,
   load,
+  refresh,
   selectBoat,
   selectBoatByNumber,
   returnWithoutCatch,
@@ -157,9 +158,6 @@ const {
   saveCatch,
   markAllReturned,
 } = useWeighting();
-
-const snackbar = ref(false);
-const text = ref("");
 
 const byNumber = (a, b) => Number(a.boat_number) - Number(b.boat_number);
 const onWaterSorted = computed(() => [...stillOnWater.value].sort(byNumber));
@@ -170,12 +168,6 @@ const boatMeta = computed(() =>
     .join(" · "),
 );
 const format = (n) => Number(n).toLocaleString("fi-FI");
-
-function notify(message) {
-  text.value = message;
-  snackbar.value = false;
-  nextTick(() => (snackbar.value = true));
-}
 
 function focus(id) {
   nextTick(() => document.getElementById(id)?.focus());
@@ -192,17 +184,20 @@ function pickNumber(number, done) {
   if (found) focus("first-weight");
 }
 
+// On failure the boat and its typed weights stay in the form (error toast)
 async function saveAndNext() {
-  await saveCatch();
-  if (!selectedBoat.value) {
-    notify("notification.updated");
-    focus("weigh-number");
-  }
+  const saved = await saveCatch();
+  if (!saved) return;
+  notify("weighing-page.saved-boat", { params: { n: saved.boat.boat_number } });
+  focus("weigh-number");
 }
 
 async function noCatch() {
-  await returnWithoutCatch();
-  notify("notification.updated");
+  const saved = await returnWithoutCatch();
+  if (!saved) return;
+  notify("weighing-page.no-catch-saved", {
+    params: { n: saved.boat.boat_number },
+  });
   focus("weigh-number");
 }
 
@@ -214,7 +209,13 @@ async function backOnWater() {
     t("weighing-page.back-on-water"),
     "question",
   ).catch(() => false);
-  if (ok) await saveCatch({ reset: true });
+  if (!ok) return;
+  const saved = await saveCatch({ reset: true });
+  if (saved) {
+    notify("weighing-page.back-on-water-done", {
+      params: { n: saved.boat.boat_number },
+    });
+  }
 }
 
 async function allReturnedClicked() {
@@ -233,6 +234,12 @@ if (stored?._id) {
 } else {
   loadingSite.value = false;
 }
+
+// Other laptops weigh too: pick up their weighings
+useLivePolling(refresh, {
+  active: () => !!competition.value,
+  intervalMs: 15000,
+});
 </script>
 
 <style scoped>

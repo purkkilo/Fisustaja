@@ -217,7 +217,12 @@
     "something-wrong": "Something went wrong... Try again!",
     "timeout": "Connection timed out, try refreshing the page!",
     "team-too-long": "Team name must be at most 40 characters (shortened to 40)!",
-    "too-many-attempts": "Too many login attempts. Try again in 15 minutes."
+    "too-many-attempts": "Too many login attempts. Try again in 15 minutes.",
+    "network": "No connection to the server. Check the network and try again.",
+    "load-failed": "Loading failed. Try again by refreshing the page.",
+    "save-failed": "Saving failed. Try again!",
+    "delete-failed": "Deleting failed. Try again!",
+    "boat-number-taken": "Boat number {n} is already taken in this competition!"
   },
   "fetching": "Fetching",
   "finished": "Finished",
@@ -466,7 +471,11 @@
     "back-on-water": "Put back on the water",
     "back-on-water-confirm": "Remove boat {n}'s weighing and put it back on the water?",
     "pick-boat": "Pick a boat to weigh",
-    "pick-boat-help": "Type a boat number or pick one from the boats on the water."
+    "pick-boat-help": "Type a boat number or pick one from the boats on the water.",
+    "save-failed": "The weighing was not saved! The weights are still in the form, try again.",
+    "saved-boat": "Boat {n} weighed.",
+    "no-catch-saved": "Boat {n} returned without a catch.",
+    "back-on-water-done": "Boat {n} is back on the water."
   },
   "results-page": {
     "views": "Results view",
@@ -586,5 +595,6 @@
     "progress-needs-two": "Shown once the cup has at least two finished competitions.",
     "by-competition": "Catch by competition",
     "by-competition-lead": "Each competition's catch in kilograms, split by species."
-  }
+  },
+  "undo": "Undo"
 }

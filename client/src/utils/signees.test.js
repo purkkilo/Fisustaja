@@ -3,6 +3,7 @@ import {
   boatNumberClash,
   nextBoatNumber,
   normalizeSignee,
+  signeeSaveError,
   signeeToForm,
   TEAM_MAX_LENGTH,
 } from "./signees";
@@ -102,5 +103,18 @@ describe("signeeToForm", () => {
       starting_place: "",
       team: "",
     });
+  });
+});
+
+describe("signeeSaveError", () => {
+  it("tells a taken boat number apart from other failures", () => {
+    const taken = {
+      response: { status: 409, data: { code: "boat-number-taken" } },
+    };
+    expect(signeeSaveError(taken)).toBe("errors.number-used");
+    expect(signeeSaveError({ response: { status: 500 } })).toBe(
+      "errors.in-saving",
+    );
+    expect(signeeSaveError(new Error("Network Error"))).toBe("errors.network");
   });
 });

@@ -79,3 +79,12 @@ export function nextBoatNumber(signees) {
   const numbers = (signees || []).map((s) => Number(s.boat_number) || 0);
   return numbers.length ? Math.max(...numbers) + 1 : 1;
 }
+
+/** Translation key for a failed signee save (a 409 means the number is taken). */
+export function signeeSaveError(err) {
+  if (err?.response?.data?.code === "boat-number-taken") {
+    return "errors.number-used";
+  }
+  if (err && !err.response) return "errors.network";
+  return "errors.in-saving";
+}

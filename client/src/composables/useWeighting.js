@@ -4,6 +4,8 @@ import ResultService from "@/services/ResultService";
 import FishService from "@/services/FishService";
 import { useMainStore } from "@/store";
 import { rankByPoints } from "@/utils/results";
+import { catchChanges, weighingState } from "@/utils/weighing";
+import { toast } from "@/composables/useToast";
 
 /**
  * State and actions of the weighing page: the competition's boats, the boat
@@ -19,6 +21,8 @@ export function useWeighting() {
   const saving = ref(false);
   const savingFish = ref(false);
   const notification = ref(null); // translation key of the last success message
+  // bumped by every save, so a refresh that started before it is dropped
+  let writes = 0;
 
   // the boat being weighed and the weights typed in for it
   const selectedBoat = ref(null);
@@ -104,36 +108,64 @@ export function useWeighting() {
   }
 
   // ---- loading ----
-  async function load(competitionId) {
-    refreshing.value = true;
+  function emptyWeights(fishes) {
+    return fishes.map((fish) => ({
+      id: fish.id,
+      name: fish.name,
+      multiplier: fish.multiplier,
+      minsize: fish.minsize,
+      value: null,
+    }));
+  }
+
+  /**
+   * Load the competition, its boats and biggest fishes. `quiet` is the
+   * background refresh (other laptops' weighings): the boat being weighed
+   * and the weights typed for it stay as they are.
+   */
+  async function load(competitionId, { quiet = false } = {}) {
+    if (!quiet) refreshing.value = true;
+    const writesBefore = writes;
     try {
       const found = await CompetitionService.getById(competitionId);
+      const [results, fishes] = await Promise.all([
+        ResultService.list({ competition_id: found._id }),
+        FishService.list({ competition_id: found._id }),
+      ]);
+      // a save made meanwhile is newer than what was loaded
+      if (quiet && (writes !== writesBefore || saving.value)) return;
       competition.value = found;
-      const results = await ResultService.list({
-        competition_id: found._id,
-      });
       for (const s of results) s.total_points = pointsOf(s);
       signees.value = results;
       // one object shared with the store (also after state changes), so the
       // competition header's boat counts stay live
       found.signees = results;
       store.refreshCompetition(found);
-      weights.value = found.fishes.map((fish) => ({
-        id: fish.id,
-        name: fish.name,
-        multiplier: fish.multiplier,
-        minsize: fish.minsize,
-        value: null,
-      }));
-      biggestFishes.value = await FishService.list({
-        competition_id: found._id,
-      });
+      biggestFishes.value = fishes;
+      if (!quiet || !weights.value.length) {
+        weights.value = emptyWeights(found.fishes);
+      }
+      if (selectedBoat.value) {
+        // keep weighing the same boat, now its fresh copy
+        const fresh = results.find((s) => s._id === selectedBoat.value._id);
+        if (fresh) selectedBoat.value = fresh;
+        else clear();
+      }
     } catch (err) {
-      console.error(err.response?.data?.error || err.message);
+      if (quiet) console.error(err.response?.data?.error || err.message);
+      else toast.failed(err, "errors.load-failed");
     } finally {
       loadingSite.value = false;
       refreshing.value = false;
     }
+  }
+
+  /** Background refresh while the page is open. */
+  function refresh() {
+    if (!competition.value?._id || saving.value || savingFish.value) {
+      return Promise.resolve();
+    }
+    return load(competition.value._id, { quiet: true });
   }
 
   // ---- selecting a boat ----
@@ -194,6 +226,7 @@ export function useWeighting() {
           },
         ]);
       }
+      writes++;
       notification.value = "notification.updated";
       biggestFishes.value = [
         ...biggestFishes.value.filter(
@@ -211,53 +244,68 @@ export function useWeighting() {
       biggestFishWeight.value = null;
       return true;
     } catch (err) {
-      console.log(err.message);
+      toast.failed(err, "errors.save-failed");
       return false;
     } finally {
       savingFish.value = false;
     }
   }
 
-  // Saves the typed weights (or clears them with reset = true)
-  async function saveCatch({ reset = false } = {}) {
+  /** Moves the competition to weighing / all in, as the boats come back. */
+  async function syncState() {
+    const state = weighingState(competition.value, signees.value);
+    if (!state) return;
+    try {
+      await CompetitionService.updateValues(competition.value._id, {
+        $set: { state },
+      });
+      competition.value.state = state;
+      store.refreshCompetition(competition.value);
+    } catch (err) {
+      toast.failed(err, "errors.save-failed");
+    }
+  }
+
+  /**
+   * Saves the typed weights (or clears them with reset = true). The boat is
+   * changed only after the server has saved it; on failure the typed
+   * weights stay in the form and an error toast is shown.
+   * @returns {Promise<{ boat: object, previous: object } | null>} the saved
+   *   boat and its fields before the save, or null on failure
+   */
+  async function saveCatch({ reset = false, noCatch = false } = {}) {
     const boat = selectedBoat.value;
-    if (!boat) return;
+    if (!boat || saving.value) return null;
     // a biggest fish typed in but not saved yet is saved too
     if (biggestFishName.value && biggestFishWeight.value) {
-      await saveBiggestFish();
+      if (!(await saveBiggestFish())) return null;
     }
 
-    const fishes = reset
-      ? []
-      : weights.value
-          .map((w) => ({ id: w.id, weights: parseInt(w.value) || 0 }))
-          .filter((f) => f.weights);
-    boat.returned = !reset;
-    boat.fishes = fishes;
-    // the first weighing time stays when a catch is corrected later
-    boat.weighed_at = reset
-      ? null
-      : boat.weighed_at || new Date().toISOString();
-    boat.total_points = pointsOf(boat);
-
+    const changes = catchChanges(boat, noCatch ? [] : weights.value, {
+      reset,
+    });
+    const previous = {
+      returned: boat.returned,
+      fishes: boat.fishes,
+      weighed_at: boat.weighed_at ?? null,
+    };
     saving.value = true;
     try {
-      await ResultService.updateResult(boat._id, boat);
-      const state = stillOnWater.value.length ? "weighting" : "all-finished";
-      if (competition.value.state !== state) {
-        competition.value.state = state;
-        store.refreshCompetition(competition.value);
-        await CompetitionService.updateValues(competition.value._id, {
-          $set: { state },
-        });
-      }
-      clear();
-      notification.value = "notification.updated";
+      await ResultService.updateValues(boat._id, { $set: changes });
+      writes++;
     } catch (err) {
-      console.log(err.message);
+      console.error(err.response?.data?.error || err.message);
+      toast.error("weighing-page.save-failed");
+      return null;
     } finally {
       saving.value = false;
     }
+    Object.assign(boat, changes);
+    boat.total_points = pointsOf(boat);
+    clear();
+    notification.value = "notification.updated";
+    await syncState();
+    return { boat, previous };
   }
 
   function selectBoatByNumber(number) {
@@ -270,27 +318,29 @@ export function useWeighting() {
 
   // The boat came back without fish: returned, no catch
   function returnWithoutCatch() {
-    for (const w of weights.value) w.value = null;
-    return saveCatch();
+    return saveCatch({ noCatch: true });
   }
 
   // "Set all boats as returned"
   async function markAllReturned() {
     const boats = stillOnWater.value;
+    if (!boats.length) return true;
     saving.value = true;
     try {
       await ResultService.updateManyResults(
         boats.map((b) => b._id),
         { $set: { returned: true } },
       );
-      boats.forEach((b) => (b.returned = true));
-      return true;
+      writes++;
     } catch (err) {
-      console.log(err);
+      toast.failed(err, "errors.save-failed");
       return false;
     } finally {
       saving.value = false;
     }
+    boats.forEach((b) => (b.returned = true));
+    await syncState();
+    return true;
   }
 
   return {
@@ -320,6 +370,7 @@ export function useWeighting() {
     totalPoints,
     previewPlacement,
     load,
+    refresh,
     selectBoat,
     selectBoatByNumber,
     returnWithoutCatch,

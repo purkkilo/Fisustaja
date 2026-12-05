@@ -1,11 +1,13 @@
 // Data side of the admin view: users, cups and competitions of everyone.
-import { computed, nextTick, ref } from "vue";
+import { computed, ref } from "vue";
 import { useRouter } from "vue-router";
 import { useMainStore } from "@/store";
 import CompetitionService from "@/services/CompetitionService";
 import UserService from "@/services/UserService";
 import CupService from "@/services/CupService";
 import { copyText } from "@/utils/clipboard";
+import { showToast as notify } from "@/composables/useToast";
+import { toast } from "@/composables/useToast";
 
 export function useAdmin() {
   const store = useMainStore();
@@ -19,8 +21,6 @@ export function useAdmin() {
   const loadingCompetitions = ref(false);
   const deleting = ref(false);
   const userId = ref(null);
-  const snackbar = ref(false);
-  const text = ref("");
 
   const ownCups = computed(() =>
     cups.value.filter((c) => c.user_id === userId.value),
@@ -28,12 +28,6 @@ export function useAdmin() {
   const ownCompetitions = computed(() =>
     competitions.value.filter((c) => c.user_id === userId.value),
   );
-
-  function notify(message) {
-    text.value = message;
-    snackbar.value = false;
-    nextTick(() => (snackbar.value = true));
-  }
 
   async function logoutExpired() {
     notify("notification.login-again");
@@ -76,7 +70,7 @@ export function useAdmin() {
         .sort((a, b) => b.start_date - a.start_date);
     } catch (err) {
       if (err.response?.status === 401) await logoutExpired();
-      else console.error(err.message);
+      else toast.failed(err, "errors.load-failed");
     } finally {
       loadingUsers.value =
         loadingCups.value =
@@ -131,8 +125,6 @@ export function useAdmin() {
     loadingCups,
     loadingCompetitions,
     deleting,
-    snackbar,
-    text,
     load,
     openCompetition,
     deleteCompetition,

@@ -84,19 +84,18 @@
       </div>
     </template>
   </v-navigation-drawer>
-  <NotificationBar v-model:snackbar="snackbar" :text="text" />
 </template>
 
 <script setup>
-import { computed, ref, watch } from "vue";
+import { computed, watch } from "vue";
 import { useDisplay } from "vuetify";
 import { useI18n } from "vue-i18n";
 import { useRoute, useRouter } from "vue-router";
 import { useMainStore } from "@/store";
 import { usePreferences } from "@/composables/usePreferences";
 import UserService from "@/services/UserService";
-import NotificationBar from "../NotificationBar.vue";
 import FishLogo from "./FishLogo.vue";
+import { toast } from "@/composables/useToast";
 
 const open = defineModel({ type: Boolean, default: true });
 const props = defineProps({
@@ -110,9 +109,6 @@ const router = useRouter();
 const { t } = useI18n();
 const { mdAndUp } = useDisplay();
 const { locale, isDark, toggleLocale, toggleDark } = usePreferences();
-
-const snackbar = ref(false);
-const text = ref("");
 
 const railed = computed(() => props.rail && mdAndUp.value);
 
@@ -222,8 +218,7 @@ async function logout() {
   await UserService.logoutUser();
   store.clearSession();
   if (route.path !== "/") router.push({ path: "/" });
-  text.value = "notification.logout-success";
-  snackbar.value = true;
+  toast.success("notification.logout-success");
 }
 </script>
 

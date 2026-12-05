@@ -67,18 +67,18 @@
       :live-interval-ms="AUTO_REFRESH_MS"
       @loaded="(c) => (competition = c)"
     />
-    <NotificationBar v-model:snackbar="snackbar" :text="text" />
   </div>
 </template>
 
 <script setup>
-import { nextTick, ref, watch } from "vue";
+import { ref, watch } from "vue";
 import { useMainStore } from "@/store";
 import CompetitionService from "../services/CompetitionService";
-import NotificationBar from "../components/NotificationBar.vue";
 import CompetitionResults from "../components/results/CompetitionResults.vue";
 import PageHead from "@/components/ui/PageHead.vue";
 import ShareLinkButton from "@/components/ui/ShareLinkButton.vue";
+import { showToast as notify } from "@/composables/useToast";
+import { errorKey } from "@/composables/useToast";
 
 defineOptions({ name: "Results" });
 
@@ -89,18 +89,10 @@ const resultsView = ref(null);
 const competition = ref(null);
 const updating = ref(false);
 const autoRefresh = ref(false);
-const snackbar = ref(false);
-const text = ref("");
 
 // The competition being run is remembered in localStorage
 const stored = JSON.parse(localStorage.getItem("competition") || "null");
 const competitionId = stored?._id ?? null;
-
-function notify(message) {
-  text.value = message;
-  snackbar.value = false;
-  nextTick(() => (snackbar.value = true));
-}
 
 // CompetitionResults does the refreshing (quietly, paused in hidden tabs)
 watch(autoRefresh, (enabled) =>
@@ -119,9 +111,8 @@ async function saveValues(values, rollback) {
     });
     store.refreshCompetition({ ...store.competition, ...competition.value });
   } catch (err) {
-    console.error(err.message);
     rollback();
-    notify("errors.in-saving");
+    notify(errorKey(err, "errors.save-failed"), { type: "error" });
   } finally {
     updating.value = false;
   }

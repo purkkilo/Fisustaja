@@ -267,7 +267,6 @@
       </v-card>
     </v-dialog>
 
-    <NotificationBar v-model:snackbar="snackbar" :text="text" />
   </div>
 </template>
 
@@ -276,7 +275,6 @@ import { computed, defineAsyncComponent, ref, watch } from "vue";
 import { useI18n } from "vue-i18n";
 import { useCompetitionResults } from "@/composables/useCompetitionResults";
 import { useLivePolling } from "@/composables/useLivePolling";
-import NotificationBar from "../NotificationBar.vue";
 import NormalComp from "./NormalComp.vue";
 import TeamComp from "./TeamComp.vue";
 import BiggestFishes from "./BiggestFishes.vue";
@@ -325,8 +323,6 @@ const {
   biggest_amounts_results,
   biggest_amounts_headers,
   selected_biggest_amount,
-  snackbar,
-  text,
   pdf,
   isLandscape,
   inkSaver,
