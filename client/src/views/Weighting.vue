@@ -91,11 +91,18 @@
               >
             </div>
             <div class="d-flex flex-wrap ga-2">
-              <v-btn variant="text" @click="clear">{{ $t("cancel") }}</v-btn>
+              <v-btn
+                variant="outlined"
+                prepend-icon="mdi-close"
+                :disabled="saving"
+                @click="clear"
+                >{{ $t("cancel") }}</v-btn
+              >
               <v-btn
                 v-if="selectedBoat.returned"
-                variant="text"
+                variant="outlined"
                 color="error"
+                prepend-icon="mdi-arrow-u-left-top"
                 :disabled="saving"
                 @click="backOnWater"
                 >{{ $t("weighing-page.back-on-water") }}</v-btn

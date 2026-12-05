@@ -167,7 +167,7 @@
         }}</v-btn>
         <v-btn
           v-if="editing"
-          variant="text"
+          variant="outlined"
           color="error"
           size="large"
           prepend-icon="mdi-delete-outline"
