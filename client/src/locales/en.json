@@ -638,5 +638,11 @@
     "done": "{n} boats imported.",
     "empty": "No rows found in the file.",
     "unreadable": "The file could not be read."
+  },
+  "phone-board": {
+    "no-catch": "no catch",
+    "cup": "cup {n} p",
+    "temp": "replacement {name}",
+    "no-match": "No boats match the search."
   }
 }

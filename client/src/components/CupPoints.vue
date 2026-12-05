@@ -12,7 +12,7 @@
         @update:model-value="(v) => emit('change', v)"
       />
       <v-select
-        v-model="selectedCompetitions"
+        :model-value="counted"
         :items="selectNumbers"
         :label="$t('cup-page.counted')"
         density="comfortable"
@@ -188,7 +188,7 @@
 </template>
 
 <script setup>
-import { computed, onMounted, ref } from "vue";
+import { computed, ref } from "vue";
 import { useI18n } from "vue-i18n";
 import { useDisplay } from "vuetify";
 import { getPdfInkSaver, setPdfInkSaver } from "@/utils/pdfPreferences";
@@ -205,6 +205,8 @@ const props = defineProps({
   isResults: { type: Boolean, default: false },
   loading: { type: Boolean, default: false },
   selectNumbers: { type: Array, default: () => [] },
+  // how many best results count (the standings' own value, set on load)
+  counted: { type: Number, default: 0 },
 });
 const emit = defineEmits(["calculate", "change", "refresh", "save", "sort"]);
 const { t } = useI18n();
@@ -228,7 +230,6 @@ const headerOptions = computed(() => [
   { value: "name", title: t("name") },
 ]);
 const headerSelection = ref("locality");
-const selectedCompetitions = ref(props.competitions.length);
 const search = ref("");
 const showInfoInPdf = ref(false);
 const showUnfinishedCompetitions = ref(false);
@@ -249,17 +250,11 @@ function download() {
   dialog.value = false;
   setPdfInkSaver(inkSaver.value);
   emit("save", {
-    selectedCompetitions: selectedCompetitions.value,
+    selectedCompetitions: props.counted,
     isLandscape: isLandscape.value,
     showInfoInPdf: showInfoInPdf.value,
   });
 }
-
-onMounted(() => {
-  if (props.cup?.meaningful_competitions > 0)
-    selectedCompetitions.value = props.cup.meaningful_competitions;
-  else selectedCompetitions.value = props.competitions.length;
-});
 </script>
 
 <style scoped>

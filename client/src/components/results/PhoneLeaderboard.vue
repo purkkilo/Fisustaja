@@ -1,35 +1,60 @@
 <template>
-  <!-- The leaderboard as a list for phones: placement, boat, points -->
-  <ol class="pboard" :aria-label="$t('results-page.leaderboard')">
-    <li v-for="row in rows" :key="row.boat_number" class="pboard__row">
+  <!-- The leaderboard as a list for phones. It follows the panel's view
+       switch (fishes / points / signees) and search like the full table. -->
+  <ol
+    v-if="list.length"
+    class="pboard"
+    :aria-label="$t('results-page.leaderboard')"
+  >
+    <li v-for="row in list" :key="row.key" class="pboard__row">
       <PlacementBadge :placement="row.placement" />
       <span class="pboard__who">
-        <span class="font-weight-bold">{{ row.captain_name }}</span>
-        <span class="fs-muted text-body-small">
-          {{ $t("results-page.boat", { n: row.boat_number }) }}
-          <template v-if="row.placement == null">
-            · {{ $t("public-page.on-water") }}</template
-          >
-          <template v-else-if="showCup">
-            · {{ $t("cup.normal") }} {{ row.cup_points_total }} p</template
-          >
-        </span>
+        <span class="font-weight-bold">{{ row.captain }}</span>
+        <span class="fs-muted text-body-small">{{ detailText(row) }}</span>
       </span>
-      <span class="fs-num pboard__points">{{ format(row.total_points) }}</span>
+      <span class="fs-num pboard__points">{{ format(row.points) }}</span>
     </li>
   </ol>
-  <p v-if="!rows.length" class="fs-muted">{{ $t("public-page.no-boats") }}</p>
+  <p v-else class="fs-muted">
+    {{ search ? $t("phone-board.no-match") : $t("public-page.no-boats") }}
+  </p>
 </template>
 
 <script setup>
+import { computed } from "vue";
+import { useI18n } from "vue-i18n";
 import PlacementBadge from "./PlacementBadge.vue";
+import { phoneLeaderboardRows } from "@/utils/phoneLeaderboard";
 
 defineOptions({ name: "PhoneLeaderboard" });
-defineProps({
+const props = defineProps({
   // normal_points rows (placement, boat_number, captain_name, points...)
   rows: { type: Array, default: () => [] },
+  // normal_weights rows: a column per fish id
+  weights: { type: Array, default: () => [] },
+  fishes: { type: Array, default: () => [] },
+  view: { type: String, default: "fishes" },
+  search: { type: String, default: "" },
   showCup: Boolean,
 });
+const { t } = useI18n();
+
+const list = computed(() =>
+  phoneLeaderboardRows(props.rows, {
+    view: props.view,
+    weights: props.weights,
+    fishes: props.fishes,
+    search: props.search,
+    showCup: props.showCup,
+  }),
+);
+
+function detailText(row) {
+  return [
+    t("results-page.boat", { n: row.boat }),
+    ...row.details.map((d) => d.text ?? t(d.key, d.params ?? {})),
+  ].join(" · ");
+}
 const format = (n) => Number(n || 0).toLocaleString("fi-FI");
 </script>
 

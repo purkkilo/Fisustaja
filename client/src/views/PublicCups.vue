@@ -67,6 +67,7 @@
         :loading="loading"
         :results="standings"
         :select-numbers="selectNumbers"
+        :counted="selectedCompetitions"
         @change="setHeaderLabel"
         @refresh="() => load(cupId)"
         @calculate="recalculate"
@@ -123,6 +124,7 @@ const {
   headers,
   isResults,
   selectNumbers,
+  selectedCompetitions,
   load,
   recalculate,
   setHeaderLabel,

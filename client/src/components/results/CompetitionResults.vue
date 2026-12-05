@@ -73,6 +73,10 @@
             <template v-if="phone && !fullTable">
               <PhoneLeaderboard
                 :rows="normal_points"
+                :weights="normal_weights"
+                :fishes="competition.fishes || []"
+                :view="selected_normal"
+                :search="search"
                 :show-cup="!!competition.isCupCompetition"
               />
               <v-btn
@@ -329,6 +333,7 @@ const {
   normal_options,
   selected_normal,
   normal_points,
+  normal_weights,
   results,
   headers,
   team_results,

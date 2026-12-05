@@ -214,6 +214,7 @@
         :is-results="isResults"
         :loading="loading"
         :select-numbers="selectNumbers"
+        :counted="selectedCompetitions"
         :headers="headers"
         :cup="cup"
         @change="setHeaderLabel"
@@ -290,6 +291,7 @@ const {
   headers,
   isResults,
   selectNumbers,
+  selectedCompetitions,
   load,
   recalculate,
   setHeaderLabel,

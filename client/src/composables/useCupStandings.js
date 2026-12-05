@@ -35,6 +35,7 @@ export function useCupStandings({ publicOnly = false } = {}) {
   const selectedCompetitions = ref(0);
   const showUnfinishedCompetitions = ref(false);
   const headerLabel = ref("locality");
+  let reportedMissing = "";
 
   async function load(cupOrId) {
     loading.value = true;
@@ -131,11 +132,13 @@ export function useCupStandings({ publicOnly = false } = {}) {
     standings.value = result.standings;
     isResults.value = result.standings.length > 0;
     headers.value = cupHeaders(competitions.value, headerLabel.value);
-    if (result.missing.length) {
-      alert(
-        t("cup-page.missing-signees", { boats: result.missing.join(", ") }),
-      );
+    // The organizer is told once which boats are missing from the cup's
+    // list (not again on every recalculation); public visitors never
+    const missing = result.missing.join(", ");
+    if (!publicOnly && missing && missing !== reportedMissing) {
+      alert(t("cup-page.missing-signees", { boats: missing }));
     }
+    reportedMissing = missing;
   }
 
   function setHeaderLabel(label) {

@@ -638,5 +638,11 @@
     "done": "{n} venettä tuotu.",
     "empty": "Tiedostosta ei löytynyt rivejä.",
     "unreadable": "Tiedostoa ei voitu lukea."
+  },
+  "phone-board": {
+    "no-catch": "ei saalista",
+    "cup": "cup {n} p",
+    "temp": "varakapteeni {name}",
+    "no-match": "Haulla ei löytynyt veneitä."
   }
 }

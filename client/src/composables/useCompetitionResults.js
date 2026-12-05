@@ -423,6 +423,7 @@ export function useCompetitionResults({ publicOnly = false } = {}) {
     normal_options,
     selected_normal,
     normal_points,
+    normal_weights,
     results,
     headers,
     team_results,
