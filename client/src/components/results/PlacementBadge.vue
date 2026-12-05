@@ -1,15 +1,17 @@
 <template>
   <!-- Placement: 1st filled amber, 2nd–3rd amber ring, others plain -->
-  <span class="place fs-num" :class="look">{{ placement }}</span>
+  <span class="place fs-num" :class="look">{{ placement ?? "–" }}</span>
 </template>
 
 <script setup>
 import { computed } from "vue";
 
 const props = defineProps({
-  placement: { type: [Number, String], required: true },
+  // null: not placed yet (still on the water)
+  placement: { type: [Number, String], default: null },
 });
 const look = computed(() => {
+  if (props.placement == null) return "place--none";
   const p = Number(props.placement);
   if (p === 1) return "place--first";
   if (p <= 3) return "place--podium";

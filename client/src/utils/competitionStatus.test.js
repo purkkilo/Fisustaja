@@ -15,8 +15,7 @@ const comp = (overrides = {}) => ({
   _id: "c",
   start_date: new Date(2026, 5, 13, 8, 0),
   end_date: new Date(2026, 5, 13, 14, 0),
-  state: "signing",
-  isFinished: false,
+  status: "signing",
   ...overrides,
 });
 
@@ -35,12 +34,11 @@ describe("competitionPhase", () => {
 describe("competitionStatus", () => {
   const key = (c, at = now) => competitionStatus(c, at).key;
 
-  it("follows the stored state first", () => {
-    expect(key(comp({ isFinished: true }))).toBe("finished");
-    expect(key(comp({ state: "ended" }))).toBe("finished");
-    expect(key(comp({ state: "weighting" }))).toBe("weighing");
-    expect(key(comp({ state: "all-finished" }))).toBe("all-returned");
-    expect(key(comp({ state: "not-finished" }))).toBe("unfinished");
+  it("follows the server's status first", () => {
+    expect(key(comp({ status: "final" }))).toBe("finished");
+    expect(key(comp({ status: "weighing" }))).toBe("weighing");
+    expect(key(comp({ status: "all-in" }))).toBe("all-returned");
+    expect(key(comp({ status: "draft" }))).toBe("running");
   });
 
   it("falls back to the clock for a signing competition", () => {
@@ -50,12 +48,12 @@ describe("competitionStatus", () => {
   });
 
   it("uses the step colours", () => {
-    expect(competitionStatus(comp({ state: "weighting" }), now)).toEqual({
+    expect(competitionStatus(comp({ status: "weighing" }), now)).toEqual({
       key: "weighing",
       label: "comp-status.weighing",
       color: "weighing",
     });
-    expect(competitionStatus(comp({ isFinished: true }), now).color).toBe(
+    expect(competitionStatus(comp({ status: "final" }), now).color).toBe(
       "results",
     );
   });
@@ -74,7 +72,7 @@ describe("pickTodaysCompetition", () => {
   it("keeps a competition being weighed after its end time", () => {
     const afternoon = new Date(2026, 5, 13, 15, 30);
     expect(
-      pickTodaysCompetition([comp({ state: "weighting" })], afternoon)._id,
+      pickTodaysCompetition([comp({ status: "weighing" })], afternoon)._id,
     ).toBe("c");
   });
 
@@ -82,7 +80,7 @@ describe("pickTodaysCompetition", () => {
     expect(
       pickTodaysCompetition(
         [
-          comp({ isFinished: true }),
+          comp({ status: "final" }),
           comp({
             start_date: new Date(2026, 5, 20, 8),
             end_date: new Date(2026, 5, 20, 14),

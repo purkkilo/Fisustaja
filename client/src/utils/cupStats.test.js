@@ -1,5 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { catchByCompetition, standingsProgress } from "./cupStats";
+import { scored } from "./serverScoring.testutil";
 
 const fishes = [
   { id: 1, name: "Ahven", multiplier: 1, color: "#a00" },
@@ -10,7 +11,7 @@ const comp = (id, key, locality) => ({
   key_name: key,
   name: `Kisa ${key}`,
   locality,
-  isFinished: true,
+  status: "final",
   fishes,
   cup_participation_points: 2,
   cup_placement_points: [
@@ -35,14 +36,14 @@ const signees = [1, 2, 3].map((n) => ({
   boat_number: n,
   captain_name: `Kippari ${n}`,
 }));
-const results = [
+const results = scored(competitions, [
   res("a", 1, [[1, 900]]), // 1st: 32
   res("a", 2, [[1, 500]]), // 2nd: 22
   res("b", 2, [[2, 800]]), // 1st: 32
   res("b", 1, [[1, 100]]), // 2nd: 22
   res("c", 3, [[2, 700]]), // 1st: 32
   res("c", 2, [[1, 200]]), // 2nd: 22
-];
+]);
 
 describe("standingsProgress", () => {
   it("gives each top boat's running cup points after every competition", () => {

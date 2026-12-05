@@ -5,9 +5,7 @@ const url = "api/results/";
 function mapDates(result) {
   return {
     ...result,
-    createdAt: result.createdAt
-      ? new Date(result.createdAt)
-      : result.createdAt,
+    createdAt: result.createdAt ? new Date(result.createdAt) : result.createdAt,
   };
 }
 
@@ -56,6 +54,16 @@ class ResultService {
 
   static async updateValues(id, newvalues) {
     await axios.put(`${url}${id}/update`, newvalues);
+  }
+
+  /**
+   * Record a weighing: { fishes: [{ id, weights }] }, or { returned: false }
+   * to put the boat back on the water. The server scores it.
+   * @returns {Promise<{ result: object, status: string }>}
+   */
+  static async weigh(id, weighing) {
+    const res = await axios.put(`${url}${id}/weigh`, weighing);
+    return { result: mapDates(res.data.result), status: res.data.status };
   }
 
   static async deleteResult(id) {

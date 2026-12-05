@@ -39,6 +39,7 @@ const users = require("./routes/api/users");
 const cups = require("./routes/api/cups");
 const results = require("./routes/api/results");
 const fishes = require("./routes/api/fishes");
+const { migrateCompetitions } = require("./utils/recompute");
 
 app.use("/api/competitions", competitions);
 app.use("/api/users", users);
@@ -55,8 +56,10 @@ const db = process.env.TESTING === "true" ? process.env.DEV_DB : process.env.DB;
 
 mongoose
   .connect(url, { dbName: db })
-  .then(() => {
+  .then(async () => {
     console.log(`Database connected successfully!`);
+    const migrated = await migrateCompetitions();
+    if (migrated) console.log(`Moved ${migrated} competitions to status`);
   })
   .catch((error) => {
     console.log(`Unable to connect with the database ${error}`);

@@ -160,16 +160,6 @@ export function useSigning() {
     }
     rememberTeam(signee.team);
     await syncCupSignee(signee);
-    if (!comp.state) {
-      try {
-        await CompetitionService.updateValues(comp._id, {
-          $set: { state: "signing" },
-        });
-        comp.state = "signing";
-      } catch (err) {
-        console.error(err.response?.data?.error || err.message);
-      }
-    }
     return { signee };
   }
 

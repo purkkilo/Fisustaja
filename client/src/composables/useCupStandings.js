@@ -111,7 +111,7 @@ export function useCupStandings({ publicOnly = false } = {}) {
     );
     competitions.value = showUnfinishedCompetitions.value
       ? [...allCompetitions.value]
-      : allCompetitions.value.filter((c) => c.isFinished);
+      : allCompetitions.value.filter((c) => c.status === "final");
     selectNumbers.value = competitions.value.map((_, i) => i + 1);
     selectedCompetitions.value =
       cup.value.meaningful_competitions > 0

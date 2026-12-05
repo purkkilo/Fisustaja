@@ -3,9 +3,9 @@ import {
   calculateCupStandings,
   competitionCupPoints,
   cupHeaders,
-  resultPoints,
   withCatchTotals,
 } from "./cupResults";
+import { scored } from "./serverScoring.testutil";
 
 const fishes = [
   { id: 1, name: "Ahven", multiplier: 1 },
@@ -19,7 +19,7 @@ const competition = (overrides = {}) => ({
   key_name: 1,
   name: "Kisa 1",
   locality: "Lahti",
-  isFinished: true,
+  status: "final",
   fishes,
   cup_points_multiplier: 2,
   cup_participation_points: 2,
@@ -40,41 +40,17 @@ const result = (boat, catches, overrides = {}) => ({
   ...overrides,
 });
 
-describe("resultPoints", () => {
-  it("multiplies each catch by its fish multiplier", () => {
-    expect(
-      resultPoints(
-        result(1, [
-          [1, 300],
-          [2, 100],
-        ]),
-        competition(),
-      ),
-    ).toBe(500);
-  });
-
-  it("ignores fish that are not in the competition and bad weights", () => {
-    expect(
-      resultPoints(
-        result(1, [
-          [9, 1000],
-          [1, "abc"],
-          [2, "50"],
-        ]),
-        competition(),
-      ),
-    ).toBe(100);
-  });
-});
-
 describe("competitionCupPoints", () => {
-  const rows = competitionCupPoints(competition(), [
-    result(1, [[1, 500]]), // 500
-    result(2, [[2, 250]]), // 500, tie with boat 1
-    result(3, [[1, 100]]), // 100
-    result(4, []), // returned without fish
-    result(5, [[1, 900]], { returned: false }), // still on the water
-  ]);
+  const rows = competitionCupPoints(
+    competition(),
+    scored(competition(), [
+      result(1, [[1, 500]]), // 500
+      result(2, [[2, 250]]), // 500, tie with boat 1
+      result(3, [[1, 100]]), // 100
+      result(4, []), // returned without fish
+      result(5, [[1, 900]], { returned: false }), // still on the water
+    ]),
+  );
   const byBoat = Object.fromEntries(rows.map((r) => [r.boat_number, r]));
 
   it("only counts returned boats", () => {
@@ -99,14 +75,17 @@ describe("competitionCupPoints", () => {
   });
 
   it("gives no placement points beyond the listed placements", () => {
+    const few = competition({
+      cup_placement_points: [{ placement: 1, points: 10 }],
+    });
     const [, , third, fourth] = competitionCupPoints(
-      competition({ cup_placement_points: [{ placement: 1, points: 10 }] }),
-      [
+      few,
+      scored(few, [
         result(1, [[1, 4]]),
         result(2, [[1, 3]]),
         result(3, [[1, 2]]),
         result(4, [[1, 1]]),
-      ],
+      ]),
     );
     expect(third.cup_placement_points).toBe(0);
     expect(fourth.cup_points_total).toBe(2);
@@ -119,16 +98,19 @@ describe("calculateCupStandings", () => {
   const c3 = competition({ _id: "c3", key_name: 3, name: "Kisa 3" });
   const at = (id, boat, weight) =>
     result(boat, [[1, weight]], { competition_id: id });
-  const results = [
-    at("c1", 1, 500),
-    at("c1", 2, 400),
-    at("c1", 3, 300),
-    at("c2", 1, 100),
-    at("c2", 2, 500),
-    at("c2", 3, 300),
-    at("c3", 1, 500),
-    at("c3", 2, 100),
-  ];
+  const results = scored(
+    [c1, c2, c3],
+    [
+      at("c1", 1, 500),
+      at("c1", 2, 400),
+      at("c1", 3, 300),
+      at("c2", 1, 100),
+      at("c2", 2, 500),
+      at("c2", 3, 300),
+      at("c3", 1, 500),
+      at("c3", 2, 100),
+    ],
+  );
   const signees = [
     { boat_number: "1", captain_name: "Matti", locality: "Lahti" },
     { boat_number: "2", captain_name: "Liisa", locality: "Heinola" },
@@ -158,7 +140,7 @@ describe("calculateCupStandings", () => {
   it("ranks boats and shares placements on equal totals", () => {
     const { standings } = calculateCupStandings(
       [c1],
-      [at("c1", 1, 200), at("c1", 2, 200), at("c1", 3, 100)],
+      scored(c1, [at("c1", 1, 200), at("c1", 2, 200), at("c1", 3, 100)]),
       signees,
     );
     expect(standings.map((s) => [s.boat_number, s.final_placement])).toEqual([
@@ -191,7 +173,7 @@ describe("cupHeaders", () => {
   it("numbers repeated localities and keys columns by competition", () => {
     const headers = cupHeaders([
       competition({ key_name: 1, locality: "Lahti" }),
-      competition({ key_name: 2, locality: "Lahti", isFinished: false }),
+      competition({ key_name: 2, locality: "Lahti", status: "all-in" }),
       competition({ key_name: 3, locality: "Heinola" }),
     ]);
     const columns = headers.filter((h) => h.highlight);

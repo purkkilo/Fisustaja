@@ -184,7 +184,6 @@ export function useCompetitionForm() {
           user_id: store.user?._id,
           ...basicInfo.value,
           fishes: completedFishSpecs.value,
-          state: "signing",
         },
       ]);
       return true;

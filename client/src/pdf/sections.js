@@ -49,7 +49,7 @@ export function columnsNormalPoints(competition) {
 export function rowsNormalPoints(normal_points, competition) {
   return normal_points.map((b) => {
     const row = [
-      `${b.placement}.`,
+      `${b.placement ?? "–"}.`,
       `(${b.boat_number})`,
       b.captain_name,
       b.temp_captain_name,
@@ -73,7 +73,11 @@ export function columnsNormalFishes(fish_names) {
 
 export function rowsNormalFishes(normal_weights, competition) {
   return normal_weights.map((b) => {
-    const row = [`${b.placement}.`, `(${b.boat_number})`, b.captain_name];
+    const row = [
+      `${b.placement ?? "–"}.`,
+      `(${b.boat_number})`,
+      b.captain_name,
+    ];
     competition.fishes.forEach((f) => {
       const fish = b.fishes.find((item) => item.id === f.id);
       row.push(fish ? fish.weights.toLocaleString() : "-");
@@ -96,7 +100,7 @@ export function columnsTeam() {
 
 export function rowsTeam(team_results) {
   return team_results.map((b) => [
-    `${b.placement}.`,
+    `${b.placement ?? "–"}.`,
     b.team,
     b.captain_name_1 ?? "",
     b.captain_name_2 ?? "",

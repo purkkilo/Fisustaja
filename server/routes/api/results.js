@@ -12,9 +12,27 @@ const { ok, created, mutated, fail } = require("../../utils/responses");
 const { requireParentCompetitionAccess } = require("../../utils/ownership");
 const router = express.Router();
 const Result = require("../../models/Result");
+const Competition = require("../../models/Competition");
+const { SCORE_FIELDS } = require("../../utils/scoring");
+const { recomputeCompetition } = require("../../utils/recompute");
 const { requireAuth, optionalAuth } = require("../../middleware/auth");
 
-const PROTECTED = ["competition_id", "cup_id"];
+// the scores are calculated by the server (utils/scoring.js)
+const PROTECTED = ["competition_id", "cup_id", ...SCORE_FIELDS];
+
+/** A result as the client may save it: without the server's scores. */
+function withoutScores(item) {
+  const copy = { ...item };
+  for (const field of SCORE_FIELDS) delete copy[field];
+  return copy;
+}
+
+/** Recalculate each competition once. */
+async function recomputeAll(competitionIds) {
+  for (const id of new Set(competitionIds.map(String))) {
+    await recomputeCompetition(id);
+  }
+}
 const FIELDS = ["competition_id", "cup_id", "boat_number"];
 
 async function loadResult(id) {
@@ -95,11 +113,12 @@ router.post("/", requireAuth, async (req, res, next) => {
       }
     }
 
-    if (req.body.length === 1) {
-      const saved = await new Result(req.body[0]).save();
-      return created(res, saved);
-    }
-    const saved = await Result.insertMany(req.body);
+    const items = req.body.map(withoutScores);
+    const saved =
+      items.length === 1
+        ? await new Result(items[0]).save()
+        : await Result.insertMany(items);
+    await recomputeAll(items.map((i) => i.competition_id));
     return created(res, saved);
   } catch (err) {
     if (isDuplicateKeyError(err))
@@ -125,6 +144,7 @@ router.put("/:id/update", requireAuth, async (req, res, next) => {
 
     const updateResult = await Result.updateOne({ _id: result._id }, update);
     if (updateResult.matchedCount === 0) return fail(res, 404, "Not found");
+    await recomputeCompetition(result.competition_id);
     return mutated(res);
   } catch (err) {
     if (isDuplicateKeyError(err))
@@ -162,6 +182,7 @@ router.put("/update-many", requireAuth, async (req, res, next) => {
 
     if (Object.keys(update).length) {
       await Result.updateMany({ _id: { $in: objectIds } }, update);
+      await recomputeAll(found.map((r) => r.competition_id));
     }
     return mutated(res);
   } catch (err) {
@@ -184,7 +205,7 @@ router.put("/:id/replace", requireAuth, async (req, res, next) => {
     );
     if (!parent) return;
 
-    const replacement = { ...req.body };
+    const replacement = withoutScores(req.body);
     delete replacement._id;
     replacement.competition_id = competitionId;
 
@@ -199,6 +220,7 @@ router.put("/:id/replace", requireAuth, async (req, res, next) => {
       replacement,
     );
     if (updateResult.matchedCount === 0) return fail(res, 404, "Not found");
+    await recomputeAll([result.competition_id, competitionId]);
     return mutated(res);
   } catch (err) {
     if (isDuplicateKeyError(err))
@@ -226,7 +248,7 @@ router.put("/replace-many", requireAuth, async (req, res, next) => {
         competitionId,
       );
       if (!parent) return;
-      const replacement = { ...item };
+      const replacement = withoutScores(item);
       delete replacement._id;
       replacement.competition_id = competitionId;
       ops.push({
@@ -248,10 +270,68 @@ router.put("/replace-many", requireAuth, async (req, res, next) => {
     }
 
     await Result.bulkWrite(ops);
+    await recomputeAll(checks.map((c) => c.competition_id));
     return mutated(res);
   } catch (err) {
     if (isDuplicateKeyError(err))
       return failTaken(res, err.keyValue?.boat_number);
+    return next(err);
+  }
+});
+
+/**
+ * Record a boat's weighing: { fishes: [{ id, weights }] } with the grams
+ * per species, or { returned: false } to put the boat back on the water.
+ * The server sets the weigh-in time (kept when a catch is corrected),
+ * calculates the points and placements and updates the competition's
+ * status. Sending the same weighing again changes nothing.
+ * Answers { success, result, status }.
+ */
+router.put("/:id/weigh", requireAuth, async (req, res, next) => {
+  try {
+    const result = await requireResultAccess(req, res, req.params.id);
+    if (!result) return;
+    const competition = await Competition.findById(
+      parseObjectId(result.competition_id),
+    );
+    if (!competition) return fail(res, 404, "Not found");
+
+    const body = req.body || {};
+    let changes;
+    if (body.returned === false) {
+      changes = { returned: false, fishes: [], weighed_at: null };
+    } else {
+      if (!Array.isArray(body.fishes)) {
+        return fail(res, 400, "fishes must be a list");
+      }
+      const species = new Map(
+        (competition.fishes || []).map((f) => [String(f.id), f.id]),
+      );
+      const fishes = [];
+      const seen = new Set();
+      for (const fish of body.fishes) {
+        const key = String(fish?.id);
+        const weights = Number(fish?.weights);
+        if (!species.has(key)) return fail(res, 400, `Unknown fish ${key}`);
+        if (seen.has(key)) return fail(res, 400, `Fish ${key} listed twice`);
+        if (!Number.isInteger(weights) || weights < 0) {
+          return fail(res, 400, "Weights must be whole grams");
+        }
+        seen.add(key);
+        if (weights > 0) fishes.push({ id: species.get(key), weights });
+      }
+      changes = {
+        returned: true,
+        fishes,
+        weighed_at: result.weighed_at || new Date(),
+      };
+    }
+
+    await Result.updateOne({ _id: result._id }, { $set: changes });
+    const { status } = await recomputeCompetition(competition);
+    const saved = await Result.findById(result._id);
+    return ok(res, { success: true, result: saved, status });
+  } catch (err) {
     return next(err);
   }
 });
@@ -263,6 +343,7 @@ router.delete("/:id", requireAuth, async (req, res, next) => {
 
     const deleteResult = await Result.deleteOne({ _id: result._id });
     if (deleteResult.deletedCount === 0) return fail(res, 404, "Not found");
+    await recomputeCompetition(result.competition_id);
     return mutated(res);
   } catch (err) {
     return next(err);

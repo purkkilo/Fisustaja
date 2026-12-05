@@ -51,6 +51,12 @@ class CompetitionService {
     await axios.put(`${url}replace-many`, competitions);
   }
 
+  /** Finish (true) or reopen (false); returns the new status. */
+  static async setFinal(id, final) {
+    const res = await axios.put(`${url}${id}/finish`, { final });
+    return res.data.status;
+  }
+
   static async deleteCompetition(id) {
     await axios.delete(`${url}${id}`);
   }

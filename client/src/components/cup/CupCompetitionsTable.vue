@@ -19,15 +19,17 @@
         <span class="fs-muted text-body-small">{{ item.locality }}</span>
       </span>
     </template>
-    <template #[`item.isFinished`]="{ item }">
+    <template #[`item.status`]="{ item }">
       <v-chip
         size="small"
         variant="tonal"
-        :color="item.isFinished ? 'results' : undefined"
-        :prepend-icon="item.isFinished ? 'mdi-trophy' : 'mdi-timer-sand'"
+        :color="item.status === 'final' ? 'results' : undefined"
+        :prepend-icon="
+          item.status === 'final' ? 'mdi-trophy' : 'mdi-timer-sand'
+        "
         :to="publishLink(item)"
         :title="$t('publish-menu.change')"
-        >{{ item.isFinished ? $t("yes") : $t("no") }}</v-chip
+        >{{ item.status === "final" ? $t("yes") : $t("no") }}</v-chip
       >
     </template>
     <template #[`item.isPublic`]="{ item }">
@@ -81,7 +83,7 @@ const { t } = useI18n();
 const columns = computed(() => [
   { key: "start_date", title: t("date") },
   { key: "name", title: t("name") },
-  { key: "isFinished", title: t("ended"), width: 110 },
+  { key: "status", title: t("ended"), width: 110 },
   { key: "isPublic", title: t("public"), width: 110 },
   { key: "cup_points_multiplier", title: t("multiplier") },
   { key: "choose", title: "", sortable: false, align: "end" },

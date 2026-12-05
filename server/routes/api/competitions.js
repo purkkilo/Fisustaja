@@ -13,12 +13,22 @@ const router = express.Router();
 const Competition = require("../../models/Competition");
 const Result = require("../../models/Result");
 const Fish = require("../../models/Fish");
+const { recomputeCompetition } = require("../../utils/recompute");
+const { statusFromBoats } = require("../../utils/scoring");
 const {
   requireAuth,
   requireAuthUnlessPublic,
 } = require("../../middleware/auth");
 
-const FIELDS = ["cup_id", "user_id", "state"];
+const FIELDS = ["cup_id", "user_id", "status"];
+// the server sets these (utils/recompute.js); "final" via PUT /:id/finish
+const SERVER_OWNED = ["status", "state", "isFinished"];
+
+function withoutServerOwned(item) {
+  const copy = { ...item };
+  for (const field of SERVER_OWNED) delete copy[field];
+  return copy;
+}
 
 router.get("/", requireAuthUnlessPublic, async (req, res, next) => {
   try {
@@ -55,7 +65,10 @@ router.post("/", requireAuth, async (req, res, next) => {
     for (const item of req.body) {
       if (!(await checkCupLink(req, res, item?.cup_id))) return;
     }
-    const docs = req.body.map((item) => withOwner(req.user, item));
+    const docs = req.body.map((item) => ({
+      ...withOwner(req.user, withoutServerOwned(item)),
+      status: "draft",
+    }));
     if (docs.length === 1) {
       const saved = await new Competition(docs[0]).save();
       return created(res, saved);
@@ -72,7 +85,10 @@ router.put("/:id/update", requireAuth, async (req, res, next) => {
     const competition = await requireCompetitionAccess(req, res, req.params.id);
     if (!competition) return;
 
-    const { update, error } = sanitizeUpdate(req.body, ["user_id"]);
+    const { update, error } = sanitizeUpdate(req.body, [
+      "user_id",
+      ...SERVER_OWNED,
+    ]);
     if (error) return fail(res, 400, error);
     if (!(await checkCupLink(req, res, updatedValue(req.body, "cup_id"))))
       return;
@@ -83,6 +99,8 @@ router.put("/:id/update", requireAuth, async (req, res, next) => {
       update,
     );
     if (result.matchedCount === 0) return fail(res, 404, "Not found");
+    // fish multipliers or cup points may have changed
+    await recomputeCompetition(competition._id);
     return mutated(res);
   } catch (err) {
     return next(err);
@@ -95,16 +113,18 @@ router.put("/:id/replace", requireAuth, async (req, res, next) => {
     if (!competition) return;
 
     if (!(await checkCupLink(req, res, req.body?.cup_id))) return;
-    const replacement = withOwner(req.user, { ...req.body });
+    const replacement = withOwner(req.user, withoutServerOwned(req.body));
     // Keep original owner unless admin is replacing (still force session user per plan)
     delete replacement._id;
     replacement.user_id = competition.user_id;
+    replacement.status = competition.status;
 
     const result = await Competition.replaceOne(
       { _id: competition._id },
       replacement,
     );
     if (result.matchedCount === 0) return fail(res, 404, "Not found");
+    await recomputeCompetition(competition._id);
     return mutated(res);
   } catch (err) {
     return next(err);
@@ -122,9 +142,10 @@ router.put("/replace-many", requireAuth, async (req, res, next) => {
       const competition = await requireCompetitionAccess(req, res, item._id);
       if (!competition) return;
       if (!(await checkCupLink(req, res, item.cup_id))) return;
-      const replacement = { ...item };
+      const replacement = withoutServerOwned(item);
       delete replacement._id;
       replacement.user_id = competition.user_id;
+      replacement.status = competition.status;
       ops.push({
         replaceOne: {
           filter: { _id: competition._id },
@@ -134,7 +155,33 @@ router.put("/replace-many", requireAuth, async (req, res, next) => {
     }
 
     await Competition.bulkWrite(ops);
+    for (const op of ops) await recomputeCompetition(op.replaceOne.filter._id);
     return mutated(res);
+  } catch (err) {
+    return next(err);
+  }
+});
+
+/**
+ * Finish the competition ({ final: true }) or open it again ({ final:
+ * false }, the status then follows the boats). Answers { success, status }.
+ */
+router.put("/:id/finish", requireAuth, async (req, res, next) => {
+  try {
+    const competition = await requireCompetitionAccess(req, res, req.params.id);
+    if (!competition) return;
+    if (typeof req.body?.final !== "boolean") {
+      return fail(res, 400, "final must be true or false");
+    }
+    const results = await Result.find({
+      competition_id: String(competition._id),
+    }).lean();
+    const status = req.body.final ? "final" : statusFromBoats(results);
+    await Competition.updateOne(
+      { _id: competition._id },
+      { $set: { status }, $unset: { state: "", isFinished: "" } },
+    );
+    return ok(res, { success: true, status });
   } catch (err) {
     return next(err);
   }

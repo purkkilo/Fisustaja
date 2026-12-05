@@ -4,8 +4,8 @@ import ResultService from "@/services/ResultService";
 import FishService from "@/services/FishService";
 import { useMainStore } from "@/store";
 import { rankByPoints } from "@/utils/results";
-import { catchChanges, weighingState } from "@/utils/weighing";
 import { toast } from "@/composables/useToast";
+import { typedCatch, undoWeighing } from "@/utils/weighing";
 
 /**
  * State and actions of the weighing page: the competition's boats, the boat
@@ -100,13 +100,6 @@ export function useWeighting() {
     return (index === -1 ? others.length : index) + 1;
   });
 
-  function pointsOf(signee) {
-    return signee.fishes.reduce((sum, f) => {
-      const fish = competition.value.fishes.find((cf) => cf.id === f.id);
-      return sum + (fish ? f.weights * fish.multiplier : 0);
-    }, 0);
-  }
-
   // ---- loading ----
   function emptyWeights(fishes) {
     return fishes.map((fish) => ({
@@ -135,7 +128,6 @@ export function useWeighting() {
       // a save made meanwhile is newer than what was loaded
       if (quiet && (writes !== writesBefore || saving.value)) return;
       competition.value = found;
-      for (const s of results) s.total_points = pointsOf(s);
       signees.value = results;
       // one object shared with the store (also after state changes), so the
       // competition header's boat counts stay live
@@ -168,7 +160,6 @@ export function useWeighting() {
     const loaded = store.competition;
     if (loaded?._id === competitionId && Array.isArray(loaded.signees)) {
       competition.value = loaded;
-      for (const s of loaded.signees) s.total_points = pointsOf(s);
       signees.value = loaded.signees;
       weights.value = emptyWeights(loaded.fishes);
       loadingSite.value = false;
@@ -268,19 +259,10 @@ export function useWeighting() {
     }
   }
 
-  /** Moves the competition to weighing / all in, as the boats come back. */
-  async function syncState() {
-    const state = weighingState(competition.value, signees.value);
-    if (!state) return;
-    try {
-      await CompetitionService.updateValues(competition.value._id, {
-        $set: { state },
-      });
-      competition.value.state = state;
-      store.refreshCompetition(competition.value);
-    } catch (err) {
-      toast.failed(err, "errors.save-failed");
-    }
+  /** The status the server gave after a weighing. */
+  function setStatus(status) {
+    if (!status || !competition.value) return;
+    competition.value.status = status;
   }
 
   /**
@@ -298,17 +280,15 @@ export function useWeighting() {
       if (!(await saveBiggestFish())) return null;
     }
 
-    const changes = catchChanges(boat, noCatch ? [] : weights.value, {
-      reset,
-    });
-    const previous = {
-      returned: boat.returned,
-      fishes: boat.fishes,
-      weighed_at: boat.weighed_at ?? null,
-    };
+    const weighing = reset
+      ? { returned: false }
+      : { fishes: noCatch ? [] : typedCatch(weights.value) };
+    // what to send to put the boat back as it was (undo)
+    const previous = undoWeighing(boat);
+    let saved;
     saving.value = true;
     try {
-      await ResultService.updateValues(boat._id, { $set: changes });
+      saved = await ResultService.weigh(boat._id, weighing);
       writes++;
     } catch (err) {
       console.error(err.response?.data?.error || err.message);
@@ -317,11 +297,11 @@ export function useWeighting() {
     } finally {
       saving.value = false;
     }
-    Object.assign(boat, changes);
-    boat.total_points = pointsOf(boat);
+    // the server's copy: catch, weigh-in time and points
+    Object.assign(boat, saved.result);
+    setStatus(saved.status);
     clear();
     notification.value = "notification.updated";
-    await syncState();
     return { boat, previous };
   }
 
@@ -356,7 +336,8 @@ export function useWeighting() {
       saving.value = false;
     }
     boats.forEach((b) => (b.returned = true));
-    await syncState();
+    // the server has placed them and moved the status: fetch both
+    await load(competition.value._id, { quiet: true });
     return true;
   }
 

@@ -42,7 +42,7 @@
         :title="`${cup.name} ${cup.year}`"
         :subtitle="
           $t('dashboard.cup-progress', {
-            done: allCompetitions.filter((c) => c.isFinished).length,
+            done: allCompetitions.filter((c) => c.status === 'final').length,
             total: allCompetitions.length,
           })
         "

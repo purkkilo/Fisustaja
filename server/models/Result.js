@@ -58,6 +58,28 @@ const ResultSchema = new Schema({
     type: Date,
     default: null,
   },
+  // Calculated by the server (utils/scoring.js) on every change
+  total_points: {
+    type: Number,
+    default: 0,
+  },
+  // null while the boat is on the water
+  placement: {
+    type: Number,
+    default: null,
+  },
+  cup_placement_points: {
+    type: Number,
+    default: 0,
+  },
+  cup_participation_points: {
+    type: Number,
+    default: 0,
+  },
+  cup_points_total: {
+    type: Number,
+    default: 0,
+  },
   createdAt: {
     type: Date,
     default: Date.now,

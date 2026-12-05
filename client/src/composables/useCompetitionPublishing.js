@@ -11,15 +11,16 @@ export function useCompetitionPublishing() {
   const store = useMainStore();
   const updating = ref(false);
 
-  async function save(values, previous) {
+  async function setPublic(isPublic) {
     const c = store.competition;
-    Object.assign(c, values);
+    const previous = c.isPublic;
+    c.isPublic = isPublic;
     updating.value = true;
     try {
-      await CompetitionService.updateValues(c._id, { $set: values });
+      await CompetitionService.updateValues(c._id, { $set: { isPublic } });
       return true;
     } catch (err) {
-      Object.assign(c, previous);
+      c.isPublic = previous;
       toast.failed(err, "errors.save-failed");
       return false;
     } finally {
@@ -27,17 +28,19 @@ export function useCompetitionPublishing() {
     }
   }
 
-  function setPublic(isPublic) {
+  /** Finish, or reopen (the server then sets the status from the boats). */
+  async function setFinished(final) {
     const c = store.competition;
-    return save({ isPublic }, { isPublic: c.isPublic });
-  }
-
-  function setFinished(isFinished) {
-    const c = store.competition;
-    return save(
-      { isFinished, state: isFinished ? "ended" : "not-finished" },
-      { isFinished: c.isFinished, state: c.state },
-    );
+    updating.value = true;
+    try {
+      c.status = await CompetitionService.setFinal(c._id, final);
+      return true;
+    } catch (err) {
+      toast.failed(err, "errors.save-failed");
+      return false;
+    } finally {
+      updating.value = false;
+    }
   }
 
   return { updating, setPublic, setFinished };

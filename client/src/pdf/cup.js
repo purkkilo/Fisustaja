@@ -38,7 +38,7 @@ export async function saveCupAsPDF(
   const index = temp_array
     .slice()
     .reverse()
-    .findIndex((competition) => competition.isFinished === true);
+    .findIndex((competition) => competition.status === "final");
   const count = temp_array.length - 1;
   const finalIndex = index >= 0 ? count - index : index;
   const last_competition = temp_array[finalIndex] || null;
@@ -52,11 +52,10 @@ export async function saveCupAsPDF(
 
   let unfinished_competitions = 0;
   competitions.forEach((competition) => {
-    if (!competition.isFinished) unfinished_competitions++;
+    if (competition.status !== "final") unfinished_competitions++;
   });
 
-  const isResults =
-    table_title === "Tulokset" || table_title === t("results");
+  const isResults = table_title === "Tulokset" || table_title === t("results");
 
   if (isResults) {
     if (unfinished_competitions === 0 || !showUnfinishedCompetitions) {

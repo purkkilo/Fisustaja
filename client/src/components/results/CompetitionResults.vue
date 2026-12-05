@@ -364,7 +364,9 @@ const fishOptions = (names) =>
 const onWater = computed(() => signees.value.filter((s) => !s.returned).length);
 const provisional = computed(
   () =>
-    !!competition.value && !competition.value.isFinished && onWater.value > 0,
+    !!competition.value &&
+    competition.value.status !== "final" &&
+    onWater.value > 0,
 );
 const podium = computed(() =>
   normal_points.value.filter((r) => Number(r.total_points) > 0).slice(0, 3),
@@ -434,7 +436,8 @@ async function refresh({ quiet = false } = {}) {
 
 // Live leaderboard: refresh quietly until the competition is finished
 const liveActive = computed(
-  () => props.live && !!competition.value && !competition.value.isFinished,
+  () =>
+    props.live && !!competition.value && competition.value.status !== "final",
 );
 useLivePolling(() => refresh({ quiet: true }), {
   active: liveActive,

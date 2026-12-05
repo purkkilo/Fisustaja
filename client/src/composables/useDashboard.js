@@ -33,7 +33,7 @@ export function useDashboard() {
       if (!c.isCupCompetition || !c.cup_id) continue;
       const entry = (progress[c.cup_id] ??= { total: 0, finished: 0 });
       entry.total += 1;
-      if (c.isFinished) entry.finished += 1;
+      if (c.status === "final") entry.finished += 1;
     }
     return progress;
   });

@@ -12,24 +12,30 @@ export function competitionPhase(competition, now = new Date()) {
   return "ended";
 }
 
+// The server keeps `status`: draft -> signing -> weighing -> all-in -> final
+
+/** Has the organizer finished the competition? */
+export const isFinal = (competition) => competition?.status === "final";
+
+/** Are boats being weighed, or all of them back but not finished yet? */
+export const isWeighing = (competition) =>
+  competition?.status === "weighing" || competition?.status === "all-in";
+
 /**
  * Status shown as a chip. `color` is a theme colour: the step colours
  * signing / weighing / results, or "grey" for an unfinished competition.
+ * Before weighing starts, the clock tells upcoming, running and overdue apart.
  * @returns {{ key: string, label: string, color: string }}
  */
 export function competitionStatus(competition, now = new Date()) {
   const status = (key, color) => ({ key, label: `comp-status.${key}`, color });
-  if (competition.isFinished || competition.state === "ended") {
-    return status("finished", "results");
-  }
-  if (competition.state === "weighting") return status("weighing", "weighing");
-  if (competition.state === "all-finished") {
+  if (isFinal(competition)) return status("finished", "results");
+  if (competition.status === "weighing") return status("weighing", "weighing");
+  if (competition.status === "all-in") {
     return status("all-returned", "weighing");
   }
   const phase = competitionPhase(competition, now);
-  if (competition.state === "not-finished" || phase === "ended") {
-    return status("unfinished", "grey");
-  }
+  if (phase === "ended") return status("unfinished", "grey");
   if (phase === "running") return status("running", "weighing");
   return status("upcoming", "signing");
 }
@@ -54,11 +60,11 @@ const sameDay = (a, b) =>
 export function pickTodaysCompetition(competitions, now = new Date()) {
   const rank = (c) => {
     if (competitionPhase(c, now) === "running") return 0;
-    if (c.state === "weighting" || c.state === "all-finished") return 1;
+    if (isWeighing(c)) return 1;
     return 2;
   };
   const candidates = (competitions || []).filter((c) => {
-    if (c.isFinished || c.state === "ended") return false;
+    if (isFinal(c)) return false;
     const start = new Date(c.start_date);
     const end = new Date(c.end_date);
     return (

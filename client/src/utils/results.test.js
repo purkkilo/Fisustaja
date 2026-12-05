@@ -4,8 +4,11 @@ import {
   calculateTeamResults,
   rankByPoints,
 } from "./results";
+import { scored } from "./serverScoring.testutil";
 
 const competition = {
+  fishes: [{ id: 1, multiplier: 1 }],
+  isCupCompetition: true,
   cup_participation_points: 2,
   // stored with the cup multiplier (2) already applied
   cup_points_multiplier: 2,
@@ -19,14 +22,21 @@ const signee = (boat, total_points, extra = {}) => ({
   boat_number: boat,
   captain_name: `Captain ${boat}`,
   total_points,
-  fishes: [{ id: 1, weights: total_points }],
+  returned: true,
+  fishes: total_points ? [{ id: 1, weights: total_points }] : [],
   ...extra,
 });
 
 describe("calculateNormalResults", () => {
   const { normal_points, normal_weights } = calculateNormalResults(
     competition,
-    [signee(3, 100), signee(1, 500), signee(2, 500), signee(4, 0)],
+    scored(competition, [
+      signee(3, 100),
+      signee(1, 500),
+      signee(2, 500),
+      signee(4, 0),
+      signee(5, 0, { returned: false }),
+    ]),
   );
   const byBoat = Object.fromEntries(
     normal_points.map((r) => [r.boat_number, r]),
@@ -38,6 +48,7 @@ describe("calculateNormalResults", () => {
       [2, 1],
       [3, 3],
       [4, 4],
+      [5, null],
     ]);
   });
 
@@ -52,12 +63,18 @@ describe("calculateNormalResults", () => {
     expect(byBoat[4].cup_points_total).toBe(2);
   });
 
+  it("gives a boat still on the water no placement or cup points", () => {
+    expect(byBoat[5].placement).toBe(null);
+    expect(byBoat[5].cup_points_total).toBe(0);
+  });
+
   it("shows each boat's gap to the boat directly above", () => {
     expect(normal_points.map((r) => r.points_behind)).toEqual([
       null,
       0,
       400,
       100,
+      null,
     ]);
   });
 

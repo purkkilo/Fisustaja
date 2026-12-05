@@ -164,74 +164,49 @@ export function competitionToFishes(competition) {
   return fishes;
 }
 
-// "Normaalikilpailu" results
+// "Normaalikilpailu" results. Points, placements and cup points are the
+// server's (server/utils/scoring.js): boats that came back in placement
+// order, then the boats still on the water (no placement, no cup points).
 export function calculateNormalResults(competition, signees) {
-  const placement_points = competition.cup_placement_points;
-  let cup_placement_points = placement_points[0];
-  const cup_participation_points = competition.cup_participation_points;
-  let last_points = 0;
-  let last_placement = 1;
+  const byNumber = (a, b) => Number(a.boat_number) - Number(b.boat_number);
+  const placed = signees
+    .filter((s) => s.placement != null)
+    .sort((a, b) => a.placement - b.placement || byNumber(a, b));
+  const onWater = signees
+    .filter((s) => s.placement == null)
+    .sort(
+      (a, b) =>
+        Number(b.total_points) - Number(a.total_points) || byNumber(a, b),
+    );
 
-  let placement = 1;
-  let cup_points_total = 0;
-  let normal_points = [];
-  let normal_weights = [];
-  signees = signees.sort(function compare(a, b) {
-    return parseInt(b.total_points) - parseInt(a.total_points);
-  });
-
-  signees.forEach((signee, index) => {
-    // If competitor has same points as last competitor
-    if (signee.total_points === last_points) {
-      placement = last_placement;
-    }
-    // If no tie, add tied_competitors to placement, to give correct placement to next not tied competitor
-    else {
-      placement = index + 1;
-    }
-
-    // Find the placement points according to the placement
-    let p = placement_points.find((e) => e.placement === placement);
-    // If placement isn't found (placement > than provided placements), or points = 0 (no points from competition)
-    if (!p || signee.total_points === 0) {
-      cup_placement_points = 0;
-    } else {
-      // stored placement points already include the cup multiplier
-      cup_placement_points = Number(p.points);
-    }
-    // Calculate total cup points, cup points multiplier only scales the placement points
-    cup_points_total = cup_placement_points + cup_participation_points;
-    //For showing cup points, "Pisteet" on v-select
+  const normal_points = [];
+  const normal_weights = [];
+  [...placed, ...onWater].forEach((signee, index) => {
+    const above = placed[index - 1];
     normal_points.push({
-      placement: placement,
+      placement: signee.placement ?? null,
       boat_number: signee.boat_number,
       captain_name: signee.captain_name,
       temp_captain_name: signee.temp_captain_name,
       locality: signee.locality,
       total_points: signee.total_points,
-      cup_placement_points: cup_placement_points,
-      cup_participation_points: cup_participation_points,
-      cup_points_total: cup_points_total,
-      // gap to the boat directly above: null for the leader, 0 on a tie
+      cup_placement_points: Number(signee.cup_placement_points) || 0,
+      cup_participation_points: Number(signee.cup_participation_points) || 0,
+      cup_points_total: Number(signee.cup_points_total) || 0,
+      // gap to the boat directly above: null for the leader and unplaced boats
       points_behind:
-        index === 0
+        signee.placement == null || !above
           ? null
-          : Number(signees[index - 1].total_points) -
-            Number(signee.total_points),
+          : Number(above.total_points) - Number(signee.total_points),
     });
-    //For showing fish weights, "Kalat" on v-select
-    signee.placement = placement;
-    // For the data-table
+    // For the data-table: one column per fish
     signee.fishes.forEach((f) => {
       signee[f.id] = f.weights;
     });
     normal_weights.push(signee);
-
-    last_placement = placement;
-    last_points = signee.total_points;
   });
 
-  return { signees, normal_points, normal_weights };
+  return { signees: [...placed, ...onWater], normal_points, normal_weights };
 }
 
 export function calculateTeamResults(competition) {

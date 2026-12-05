@@ -26,8 +26,10 @@
             <v-list-item v-bind="props">
               <template #prepend>
                 <v-icon
-                  :color="item.isFinished ? 'results' : 'weighing'"
-                  :icon="item.isFinished ? 'mdi-trophy' : 'mdi-timer-sand'"
+                  :color="item.status === 'final' ? 'results' : 'weighing'"
+                  :icon="
+                    item.status === 'final' ? 'mdi-trophy' : 'mdi-timer-sand'
+                  "
                 />
               </template>
             </v-list-item>

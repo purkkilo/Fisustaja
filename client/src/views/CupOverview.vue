@@ -338,7 +338,7 @@ const tabs = computed(() => [
 ]);
 
 const finishedCount = computed(
-  () => allCompetitions.value.filter((c) => c.isFinished).length,
+  () => allCompetitions.value.filter((c) => c.status === "final").length,
 );
 const countedText = computed(() =>
   cup.value?.meaningful_competitions > 0

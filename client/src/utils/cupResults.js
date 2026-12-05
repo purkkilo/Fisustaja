@@ -3,48 +3,29 @@
 
 const weightOf = (f) => Number(f.weights) || 0;
 
-/** Total points of one result (catch weights x fish multipliers). */
-export function resultPoints(result, competition) {
-  return (result.fishes || []).reduce((sum, f) => {
-    const fish = competition.fishes.find((cf) => cf.id === f.id);
-    return sum + (fish ? weightOf(f) * fish.multiplier : 0);
-  }, 0);
-}
-
 /**
- * Cup points of each returned boat in one competition.
- * cup_placement_points are stored with the cup multiplier already applied.
+ * Cup points of each returned boat in one competition, as the server
+ * calculated them (server/utils/scoring.js), in placement order.
  */
 export function competitionCupPoints(competition, results) {
-  const placementPoints = competition.cup_placement_points || [];
-  const participation = Number(competition.cup_participation_points) || 0;
-  const ranked = results
-    .filter((r) => r.returned)
-    .map((r) => ({ ...r, total_points: resultPoints(r, competition) }))
-    .sort((a, b) => b.total_points - a.total_points);
-
-  let lastPoints = null;
-  let lastPlacement = 0;
-  return ranked.map((r, index) => {
-    if (r.total_points !== lastPoints) {
-      lastPlacement = index + 1;
-      lastPoints = r.total_points;
-    }
-    const entry = placementPoints.find((p) => p.placement === lastPlacement);
-    const placementCupPoints =
-      entry && r.total_points > 0 ? Number(entry.points) : 0;
-    return {
-      placement: lastPlacement,
+  return results
+    .filter((r) => r.returned && r.placement != null)
+    .sort(
+      (a, b) =>
+        a.placement - b.placement ||
+        Number(a.boat_number) - Number(b.boat_number),
+    )
+    .map((r) => ({
+      placement: r.placement,
       boat_number: r.boat_number,
       captain_name: r.captain_name,
       temp_captain_name: r.temp_captain_name,
       locality: r.locality,
-      total_points: r.total_points,
-      cup_placement_points: placementCupPoints,
-      cup_participation_points: participation,
-      cup_points_total: placementCupPoints + participation,
-    };
-  });
+      total_points: Number(r.total_points) || 0,
+      cup_placement_points: Number(r.cup_placement_points) || 0,
+      cup_participation_points: Number(r.cup_participation_points) || 0,
+      cup_points_total: Number(r.cup_points_total) || 0,
+    }));
 }
 
 /**
@@ -163,7 +144,7 @@ export function cupHeaders(competitions, labelBy = "locality") {
       align: "center",
       translate: false,
       highlight: true,
-      isFinished: competition.isFinished,
+      isFinished: competition.status === "final",
     });
   }
   headers.push(fixed("total-big", "final_cup_points"));

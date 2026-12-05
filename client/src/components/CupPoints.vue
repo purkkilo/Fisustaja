@@ -199,7 +199,7 @@ const inkSaver = ref(getPdfInkSaver());
 const dialog = ref(false);
 
 const unfinishedCount = computed(
-  () => props.allCompetitions.filter((c) => !c.isFinished).length,
+  () => props.allCompetitions.filter((c) => c.status !== "final").length,
 );
 
 // Vue can't parse "[" "]" inside a dynamic slot name in the template

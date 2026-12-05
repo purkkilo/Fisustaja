@@ -49,9 +49,16 @@ const CompetitionSchema = new Schema({
   },
   fishes: [Schema.Types.Mixed],
   teams: [Schema.Types.Mixed],
+  // Race day: draft -> signing -> weighing -> all-in -> final. Set by the
+  // server from the boats; only "final" is chosen by the organizer.
+  status: {
+    type: String,
+    enum: ["draft", "signing", "weighing", "all-in", "final"],
+    default: "draft",
+  },
+  // Before `status`: removed from each competition by migrateCompetitions()
   state: {
     type: String,
-    default: "signing",
   },
   isTeamCompetition: {
     type: Boolean,
@@ -67,7 +74,6 @@ const CompetitionSchema = new Schema({
   },
   isFinished: {
     type: Boolean,
-    default: false,
   },
   createdAt: {
     type: Date,
@@ -77,5 +83,5 @@ const CompetitionSchema = new Schema({
 
 module.exports = Competition = mongoose.model(
   "competitions",
-  CompetitionSchema
+  CompetitionSchema,
 );

@@ -40,7 +40,7 @@
         </div>
         <div>
           <v-switch
-            :model-value="!!competition.isFinished"
+            :model-value="isFinal(competition)"
             :label="$t('settings-page.finished-label')"
             :disabled="updating"
             color="results"
@@ -69,6 +69,7 @@ import { ref, watch } from "vue";
 import { useRoute, useRouter } from "vue-router";
 import { useCompetitionPublishing } from "@/composables/useCompetitionPublishing";
 import ShareLinkButton from "@/components/ui/ShareLinkButton.vue";
+import { isFinal } from "@/utils/competitionStatus";
 
 defineOptions({ name: "PublishMenu" });
 defineProps({
