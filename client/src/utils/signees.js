@@ -1,5 +1,6 @@
 // Signee (boat) form helpers shared by the signing views.
 import { capitalize_words } from "./format";
+import { parseCsv } from "./csv";
 
 export const TEAM_MAX_LENGTH = 40;
 
@@ -87,4 +88,129 @@ export function signeeSaveError(err) {
   }
   if (err && !err.response) return "errors.network";
   return "errors.in-saving";
+}
+
+// Column names recognised in an imported file (lower case, letters only),
+// in Finnish and English; the app's own CSV export uses these too.
+const CSV_COLUMNS = {
+  boat_number: [
+    "venenumero",
+    "veneennumero",
+    "numero",
+    "nro",
+    "boatnumber",
+    "number",
+    "no",
+  ],
+  captain_name: [
+    "kapteeni",
+    "kapteeninnimi",
+    "captain",
+    "captainname",
+    "nimi",
+    "name",
+  ],
+  temp_captain_name: [
+    "varakapteeni",
+    "replacementcaptainsname",
+    "replacementcaptain",
+    "tempcaptain",
+  ],
+  locality: [
+    "seurapaikkakunta",
+    "paikkakunta",
+    "seura",
+    "teamlocality",
+    "locality",
+    "club",
+  ],
+  starting_place: ["lähtöpaikka", "startingplace", "start"],
+  team: ["tiimi", "joukkue", "team"],
+};
+// without a recognised header: the columns in the export's order
+const DEFAULT_ORDER = Object.keys(CSV_COLUMNS);
+
+const columnKey = (title) =>
+  String(title)
+    .toLowerCase()
+    .replace(/[^\p{L}]/gu, "");
+
+function headerColumns(cells) {
+  const keys = cells.map((cell) => {
+    const name = columnKey(cell);
+    return (
+      Object.entries(CSV_COLUMNS).find(([, names]) =>
+        names.includes(name),
+      )?.[0] ?? null
+    );
+  });
+  return keys.includes("boat_number") && keys.includes("captain_name")
+    ? keys
+    : null;
+}
+
+/**
+ * Boats from an imported CSV file, checked like the signing form and
+ * against the boats already signed in.
+ * @param {string} text the file's content
+ * @param {object[]} existing signees already in the competition
+ * @returns {{ line: number, signee: object, errors: string[], clash: object|null, duplicate: boolean, ok: boolean }[]}
+ *   line is the row number in the file (1 = first line)
+ */
+export function signeesFromCsv(text, existing = []) {
+  const rows = parseCsv(text);
+  if (!rows.length) return [];
+  const header = headerColumns(rows[0]);
+  const columns = header ?? DEFAULT_ORDER;
+  const body = header ? rows.slice(1) : rows;
+  const firstLine = header ? 2 : 1;
+
+  const seen = new Set();
+  return body.map((cells, index) => {
+    const form = emptySigneeForm();
+    columns.forEach((key, i) => {
+      if (key && cells[i] !== undefined) form[key] = cells[i].trim();
+    });
+    const { errors, signee } = normalizeSignee(form);
+    const number = signee.boat_number;
+    const clash =
+      existing.find((s) => Number(s.boat_number) === number) ?? null;
+    const duplicate = number > 0 && seen.has(number);
+    if (number > 0) seen.add(number);
+    return {
+      line: firstLine + index,
+      signee,
+      errors,
+      clash,
+      duplicate,
+      ok: !errors.length && !clash && !duplicate,
+    };
+  });
+}
+
+/**
+ * The cup's signee list with these boats in it. A new boat is added; a
+ * boat's details are updated only from the competition where it first
+ * signed. Returns null when nothing changes.
+ */
+export function mergeCupSignees(cupSignees, signees, competitionId) {
+  const list = [...(cupSignees ?? [])];
+  let changed = false;
+  for (const signee of signees) {
+    const index = list.findIndex(
+      (s) => Number(s.boat_number) === Number(signee.boat_number),
+    );
+    const entry = {
+      boat_number: signee.boat_number,
+      captain_name: signee.captain_name,
+      temp_captain_name: signee.temp_captain_name,
+      locality: signee.locality,
+      competition_id: competitionId,
+    };
+    if (index === -1) list.push(entry);
+    else if (list[index].competition_id === competitionId) list[index] = entry;
+    else continue;
+    changed = true;
+  }
+  return changed ? list : null;
 }

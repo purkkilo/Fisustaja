@@ -612,5 +612,20 @@
   },
   "competition-page": {
     "not-found": "Kilpailua ei löytynyt tai sinulla ei ole siihen oikeutta."
+  },
+  "import-page": {
+    "open": "Tuo CSV",
+    "title": "Tuo venekunnat CSV-tiedostosta",
+    "help": "Sarakkeet: veneen numero, kapteeni, varakapteeni, seura/paikkakunta, lähtöpaikka ja tiimi. Otsikkorivi tunnistetaan suomeksi tai englanniksi; ilman sitä sarakkeet luetaan tässä järjestyksessä. Sovelluksen oma CSV-vienti kelpaa sellaisenaan.",
+    "file": "CSV-tiedosto",
+    "summary": "{ok} venettä voidaan tuoda, {skipped} riviä ohitetaan.",
+    "line": "Rivi",
+    "ok": "Valmis",
+    "taken": "Numero varattu: {name}",
+    "twice": "Numero kahdesti tiedostossa",
+    "import": "Tuo {n} venettä",
+    "done": "{n} venettä tuotu.",
+    "empty": "Tiedostosta ei löytynyt rivejä.",
+    "unreadable": "Tiedostoa ei voitu lukea."
   }
 }

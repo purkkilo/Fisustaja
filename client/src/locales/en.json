@@ -612,5 +612,20 @@
   },
   "competition-page": {
     "not-found": "The competition was not found, or you don't have access to it."
+  },
+  "import-page": {
+    "open": "Import CSV",
+    "title": "Import boats from a CSV file",
+    "help": "Columns: boat number, captain, replacement captain, team/locality, starting place and team. A header row is recognised in Finnish or English; without one the columns are read in this order. The app's own CSV export works as is.",
+    "file": "CSV file",
+    "summary": "{ok} boats can be imported, {skipped} rows are skipped.",
+    "line": "Line",
+    "ok": "Ready",
+    "taken": "Number taken: {name}",
+    "twice": "Number twice in the file",
+    "import": "Import {n} boats",
+    "done": "{n} boats imported.",
+    "empty": "No rows found in the file.",
+    "unreadable": "The file could not be read."
   }
 }

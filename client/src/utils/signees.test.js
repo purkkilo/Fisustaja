@@ -4,6 +4,8 @@ import {
   nextBoatNumber,
   normalizeSignee,
   signeeSaveError,
+  signeesFromCsv,
+  mergeCupSignees,
   signeeToForm,
   TEAM_MAX_LENGTH,
 } from "./signees";
@@ -116,5 +118,89 @@ describe("signeeSaveError", () => {
       "errors.in-saving",
     );
     expect(signeeSaveError(new Error("Network Error"))).toBe("errors.network");
+  });
+});
+
+describe("signeesFromCsv", () => {
+  const existing = [{ boat_number: 3, captain_name: "Jo Täällä" }];
+
+  it("reads the app's own export (Finnish headers)", () => {
+    const text =
+      "\uFEFFVeneen numero;Kapteeni;Varakapteeni;Seura/Paikkakunta;Lähtöpaikka\r\n" +
+      "1;matti virtanen;;Lahti;A\r\n" +
+      "2;Liisa;Pekka;Heinola;\r\n";
+    const rows = signeesFromCsv(text, existing);
+    expect(rows).toHaveLength(2);
+    expect(rows[0]).toMatchObject({
+      line: 2,
+      ok: true,
+      signee: {
+        boat_number: 1,
+        captain_name: "Matti Virtanen",
+        temp_captain_name: "-",
+        locality: "Lahti",
+        starting_place: "A",
+      },
+    });
+    expect(rows[1].signee.temp_captain_name).toBe("Pekka");
+  });
+
+  it("finds English headers in any order", () => {
+    const [row] = signeesFromCsv(
+      "Locality,Captain name,Boat number\nKuopio,Eka,7",
+    );
+    expect(row.signee).toMatchObject({
+      boat_number: 7,
+      captain_name: "Eka",
+      locality: "Kuopio",
+    });
+  });
+
+  it("uses the export's column order without a header", () => {
+    const [row] = signeesFromCsv("5;Viides;;Lahti");
+    expect(row).toMatchObject({ line: 1, ok: true });
+    expect(row.signee.boat_number).toBe(5);
+  });
+
+  it("flags missing fields, taken numbers and numbers twice in the file", () => {
+    const rows = signeesFromCsv(
+      "Nro;Kapteeni;Paikkakunta\n;Ilman numeroa;Lahti\n3;Vie;Lahti\n8;Eka;Lahti\n8;Toka;Lahti",
+      existing,
+    );
+    expect(rows[0].errors).toContain("errors.missing-number");
+    expect(rows[1].clash).toBe(existing[0]);
+    expect(rows[2].ok).toBe(true);
+    expect(rows[3].duplicate).toBe(true);
+    expect(rows.map((r) => r.ok)).toEqual([false, false, true, false]);
+  });
+});
+
+describe("mergeCupSignees", () => {
+  const boat = (n, name, competition_id) => ({
+    boat_number: n,
+    captain_name: name,
+    temp_captain_name: "-",
+    locality: "Lahti",
+    competition_id,
+  });
+
+  it("adds new boats and updates boats first signed in this competition", () => {
+    const cup = [boat(1, "Vanha", "c1"), boat(2, "Muualla", "c0")];
+    const list = mergeCupSignees(
+      cup,
+      [boat(1, "Uusi"), boat(2, "Ei muutu"), boat(3, "Kolmas")],
+      "c1",
+    );
+    expect(list.map((s) => [s.boat_number, s.captain_name])).toEqual([
+      [1, "Uusi"],
+      [2, "Muualla"],
+      [3, "Kolmas"],
+    ]);
+  });
+
+  it("returns null when nothing changes", () => {
+    expect(mergeCupSignees([boat(2, "x", "c0")], [boat(2, "y")], "c1")).toBe(
+      null,
+    );
   });
 });

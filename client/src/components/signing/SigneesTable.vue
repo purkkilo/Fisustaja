@@ -17,6 +17,12 @@
       />
       <v-btn
         variant="outlined"
+        prepend-icon="mdi-file-upload-outline"
+        @click="emit('import')"
+        >{{ $t("import-page.open") }}</v-btn
+      >
+      <v-btn
+        variant="outlined"
         :disabled="!signees.length"
         prepend-icon="mdi-file-delimited-outline"
         @click="emit('export')"
@@ -72,7 +78,7 @@ const props = defineProps({
   // boat number of a boat the form's number clashes with
   clashNumber: { type: [Number, String], default: null },
 });
-const emit = defineEmits(["select", "export", "refresh"]);
+const emit = defineEmits(["select", "export", "import", "refresh"]);
 const { t } = useI18n();
 
 const search = ref("");

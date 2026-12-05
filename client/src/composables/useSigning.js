@@ -5,7 +5,11 @@ import { useMainStore } from "@/store";
 import CompetitionService from "@/services/CompetitionService";
 import ResultService from "@/services/ResultService";
 import CupService from "@/services/CupService";
-import { nextBoatNumber, signeeSaveError } from "@/utils/signees";
+import {
+  mergeCupSignees,
+  nextBoatNumber,
+  signeeSaveError,
+} from "@/utils/signees";
 import { toast } from "@/composables/useToast";
 
 export function useSigning() {
@@ -92,28 +96,16 @@ export function useSigning() {
 
   // A boat's details live in the cup list too. New boats are added there;
   // details are updated only from the competition where the boat first signed.
-  async function syncCupSignee(signee) {
+  async function syncCupSignees(saved) {
     const comp = competition.value;
     if (!comp.isCupCompetition || !cup.value) return;
-    const list = [...(cup.value.signees ?? [])];
-    const index = list.findIndex((s) =>
-      sameNumber(s.boat_number, signee.boat_number),
-    );
-    const entry = {
-      boat_number: signee.boat_number,
-      captain_name: signee.captain_name,
-      temp_captain_name: signee.temp_captain_name,
-      locality: signee.locality,
-      competition_id: comp._id,
-    };
-    if (index === -1) list.push(entry);
-    else if (list[index].competition_id === comp._id) list[index] = entry;
-    else return;
+    const list = mergeCupSignees(cup.value.signees, saved, comp._id);
+    if (!list) return;
     try {
       await CupService.updateValues(comp.cup_id, { $set: { signees: list } });
       cup.value.signees = list;
     } catch (err) {
-      // the boat itself is saved; only the cup's list is behind
+      // the boats themselves are saved; only the cup's list is behind
       toast.failed(err, "errors.save-failed");
     }
   }
@@ -159,8 +151,40 @@ export function useSigning() {
       saving.value = false;
     }
     rememberTeam(signee.team);
-    await syncCupSignee(signee);
+    await syncCupSignees([signee]);
     return { signee };
+  }
+
+  /**
+   * Sign in several boats at once (CSV import). The server checks the
+   * numbers again; a taken number fails the whole import.
+   * @returns {Promise<{ count?: number, error?: string }>}
+   */
+  async function importSignees(list) {
+    const comp = competition.value;
+    if (!list.length) return { count: 0 };
+    const rows = list.map((details) => ({
+      returned: false,
+      fishes: [],
+      crew: [],
+      ...details,
+      competition_id: comp._id,
+      cup_id: comp.cup_id,
+    }));
+    saving.value = true;
+    try {
+      await ResultService.insertResults(rows);
+      writes++;
+    } catch (err) {
+      console.error(err.response?.data?.error || err.message);
+      return { error: signeeSaveError(err) };
+    } finally {
+      saving.value = false;
+    }
+    rows.forEach((r) => rememberTeam(r.team));
+    await syncCupSignees(rows);
+    await load(comp._id, { quiet: true });
+    return { count: rows.length };
   }
 
   async function deleteSignee(signee) {
@@ -194,6 +218,7 @@ export function useSigning() {
     findById,
     findFromCup,
     saveSignee,
+    importSignees,
     deleteSignee,
   };
 }

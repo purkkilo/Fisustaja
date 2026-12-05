@@ -13,6 +13,7 @@
         :clash-number="clashState.clash?.boat_number ?? null"
         @select="selectSignee"
         @export="exportCsv"
+        @import="importOpen = true"
         @refresh="refresh"
       />
       <SigneeForm
@@ -37,6 +38,12 @@
         @edit-existing="fillForm(clashState.clash, null)"
       />
     </div>
+    <ImportSigneesDialog
+      v-model="importOpen"
+      :signees="signees"
+      :saving="saving"
+      @import="importCsv"
+    />
   </div>
 </template>
 
@@ -58,6 +65,7 @@ import { downloadCsv, toCsv } from "@/utils/csv";
 import ErrorList from "../components/ErrorList.vue";
 import SigneeForm from "../components/signing/SigneeForm.vue";
 import SigneesTable from "../components/signing/SigneesTable.vue";
+import ImportSigneesDialog from "../components/signing/ImportSigneesDialog.vue";
 import { showToast as notify } from "@/composables/useToast";
 
 defineOptions({ name: "Signing" });
@@ -79,6 +87,7 @@ const {
   findById,
   findFromCup,
   saveSignee,
+  importSignees,
   deleteSignee,
 } = useSigning();
 
@@ -217,6 +226,19 @@ function exportCsv() {
     "-",
   );
   downloadCsv(`${name}-${t("signees")}.csv`, toCsv(signees.value, columns));
+}
+
+const importOpen = ref(false);
+
+async function importCsv(list) {
+  const { count, error } = await importSignees(list);
+  if (error) {
+    notify(error, { type: "error" });
+    return;
+  }
+  importOpen.value = false;
+  notify("import-page.done", { params: { n: count } });
+  if (!selectedId.value) form.value.boat_number = nextNumber();
 }
 
 async function refresh() {
