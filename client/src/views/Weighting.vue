@@ -158,6 +158,7 @@ const {
   returnWithoutCatch,
   clear,
   saveCatch,
+  restoreCatch,
   markAllReturned,
 } = useWeighting();
 
@@ -186,20 +187,33 @@ function pickNumber(number, done) {
   if (found) focus("first-weight");
 }
 
+// A saved boat's toast has "Undo": the boat goes back as it was
+function savedToast(text, { boat, previous }) {
+  notify(text, {
+    params: { n: boat.boat_number },
+    action: {
+      text: "undo",
+      onClick: async () => {
+        if (await restoreCatch(boat, previous)) {
+          notify("weighing-page.undone", { params: { n: boat.boat_number } });
+        }
+      },
+    },
+  });
+}
+
 // On failure the boat and its typed weights stay in the form (error toast)
 async function saveAndNext() {
   const saved = await saveCatch();
   if (!saved) return;
-  notify("weighing-page.saved-boat", { params: { n: saved.boat.boat_number } });
+  savedToast("weighing-page.saved-boat", saved);
   focus("weigh-number");
 }
 
 async function noCatch() {
   const saved = await returnWithoutCatch();
   if (!saved) return;
-  notify("weighing-page.no-catch-saved", {
-    params: { n: saved.boat.boat_number },
-  });
+  savedToast("weighing-page.no-catch-saved", saved);
   focus("weigh-number");
 }
 

@@ -475,7 +475,10 @@
     "save-failed": "Punnitusta ei tallennettu! Painot ovat yhä lomakkeella, yritä uudelleen.",
     "saved-boat": "Vene {n} punnittu.",
     "no-catch-saved": "Vene {n} palasi ilman saalista.",
-    "back-on-water-done": "Vene {n} palautettu vesille."
+    "back-on-water-done": "Vene {n} palautettu vesille.",
+    "filtered": "{n} vesillä olevaa venettä täsmää",
+    "no-match": "Ei vesillä olevaa venettä tällä haulla.",
+    "undone": "Veneen {n} tallennus kumottu."
   },
   "results-page": {
     "views": "Tulosnäkymä",

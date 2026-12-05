@@ -475,7 +475,10 @@
     "save-failed": "The weighing was not saved! The weights are still in the form, try again.",
     "saved-boat": "Boat {n} weighed.",
     "no-catch-saved": "Boat {n} returned without a catch.",
-    "back-on-water-done": "Boat {n} is back on the water."
+    "back-on-water-done": "Boat {n} is back on the water.",
+    "filtered": "{n} boats on the water match",
+    "no-match": "No boat on the water matches.",
+    "undone": "Boat {n}: the save was undone."
   },
   "results-page": {
     "views": "Results view",

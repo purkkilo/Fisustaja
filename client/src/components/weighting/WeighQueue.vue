@@ -16,6 +16,9 @@
       <span v-if="notFound" class="text-error text-body-small">{{
         $t("errors.no-boat-found")
       }}</span>
+      <span v-else-if="number" class="fs-muted text-body-small">{{
+        $t("weighing-page.filtered", { n: shownOnWater.length })
+      }}</span>
     </form>
 
     <div class="d-flex align-center justify-space-between">
@@ -24,7 +27,7 @@
     </div>
     <div class="queue__list">
       <button
-        v-for="boat in onWater"
+        v-for="boat in shownOnWater"
         :key="boat._id"
         type="button"
         class="queue__boat"
@@ -35,6 +38,9 @@
         <span>{{ boat.captain_name }}</span>
       </button>
       <p v-if="!onWater.length" class="fs-muted">{{ $t("all-finished") }}</p>
+      <p v-else-if="!shownOnWater.length" class="fs-muted">
+        {{ $t("weighing-page.no-match") }}
+      </p>
     </div>
     <v-btn
       v-if="onWater.length"
@@ -58,7 +64,7 @@
     </button>
     <div v-if="showReturned" class="queue__list">
       <button
-        v-for="boat in returned"
+        v-for="boat in shownReturned"
         :key="boat._id"
         type="button"
         class="queue__boat"
@@ -75,9 +81,10 @@
 </template>
 
 <script setup>
-import { ref } from "vue";
+import { computed, ref, watch } from "vue";
+import { filterBoats } from "@/utils/weighing";
 
-defineProps({
+const props = defineProps({
   onWater: { type: Array, default: () => [] },
   returned: { type: Array, default: () => [] },
   selectedId: { type: String, default: null },
@@ -88,6 +95,11 @@ const emit = defineEmits(["select", "select-number", "all-returned"]);
 const number = ref("");
 const notFound = ref(false);
 const showReturned = ref(false);
+
+// the lists narrow down as the number is typed
+const shownOnWater = computed(() => filterBoats(props.onWater, number.value));
+const shownReturned = computed(() => filterBoats(props.returned, number.value));
+watch(number, () => (notFound.value = false));
 
 function submitNumber() {
   if (!number.value) return;

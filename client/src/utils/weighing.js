@@ -19,3 +19,21 @@ export function undoWeighing(boat) {
       }
     : { returned: false };
 }
+
+/**
+ * Boats matching what is typed in the boat number field: numbers that
+ * start with it, or captains whose name contains it. Empty: all boats.
+ */
+export function filterBoats(boats, typed) {
+  const text = String(typed ?? "")
+    .trim()
+    .toLowerCase();
+  if (!text) return boats;
+  return boats.filter(
+    (b) =>
+      String(b.boat_number).startsWith(text) ||
+      String(b.captain_name ?? "")
+        .toLowerCase()
+        .includes(text),
+  );
+}

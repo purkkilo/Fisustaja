@@ -305,6 +305,23 @@ export function useWeighting() {
     return { boat, previous };
   }
 
+  /** Puts a boat back as it was before a save (the toast's "Undo"). */
+  async function restoreCatch(boat, previous) {
+    saving.value = true;
+    try {
+      const saved = await ResultService.weigh(boat._id, previous);
+      writes++;
+      Object.assign(boat, saved.result);
+      setStatus(saved.status);
+      return true;
+    } catch (err) {
+      toast.failed(err, "errors.save-failed");
+      return false;
+    } finally {
+      saving.value = false;
+    }
+  }
+
   function selectBoatByNumber(number) {
     const boat = signees.value.find(
       (s) => Number(s.boat_number) === Number(number),
@@ -376,6 +393,7 @@ export function useWeighting() {
     clear,
     saveBiggestFish,
     saveCatch,
+    restoreCatch,
     markAllReturned,
   };
 }
