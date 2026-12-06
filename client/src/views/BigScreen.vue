@@ -5,7 +5,10 @@
   <div
     ref="root"
     class="screen"
-    :class="{ 'screen--idle': isFullscreen && !controlsVisible }"
+    :class="{
+      'screen--idle': isFullscreen && !controlsVisible,
+      'screen--measuring': !measured,
+    }"
     @mousemove="showControls"
   >
     <div v-if="!competition" class="screen__empty">
@@ -31,364 +34,409 @@
             </span>
             <span>{{ meta }}</span>
           </div>
+          <!-- the boat counts, small: the big numbers are in Statistics -->
+          <div class="screen__pills">
+            <span class="screen__pill">
+              <Transition name="screen-num" mode="out-in">
+                <span :key="counts.boats" class="fs-num">{{
+                  counts.boats
+                }}</span>
+              </Transition>
+              {{ $t("screen.boats") }}
+            </span>
+            <span class="screen__pill screen__pill--water">
+              <Transition name="screen-num" mode="out-in">
+                <span :key="counts.onWater" class="fs-num">{{
+                  counts.onWater
+                }}</span>
+              </Transition>
+              {{ $t("screen.on-water") }}
+            </span>
+            <span class="screen__pill screen__pill--weighed">
+              <Transition name="screen-num" mode="out-in">
+                <span :key="counts.weighed" class="fs-num">{{
+                  counts.weighed
+                }}</span>
+              </Transition>
+              {{ $t("screen.weighed") }}
+            </span>
+          </div>
         </div>
-        <div v-if="clock" class="screen__clock">
-          <span v-if="clock.text" class="fs-display fs-num screen__time">{{
-            clock.text
-          }}</span>
+        <!-- the countdown only while it counts; the status says when it is over -->
+        <div v-if="clock?.text" class="screen__clock">
+          <span class="fs-display fs-num screen__time">{{ clock.text }}</span>
           <span class="screen__clock-label">{{ $t(clock.labelKey) }}</span>
         </div>
       </header>
 
-      <div class="screen__counts">
-        <div class="screen__count">
-          <span class="fs-num">{{ counts.boats }}</span>
-          <span>{{ $t("screen.boats") }}</span>
-        </div>
-        <div class="screen__count screen__count--water">
-          <span class="fs-num">{{ counts.onWater }}</span>
-          <span>{{ $t("screen.on-water") }}</span>
-        </div>
-        <div class="screen__count screen__count--weighed">
-          <span class="fs-num">{{ counts.weighed }}</span>
-          <span>{{ $t("screen.weighed") }}</span>
-        </div>
-      </div>
-
-      <Transition name="screen-view" mode="out-in">
-        <!-- overview: standings with the latest weighings and biggest fish -->
-        <main v-if="view === 'overview'" key="overview" class="screen__main">
-          <section
-            class="screen__board"
-            data-fit-area
-            aria-labelledby="screen-board"
-          >
-            <div class="screen__section-head">
-              <h2 id="screen-board">{{ boardTitle }}</h2>
-              <span v-if="pages > 1" class="fs-num screen__page"
-                >{{ (page % pages) + 1 }} / {{ pages }}</span
-              >
-            </div>
-            <p v-if="!leaderboard.length" class="screen__none">
-              {{ $t("screen.no-results") }}
-            </p>
-            <template v-else>
-              <div class="screen__row screen__row--head" aria-hidden="true">
-                <span class="screen__place">#</span>
-                <span class="screen__boat-head">{{
-                  $t("screen.col-boat")
-                }}</span>
-                <span class="screen__name">{{ $t("screen.col-captain") }}</span>
-                <span v-if="isCup" class="screen__cup">{{
-                  $t("screen.col-cup")
-                }}</span>
-                <span class="screen__points">{{
-                  $t("screen.col-points")
-                }}</span>
-              </div>
-              <TransitionGroup
-                tag="ol"
-                name="screen-row"
-                class="screen__rows"
-                data-fit-list
-              >
-                <li
-                  v-for="row in shownRows"
-                  :key="row._id"
-                  data-fit-row
-                  class="screen__row"
-                  :class="{
-                    'screen__row--first': row.placement === 1,
-                    'screen__row--fresh': fresh.has(String(row._id)),
-                  }"
-                >
-                  <span class="fs-num screen__place">{{ row.placement }}</span>
-                  <span class="fs-num screen__boat">{{ row.boat_number }}</span>
-                  <span class="screen__name">
-                    <strong>{{ row.captain_name }}</strong>
-                    <span v-if="shown(row.locality)">{{ row.locality }}</span>
-                  </span>
-                  <span v-if="isCup" class="fs-num screen__cup">{{
-                    row.cup_points_total
-                  }}</span>
-                  <span class="fs-num screen__points">{{
-                    format(row.total_points)
-                  }}</span>
-                </li>
-              </TransitionGroup>
-            </template>
-          </section>
-
-          <aside class="screen__side" data-side>
-            <section aria-labelledby="screen-latest">
-              <div class="screen__section-head">
-                <h2 id="screen-latest">{{ $t("screen.latest") }}</h2>
-                <span class="screen__unit">{{ $t("screen.col-points") }}</span>
-              </div>
-              <p v-if="!latest.length" class="screen__none">
-                {{ $t("screen.no-weighings") }}
-              </p>
-              <ul class="screen__list" data-side-list>
-                <li
-                  v-for="row in latest"
-                  :key="row._id"
-                  :class="{ 'screen__item--fresh': fresh.has(String(row._id)) }"
-                >
-                  <span class="fs-num screen__boat">{{ row.boat_number }}</span>
-                  <span class="screen__name">
-                    <strong>{{ row.captain_name }}</strong>
-                    <span>{{ time(row.weighed_at) }}</span>
-                  </span>
-                  <span class="fs-num screen__item-points">{{
-                    format(row.total_points)
-                  }}</span>
-                </li>
-              </ul>
-            </section>
-
-            <section
-              v-if="biggest.length"
-              data-side-after
-              aria-labelledby="screen-biggest"
-            >
-              <div class="screen__section-head">
-                <h2 id="screen-biggest">{{ $t("screen.biggest") }}</h2>
-                <span class="screen__unit">{{ $t("screen.col-weight") }}</span>
-              </div>
-              <ul class="screen__list">
-                <li v-for="fish in biggest" :key="fish.name">
-                  <span
-                    aria-hidden="true"
-                    class="screen__dot"
-                    :style="{ background: fish.color || 'currentColor' }"
-                  ></span>
-                  <span class="screen__name">
-                    <strong>{{ fish.name }}</strong>
-                    <span
-                      >{{ $t("results-page.boat", { n: fish.boat_number }) }} ·
-                      {{ fish.captain_name }}</span
-                    >
-                  </span>
-                  <span class="fs-num screen__item-points"
-                    >{{ format(fish.weight) }} g</span
-                  >
-                </li>
-              </ul>
-            </section>
-          </aside>
-        </main>
-
-        <!-- standings: the whole width, with the cup points broken down -->
+      <!-- overview: standings with the latest weighings and biggest fish -->
+      <main v-if="view === 'overview'" key="overview" class="screen__main">
         <section
-          v-else-if="view === 'standings'"
-          key="standings"
-          class="screen__full"
+          class="screen__board"
           data-fit-area
-          aria-labelledby="screen-standings"
+          aria-labelledby="screen-board"
         >
           <div class="screen__section-head">
-            <h2 id="screen-standings">{{ boardTitle }}</h2>
-            <span v-if="widePages > 1" class="fs-num screen__page"
-              >{{ (page % widePages) + 1 }} / {{ widePages }}</span
+            <h2 id="screen-board">{{ boardTitle }}</h2>
+            <span v-if="pages > 1" class="fs-num screen__page"
+              >{{ (page % pages) + 1 }} / {{ pages }}</span
             >
           </div>
           <p v-if="!leaderboard.length" class="screen__none">
             {{ $t("screen.no-results") }}
-          </p>
-          <table v-else class="screen__table" data-fit-list>
-            <thead>
-              <tr>
-                <th>#</th>
-                <th>{{ $t("screen.col-boat") }}</th>
-                <th class="text-left">{{ $t("screen.col-captain") }}</th>
-                <th class="text-left">{{ $t("locality") }}</th>
-                <template v-if="isCup">
-                  <th>{{ $t("screen.col-placement-points") }}</th>
-                  <th>{{ $t("screen.col-participation") }}</th>
-                  <th>{{ $t("screen.col-cup") }}</th>
-                </template>
-                <th>{{ $t("screen.col-points") }}</th>
-              </tr>
-            </thead>
-            <tbody>
-              <tr
-                v-for="row in wideRows"
-                :key="row._id"
-                data-fit-row
-                :class="{
-                  'screen__tr--first': row.placement === 1,
-                  'screen__row--fresh': fresh.has(String(row._id)),
-                }"
-              >
-                <td class="fs-num screen__place">{{ row.placement }}</td>
-                <td>
-                  <span class="fs-num screen__boat">{{ row.boat_number }}</span>
-                </td>
-                <td class="text-left">
-                  <strong>{{ row.captain_name }}</strong>
-                </td>
-                <td class="text-left screen__muted">
-                  {{ shown(row.locality) ? row.locality : "" }}
-                </td>
-                <template v-if="isCup">
-                  <td class="fs-num screen__muted">
-                    {{ row.cup_placement_points }}
-                  </td>
-                  <td class="fs-num screen__muted">
-                    {{ row.cup_participation_points }}
-                  </td>
-                  <td class="fs-num">{{ row.cup_points_total }}</td>
-                </template>
-                <td class="fs-num screen__points">
-                  {{ format(row.total_points) }}
-                </td>
-              </tr>
-            </tbody>
-          </table>
-          <p class="screen__note" data-fit-after>
-            {{ $t("results-page.points-help") }}
-          </p>
-        </section>
-
-        <!-- biggest fish: the top three of each species -->
-        <section
-          v-else-if="view === 'biggest'"
-          key="biggest"
-          class="screen__full"
-          aria-labelledby="screen-biggest-all"
-        >
-          <h2 id="screen-biggest-all">{{ $t("screen.biggest") }}</h2>
-          <p v-if="!topFishes.length" class="screen__none">
-            {{ $t("screen.no-fish") }}
-          </p>
-          <div class="screen__cards">
-            <div v-for="s in topFishes" :key="s.name" class="screen__card">
-              <h3>
-                <span
-                  aria-hidden="true"
-                  class="screen__dot"
-                  :style="{ background: s.color || 'currentColor' }"
-                ></span>
-                {{ s.name }}
-              </h3>
-              <ol class="screen__list">
-                <li v-for="(f, i) in s.fishes" :key="f._id ?? i">
-                  <span class="fs-num screen__place">{{ i + 1 }}</span>
-                  <span class="screen__name">
-                    <strong>{{ f.captain_name }}</strong>
-                    <span>{{
-                      $t("results-page.boat", { n: f.boat_number })
-                    }}</span>
-                  </span>
-                  <span class="fs-num screen__item-points"
-                    >{{ format(f.weight) }} g</span
-                  >
-                </li>
-              </ol>
-            </div>
-          </div>
-        </section>
-
-        <!-- catch: total weight per species -->
-        <section
-          v-else-if="view === 'catch'"
-          key="catch"
-          class="screen__full"
-          aria-labelledby="screen-catch"
-        >
-          <div class="screen__section-head">
-            <h2 id="screen-catch">{{ $t("screen.catch") }}</h2>
-            <span class="screen__unit">{{
-              $t("screen.catch-total", {
-                kg: formatKg(summary.totalWeight, lang),
-                n: summary.withFish,
-                total: summary.boats,
-              })
-            }}</span>
-          </div>
-          <p v-if="!summary.totalWeight" class="screen__none">
-            {{ $t("screen.no-fish") }}
-          </p>
-          <ul v-else class="screen__bars">
-            <li v-for="fish in summary.species" :key="fish.name">
-              <span class="screen__bar-name">
-                <span
-                  aria-hidden="true"
-                  class="screen__dot"
-                  :style="{ background: fish.color || 'currentColor' }"
-                ></span>
-                {{ fish.name }}
-              </span>
-              <span aria-hidden="true" class="screen__bar">
-                <span
-                  :style="{
-                    width: fish.share + '%',
-                    background: fish.color || '#7cc4ee',
-                  }"
-                ></span>
-              </span>
-              <span class="fs-num screen__item-points"
-                >{{ formatKg(fish.weight, lang) }} kg</span
-              >
-            </li>
-          </ul>
-        </section>
-
-        <!-- cup: standings of the whole cup, today's competition included -->
-        <section
-          v-else-if="view === 'cup'"
-          key="cup"
-          class="screen__full"
-          data-fit-area
-          aria-labelledby="screen-cup"
-        >
-          <div class="screen__section-head">
-            <h2 id="screen-cup">
-              {{ $t("screen.cup-standings", { cup: competition.cup_name }) }}
-            </h2>
-            <span v-if="cupPages > 1" class="fs-num screen__page"
-              >{{ (page % cupPages) + 1 }} / {{ cupPages }}</span
-            >
-          </div>
-          <p v-if="!cupRows.length" class="screen__none">
-            {{
-              cupLoading ? $t("screen.loading") : $t("screen.no-cup-results")
-            }}
           </p>
           <template v-else>
             <div class="screen__row screen__row--head" aria-hidden="true">
               <span class="screen__place">#</span>
               <span class="screen__boat-head">{{ $t("screen.col-boat") }}</span>
               <span class="screen__name">{{ $t("screen.col-captain") }}</span>
-              <span class="screen__points">{{ $t("screen.col-cup") }}</span>
+              <span v-if="isCup" class="screen__cup">{{
+                $t("screen.col-cup")
+              }}</span>
+              <span class="screen__points">{{ $t("screen.col-points") }}</span>
             </div>
-            <ol class="screen__rows" data-fit-list>
+            <TransitionGroup
+              :key="`${fit}-${page % pages}`"
+              tag="ol"
+              name="screen-row"
+              class="screen__rows"
+              data-fit-list
+            >
               <li
-                v-for="row in shownCupRows"
-                :key="row.boat_number"
+                v-for="(row, i) in shownRows"
+                :key="row._id"
                 data-fit-row
+                :style="{ '--i': i }"
                 class="screen__row"
-                :class="{ 'screen__row--first': row.final_placement === 1 }"
+                :class="{
+                  'screen__row--first': row.placement === 1,
+                  'screen__row--fresh': fresh.has(String(row._id)),
+                }"
               >
-                <span class="fs-num screen__place">{{
-                  row.final_placement
-                }}</span>
+                <span class="fs-num screen__place">{{ row.placement }}</span>
                 <span class="fs-num screen__boat">{{ row.boat_number }}</span>
                 <span class="screen__name">
                   <strong>{{ row.captain_name }}</strong>
                   <span v-if="shown(row.locality)">{{ row.locality }}</span>
                 </span>
+                <span v-if="isCup" class="fs-num screen__cup">{{
+                  row.cup_points_total
+                }}</span>
                 <span class="fs-num screen__points">{{
-                  row.final_cup_points
+                  format(row.total_points)
                 }}</span>
               </li>
-            </ol>
-            <p class="screen__note" data-fit-after>
-              {{ $t("screen.cup-note") }}
-            </p>
+            </TransitionGroup>
           </template>
         </section>
-      </Transition>
+
+        <aside class="screen__side" data-side>
+          <section aria-labelledby="screen-latest">
+            <div class="screen__section-head">
+              <h2 id="screen-latest">{{ $t("screen.latest") }}</h2>
+              <span class="screen__unit">{{ $t("screen.col-points") }}</span>
+            </div>
+            <p v-if="!latest.length" class="screen__none">
+              {{ $t("screen.no-weighings") }}
+            </p>
+            <ul class="screen__list" data-side-list>
+              <li
+                v-for="row in latest"
+                :key="row._id"
+                :class="{ 'screen__item--fresh': fresh.has(String(row._id)) }"
+              >
+                <span class="fs-num screen__boat">{{ row.boat_number }}</span>
+                <span class="screen__name">
+                  <strong>{{ row.captain_name }}</strong>
+                  <span>{{ time(row.weighed_at) }}</span>
+                </span>
+                <span class="fs-num screen__item-points">{{
+                  format(row.total_points)
+                }}</span>
+              </li>
+            </ul>
+          </section>
+
+          <section
+            v-if="biggest.length"
+            data-side-after
+            aria-labelledby="screen-biggest"
+          >
+            <div class="screen__section-head">
+              <h2 id="screen-biggest">{{ $t("screen.biggest") }}</h2>
+              <span class="screen__unit">{{ $t("screen.col-weight") }}</span>
+            </div>
+            <ul class="screen__list">
+              <li v-for="fish in biggest" :key="fish.name">
+                <span
+                  aria-hidden="true"
+                  class="screen__dot"
+                  :style="{ background: fish.color || 'currentColor' }"
+                ></span>
+                <span class="screen__name">
+                  <strong>{{ fish.name }}</strong>
+                  <span
+                    >{{ $t("results-page.boat", { n: fish.boat_number }) }} ·
+                    {{ fish.captain_name }}</span
+                  >
+                </span>
+                <span class="fs-num screen__item-points"
+                  >{{ format(fish.weight) }} g</span
+                >
+              </li>
+            </ul>
+          </section>
+        </aside>
+      </main>
+
+      <!-- standings: the whole width, with the cup points broken down -->
+      <section
+        v-else-if="view === 'standings'"
+        key="standings"
+        class="screen__full"
+        data-fit-area
+        aria-labelledby="screen-standings"
+      >
+        <div class="screen__section-head">
+          <h2 id="screen-standings">{{ boardTitle }}</h2>
+          <span v-if="widePages > 1" class="fs-num screen__page"
+            >{{ (page % widePages) + 1 }} / {{ widePages }}</span
+          >
+        </div>
+        <p v-if="!leaderboard.length" class="screen__none">
+          {{ $t("screen.no-results") }}
+        </p>
+        <table v-else class="screen__table" data-fit-list>
+          <thead>
+            <tr>
+              <th>#</th>
+              <th>{{ $t("screen.col-boat") }}</th>
+              <th class="text-left">{{ $t("screen.col-captain") }}</th>
+              <th class="text-left">{{ $t("locality") }}</th>
+              <template v-if="isCup">
+                <th>{{ $t("screen.col-placement-points") }}</th>
+                <th>{{ $t("screen.col-participation") }}</th>
+                <th>{{ $t("screen.col-cup") }}</th>
+              </template>
+              <th>{{ $t("screen.col-points") }}</th>
+            </tr>
+          </thead>
+          <tbody :key="`${fit}-${page % widePages}`">
+            <tr
+              v-for="(row, i) in wideRows"
+              :key="row._id"
+              data-fit-row
+              :style="{ '--i': i }"
+              :class="{
+                'screen__tr--first': row.placement === 1,
+                'screen__row--fresh': fresh.has(String(row._id)),
+              }"
+            >
+              <td class="fs-num screen__place">{{ row.placement }}</td>
+              <td>
+                <span class="fs-num screen__boat">{{ row.boat_number }}</span>
+              </td>
+              <td class="text-left">
+                <strong>{{ row.captain_name }}</strong>
+              </td>
+              <td class="text-left screen__muted">
+                {{ shown(row.locality) ? row.locality : "" }}
+              </td>
+              <template v-if="isCup">
+                <td class="fs-num screen__muted">
+                  {{ row.cup_placement_points }}
+                </td>
+                <td class="fs-num screen__muted">
+                  {{ row.cup_participation_points }}
+                </td>
+                <td class="fs-num">{{ row.cup_points_total }}</td>
+              </template>
+              <td class="fs-num screen__points">
+                {{ format(row.total_points) }}
+              </td>
+            </tr>
+          </tbody>
+        </table>
+        <p class="screen__note" data-fit-after>
+          {{ $t("results-page.points-help") }}
+        </p>
+      </section>
+
+      <!-- biggest fish: the top three of each species -->
+      <section
+        v-else-if="view === 'biggest'"
+        key="biggest"
+        class="screen__full"
+        aria-labelledby="screen-biggest-all"
+      >
+        <h2 id="screen-biggest-all">{{ $t("screen.biggest") }}</h2>
+        <p v-if="!topFishes.length" class="screen__none">
+          {{ $t("screen.no-fish") }}
+        </p>
+        <div class="screen__cards">
+          <div v-for="s in topFishes" :key="s.name" class="screen__card">
+            <h3>
+              <span
+                aria-hidden="true"
+                class="screen__dot"
+                :style="{ background: s.color || 'currentColor' }"
+              ></span>
+              {{ s.name }}
+            </h3>
+            <ol class="screen__list">
+              <li v-for="(f, i) in s.fishes" :key="f._id ?? i">
+                <span class="fs-num screen__place">{{ i + 1 }}</span>
+                <span class="screen__name">
+                  <strong>{{ f.captain_name }}</strong>
+                  <span>{{
+                    $t("results-page.boat", { n: f.boat_number })
+                  }}</span>
+                </span>
+                <span class="fs-num screen__item-points"
+                  >{{ format(f.weight) }} g</span
+                >
+              </li>
+            </ol>
+          </div>
+        </div>
+      </section>
+
+      <!-- catch: total weight per species -->
+      <section
+        v-else-if="view === 'catch'"
+        key="catch"
+        class="screen__full"
+        aria-labelledby="screen-catch"
+      >
+        <h2 id="screen-catch">{{ $t("screen.view-catch") }}</h2>
+        <div class="screen__tiles">
+          <div class="screen__tile">
+            <span class="fs-num">{{ counts.boats }}</span>
+            <span>{{ $t("screen.boats") }}</span>
+          </div>
+          <div class="screen__tile screen__tile--water">
+            <span class="fs-num">{{ counts.onWater }}</span>
+            <span>{{ $t("screen.on-water") }}</span>
+          </div>
+          <div class="screen__tile screen__tile--weighed">
+            <span class="fs-num">{{ counts.weighed }}</span>
+            <span>{{ $t("screen.weighed") }}</span>
+          </div>
+          <div class="screen__tile">
+            <span class="fs-num">{{ summary.withFishPct }} %</span>
+            <span>{{
+              $t("screen.with-fish", {
+                n: summary.withFish,
+                total: summary.boats,
+              })
+            }}</span>
+          </div>
+          <div class="screen__tile">
+            <span class="fs-num">{{
+              formatKg(summary.totalWeight, lang)
+            }}</span>
+            <span>{{ $t("screen.total-kg") }}</span>
+          </div>
+          <div v-if="heaviest" class="screen__tile">
+            <span class="fs-num">{{ format(heaviest.weight) }} g</span>
+            <span>{{
+              $t("screen.heaviest", {
+                fish: heaviest.name,
+                boat: heaviest.boat_number,
+              })
+            }}</span>
+          </div>
+        </div>
+        <h2 class="mt-2">{{ $t("screen.catch") }}</h2>
+        <p v-if="!summary.totalWeight" class="screen__none">
+          {{ $t("screen.no-fish") }}
+        </p>
+        <ul v-else class="screen__bars">
+          <li
+            v-for="(fish, i) in summary.species"
+            :key="fish.name"
+            :style="{ '--i': i }"
+          >
+            <span class="screen__bar-name">
+              <span
+                aria-hidden="true"
+                class="screen__dot"
+                :style="{ background: fish.color || 'currentColor' }"
+              ></span>
+              {{ fish.name }}
+            </span>
+            <span aria-hidden="true" class="screen__bar">
+              <span
+                :style="{
+                  width: fish.share + '%',
+                  background: fish.color || '#7cc4ee',
+                }"
+              ></span>
+            </span>
+            <span class="fs-num screen__item-points"
+              >{{ formatKg(fish.weight, lang) }} kg</span
+            >
+          </li>
+        </ul>
+      </section>
+
+      <!-- cup: standings of the whole cup, today's competition included -->
+      <section
+        v-else-if="view === 'cup'"
+        key="cup"
+        class="screen__full"
+        data-fit-area
+        aria-labelledby="screen-cup"
+      >
+        <div class="screen__section-head">
+          <h2 id="screen-cup">
+            {{ $t("screen.cup-standings", { cup: competition.cup_name }) }}
+          </h2>
+          <span v-if="cupPages > 1" class="fs-num screen__page"
+            >{{ (page % cupPages) + 1 }} / {{ cupPages }}</span
+          >
+        </div>
+        <p v-if="!cupRows.length" class="screen__none">
+          {{ cupLoading ? $t("screen.loading") : $t("screen.no-cup-results") }}
+        </p>
+        <template v-else>
+          <div class="screen__row screen__row--head" aria-hidden="true">
+            <span class="screen__place">#</span>
+            <span class="screen__boat-head">{{ $t("screen.col-boat") }}</span>
+            <span class="screen__name">{{ $t("screen.col-captain") }}</span>
+            <span class="screen__points">{{ $t("screen.col-cup") }}</span>
+          </div>
+          <ol
+            :key="`${fit}-${page % cupPages}`"
+            class="screen__rows"
+            data-fit-list
+          >
+            <li
+              v-for="(row, i) in shownCupRows"
+              :key="row.boat_number"
+              data-fit-row
+              :style="{ '--i': i }"
+              class="screen__row"
+              :class="{ 'screen__row--first': row.final_placement === 1 }"
+            >
+              <span class="fs-num screen__place">{{
+                row.final_placement
+              }}</span>
+              <span class="fs-num screen__boat">{{ row.boat_number }}</span>
+              <span class="screen__name">
+                <strong>{{ row.captain_name }}</strong>
+                <span v-if="shown(row.locality)">{{ row.locality }}</span>
+              </span>
+              <span class="fs-num screen__points">{{
+                row.final_cup_points
+              }}</span>
+            </li>
+          </ol>
+          <p class="screen__note" data-fit-after>
+            {{ $t("screen.cup-note") }}
+          </p>
+        </template>
+      </section>
 
       <footer class="screen__foot">
         <span v-if="publicUrl"
@@ -598,6 +646,10 @@ const latest = computed(() => latestWeighed(results.value, sideFit.value));
 const summary = computed(() =>
   competitionSummary(competition.value, results.value),
 );
+// the heaviest single fish of the competition
+const heaviest = computed(
+  () => [...biggest.value].sort((a, b) => b.weight - a.weight)[0] ?? null,
+);
 const topFishes = computed(() =>
   topFishesBySpecies(fishes.value, competition.value?.fishes ?? []),
 );
@@ -640,23 +692,39 @@ const fit = ref(PAGE_SIZE);
  * row needs no gap below it.
  */
 function rowsThatFit(list, selector, space) {
+  // offsets, not rects: rows may be mid-animation (moved by a transform)
   const [first, second] = list.querySelectorAll(selector);
-  const height = first.getBoundingClientRect().height;
-  const step = second
-    ? second.getBoundingClientRect().top - first.getBoundingClientRect().top
-    : height * 1.25;
+  const height = first.offsetHeight;
+  const step = second ? second.offsetTop - first.offsetTop : height * 1.25;
   return Math.floor((space + (step - height)) / step);
 }
 
+/** A row's top on the page, without the transform of its animation. */
+function rowTop(row) {
+  const parent = row.offsetParent;
+  return parent
+    ? parent.getBoundingClientRect().top + row.offsetTop
+    : row.getBoundingClientRect().top;
+}
+
+// lists stay hidden until the first measurement, so the rows don't jump
+const measured = ref(false);
 function measureFit() {
   const area = root.value?.querySelector("[data-fit-area]");
-  const list = area?.querySelector("[data-fit-list]");
+  // not a list that is fading out (a page or row count just changed)
+  const list = area?.querySelector('[data-fit-list]:not([class*="-leave-"])');
   const row = list?.querySelector("[data-fit-row]");
-  if (!area || !list || !row) return;
+  if (!area || !list || !row) {
+    // nothing to fit: a view without a list, or one with no rows yet
+    if (competition.value && (!area || area.querySelector(".screen__none"))) {
+      measured.value = true;
+    }
+    return;
+  }
   const after = area.querySelector("[data-fit-after]");
   const space =
     area.getBoundingClientRect().bottom -
-    row.getBoundingClientRect().top -
+    rowTop(row) -
     (after
       ? after.getBoundingClientRect().height +
         (parseFloat(getComputedStyle(after).marginTop) || 0)
@@ -666,7 +734,11 @@ function measureFit() {
   if (rows !== fit.value) {
     fit.value = rows;
     page.value = 0;
+    // shown once a measurement confirms the count (the first time the
+    // unmeasured list is still fading away)
+    return;
   }
+  measured.value = true;
 }
 function measureSide() {
   const side = root.value?.querySelector("[data-side]");
@@ -807,6 +879,7 @@ let resizeObserver = null;
 watch(
   [
     view,
+    fit, // check the new count once its page is in
     () => leaderboard.value.length,
     () => cupRows.value.length,
     () => biggest.value.length,
@@ -899,31 +972,6 @@ onBeforeUnmount(() => {
 }
 .screen__clock-label {
   color: #a9becb;
-}
-.screen__counts {
-  display: grid;
-  grid-template-columns: repeat(3, 1fr);
-  gap: 1.5vw;
-}
-.screen__count {
-  display: flex;
-  align-items: baseline;
-  gap: 0.5em;
-  padding: 0.6em 1em;
-  border-radius: 16px;
-  background: rgba(255, 255, 255, 0.07);
-  color: #c3d5e0;
-}
-.screen__count .fs-num {
-  font-size: 2.2em;
-  font-weight: 700;
-  color: #ffffff;
-}
-.screen__count--water .fs-num {
-  color: #7cc4ee;
-}
-.screen__count--weighed .fs-num {
-  color: #9fd38a;
 }
 .screen__main {
   flex: 1;
@@ -1080,9 +1128,6 @@ onBeforeUnmount(() => {
 /* a button that is a link (Close) got a smaller font than the others */
 .screen__controls :deep(.v-btn) {
   font-size: 1rem;
-}
-.screen-row-move {
-  transition: transform 0.6s ease;
 }
 @media (max-width: 900px) {
   .screen__main {
@@ -1268,18 +1313,161 @@ onBeforeUnmount(() => {
 .screen--idle {
   cursor: none;
 }
-.screen-view-enter-active,
-.screen-view-leave-active {
-  transition: opacity 0.4s ease;
+/* ---- motion: a new view fades in, its rows rise one after another.
+   Plain CSS animations on mount (a new view or page is a new element),
+   so nothing waits on a leaving element. ---- */
+.screen__main,
+.screen__full {
+  animation: screen-fade 0.6s cubic-bezier(0.2, 0.7, 0.2, 1) both;
 }
-.screen-view-enter-from,
-.screen-view-leave-to {
+@keyframes screen-fade {
+  from {
+    opacity: 0;
+  }
+}
+[data-fit-row],
+.screen__list > li,
+.screen__bars > li,
+.screen__tile,
+.screen__card {
+  animation: screen-rise 0.6s cubic-bezier(0.2, 0.7, 0.2, 1) both;
+  animation-delay: calc(var(--i, 0) * 60ms + 80ms);
+}
+@keyframes screen-rise {
+  from {
+    opacity: 0;
+    transform: translateY(14px);
+  }
+}
+/* catch bars fill up */
+.screen__bar span {
+  animation: screen-grow 1s cubic-bezier(0.2, 0.7, 0.2, 1) both;
+  animation-delay: calc(var(--i, 0) * 90ms + 200ms);
+}
+@keyframes screen-grow {
+  from {
+    width: 0;
+  }
+}
+/* a live change inside a page: rows glide to their new place */
+.screen__rows {
+  position: relative;
+}
+.screen-row-move {
+  transition: transform 0.8s cubic-bezier(0.2, 0.7, 0.2, 1);
+}
+.screen-row-enter-active {
+  transition:
+    opacity 0.6s ease-out,
+    transform 0.6s ease-out;
+}
+.screen-row-leave-active {
+  position: absolute;
+  left: 0;
+  right: 0;
+  transition: opacity 0.4s ease-in;
+}
+.screen-row-enter-from {
+  opacity: 0;
+  transform: translateY(14px);
+}
+.screen-row-leave-to {
   opacity: 0;
 }
+/* a count that changes fades to its new value */
+.screen-num-enter-active,
+.screen-num-leave-active {
+  transition:
+    opacity 0.35s ease,
+    transform 0.35s ease;
+}
+.screen-num-enter-from {
+  opacity: 0;
+  transform: translateY(-0.3em);
+}
+.screen-num-leave-to {
+  opacity: 0;
+  transform: translateY(0.3em);
+}
 @media (prefers-reduced-motion: reduce) {
-  .screen-view-enter-active,
-  .screen-view-leave-active {
+  .screen-row-move,
+  .screen-row-enter-active,
+  .screen-row-leave-active,
+  .screen-num-enter-active,
+  .screen-num-leave-active {
     transition: none;
   }
+  .screen__main,
+  .screen__full,
+  [data-fit-row],
+  .screen__list > li,
+  .screen__bars > li,
+  .screen__tile,
+  .screen__card,
+  .screen__bar span {
+    animation: none !important;
+  }
+}
+.screen--measuring [data-fit-list] {
+  visibility: hidden;
+}
+/* ---- compact counts in the header ---- */
+.screen__pills {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.6em;
+  margin-top: 0.6em;
+}
+.screen__pill {
+  display: inline-flex;
+  align-items: baseline;
+  gap: 0.35em;
+  padding: 0.15em 0.8em;
+  border-radius: 999px;
+  background: rgba(255, 255, 255, 0.08);
+  color: #c3d5e0;
+}
+.screen__pill .fs-num {
+  display: inline-block;
+  font-size: 1.3em;
+  font-weight: 700;
+  color: #ffffff;
+}
+.screen__pill--water .fs-num {
+  color: #7cc4ee;
+}
+.screen__pill--weighed .fs-num {
+  color: #9fd38a;
+}
+/* ---- statistics tiles ---- */
+.screen__tiles {
+  display: grid;
+  /* one row of tiles on a TV, so the catch bars fit below */
+  grid-template-columns: repeat(auto-fit, minmax(8em, 1fr));
+  gap: 1vw;
+  margin-bottom: 2vh;
+}
+.screen__tile {
+  display: flex;
+  flex-direction: column;
+  gap: 0.2em;
+  padding: 0.6em 1em;
+  border-radius: 16px;
+  background: rgba(255, 255, 255, 0.06);
+  color: #c3d5e0;
+}
+.screen__tile > span:last-child {
+  font-size: 0.75em;
+}
+.screen__tile .fs-num {
+  font-size: 1.8em;
+  font-weight: 700;
+  color: #ffffff;
+}
+.screen__tile--water .fs-num {
+  color: #7cc4ee;
+}
+.screen__tile--weighed .fs-num {
+  color: #9fd38a;
 }
 </style>

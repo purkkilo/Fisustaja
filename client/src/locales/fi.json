@@ -679,12 +679,15 @@
     "view-overview": "Yleiskuva",
     "view-standings": "Tulostaulu",
     "view-biggest": "Suurimmat kalat",
-    "view-catch": "Saalis",
+    "view-catch": "Tilastot",
     "view-cup": "Cupin tilanne",
     "settings": "Asetukset",
     "cycle": "Vaihda näkymää automaattisesti",
     "every": "Näkymän kesto",
     "seconds": "{n} s",
-    "keys-help": "Nuolinäppäimet vaihtavat näkymää. Asetukset tallentuvat tähän selaimeen."
+    "keys-help": "Nuolinäppäimet vaihtavat näkymää. Asetukset tallentuvat tähän selaimeen.",
+    "with-fish": "saalista ({n}/{total} venettä)",
+    "total-kg": "kg kalaa yhteensä",
+    "heaviest": "suurin kala: {fish}, vene {boat}"
   }
 }
