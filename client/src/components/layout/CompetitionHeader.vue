@@ -25,12 +25,12 @@
         </div>
         <span class="fs-comp-header__meta">{{ meta }}</span>
       </div>
-      <div v-if="clock" class="fs-comp-header__clock">
-        <span
-          v-if="clock.text"
-          class="fs-display fs-num fs-comp-header__time"
-          >{{ clock.text }}</span
-        >
+      <!-- the countdown only while there is something to count down; the
+           status chip already says when it is over -->
+      <div v-if="clock?.text" class="fs-comp-header__clock">
+        <span class="fs-display fs-num fs-comp-header__time">{{
+          clock.text
+        }}</span>
         <span class="fs-comp-header__clock-label">{{
           $t(clock.labelKey)
         }}</span>
@@ -41,8 +41,8 @@
         <v-btn
           :to="{ name: 'BigScreen', params: { id: competition._id } }"
           target="_blank"
-          variant="text"
-          color="white"
+          variant="flat"
+          class="fs-comp-header__btn"
           prepend-icon="mdi-television"
           :title="$t('screen.open-help')"
           >{{ $t("screen.open") }}</v-btn
@@ -286,6 +286,8 @@ const tabs = computed(() =>
 .fs-comp-header__tab:hover {
   background: rgba(255, 255, 255, 0.08);
 }
+/* the open step: the page's own colour and an amber bar on top, so it
+   stands out in the dark theme too */
 .fs-comp-header__tab--active,
 .fs-comp-header__tab--active:hover {
   height: 52px;
@@ -293,6 +295,11 @@ const tabs = computed(() =>
   background: rgb(var(--v-theme-background));
   color: rgb(var(--v-theme-on-background));
   font-weight: 700;
+  box-shadow: inset 0 3px 0 0 #f2c46d;
+}
+.fs-comp-header__btn {
+  background: rgba(255, 255, 255, 0.14) !important;
+  color: #ffffff !important;
 }
 .fs-comp-header__tab--push {
   margin-left: auto;

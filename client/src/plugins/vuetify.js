@@ -91,7 +91,8 @@ export default createVuetify({
           results: "#F2C46D",
           "results-soft": "#3A2B12",
           amber: "#F2C46D",
-          lake: "#0B1C26",
+          // lighter than the page, so the header and its open tab stand apart
+          lake: "#1A3547",
           sidebar: "#091620",
           muted: "#9FB4C1",
         },
