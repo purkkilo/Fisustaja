@@ -169,6 +169,7 @@ import { useRoute, useRouter } from "vue-router";
 import { confirm } from "@/plugins/alerts";
 import { useRules } from "@/composables/useRules";
 import { useCompetitionSettings } from "@/composables/useCompetitionSettings";
+import { useUnsavedChanges } from "@/composables/useUnsavedChanges";
 import ErrorList from "../components/ErrorList.vue";
 import { HEADER_ACTIONS } from "@/components/layout/headerActions";
 import FsSection from "../components/ui/FsSection.vue";
@@ -191,6 +192,7 @@ const {
   loading,
   updating,
   editing,
+  hasUnsaved,
   errors,
   cups,
   name,
@@ -214,6 +216,7 @@ const {
   save,
   remove,
 } = useCompetitionSettings();
+useUnsavedChanges(hasUnsaved);
 
 async function saveSettings() {
   if (await save(t)) notify("notification.updated");

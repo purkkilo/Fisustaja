@@ -122,7 +122,8 @@
                     variant="text"
                     color="signing"
                     prepend-icon="mdi-plus"
-                    to="/dashboard"
+                    :disabled="locked.basic"
+                    @click="cupDialog = true"
                     >{{ $t("dashboard.new-cup") }}</v-btn
                   >
                 </div>
@@ -168,7 +169,7 @@
               <v-alert v-else type="info" variant="tonal">
                 {{ $t("create-competition.no-cups-created") }}
                 <template #append>
-                  <v-btn variant="text" to="/dashboard">{{
+                  <v-btn variant="text" @click="cupDialog = true">{{
                     $t("dashboard.new-cup")
                   }}</v-btn>
                 </template>
@@ -256,16 +257,20 @@
         </FsSection>
       </div>
     </div>
+
+    <CreateCupDialog v-model="cupDialog" :saving="savingCup" @save="saveCup" />
   </div>
 </template>
 
 <script setup>
-import { computed, onMounted } from "vue";
+import { computed, onMounted, ref } from "vue";
 import { useI18n } from "vue-i18n";
 import { useRoute, useRouter } from "vue-router";
 import { usePreviousRoute } from "@/composables/usePreviousRoute";
 import { useCompetitionForm } from "@/composables/useCompetitionForm";
 import { useRules } from "@/composables/useRules";
+import { toast } from "@/composables/useToast";
+import CreateCupDialog from "../components/dashboard/CreateCupDialog.vue";
 import ErrorList from "../components/ErrorList.vue";
 import PageHead from "../components/ui/PageHead.vue";
 import FsSection from "../components/ui/FsSection.vue";
@@ -314,6 +319,8 @@ const {
   completedFishSpecs,
   canSubmit,
   loadCups,
+  savingCup,
+  createCup,
   unlock,
   validateBasicInfo,
   validateSpecies,
@@ -348,6 +355,13 @@ const steps = computed(() => [
     enabled: locked.value.specs,
   },
 ]);
+
+const cupDialog = ref(false);
+async function saveCup(form) {
+  if (!(await createCup(form))) return;
+  cupDialog.value = false;
+  toast.success("dashboard.cup-created");
+}
 
 async function save() {
   if (await submit()) router.push({ path: "/dashboard" });

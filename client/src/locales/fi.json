@@ -204,7 +204,6 @@
     "missing-start-date": "Aloitus päivämäärää ei ole valittu!",
     "missing-start-time": "Kilpailun alkamisnaika puuttuu!",
     "missing-username": "Syötä käyttäjänimi!",
-    "no-boat-found": "Numerolla ei löytynyt venekuntaa tietokannasta!",
     "no-boat-selected": "Venekuntaa ei valittuna!",
     "no-changes-made": "Ei muutoksia tehty!",
     "no-cup-selected": "Ei cuppia valittuna",
@@ -447,6 +446,12 @@
     "save-changes": "Tallenna muutokset",
     "recent": "Viimeksi lisätyt"
   },
+  "unsaved": {
+    "title": "Tallentamattomia muutoksia",
+    "text": "Kirjoittamiasi tietoja ei ole tallennettu. Hylätäänkö ne?",
+    "discard": "Hylkää",
+    "stay": "Jatka muokkausta"
+  },
   "weighing-page": {
     "min-size": "alamitta {size}",
     "weight-of": "{fish}: paino grammoina",
@@ -457,7 +462,10 @@
     "weight": "Paino (g)",
     "new-leader": "Uusi kärki!",
     "best-so-far": "Suurin {fish} tähän asti {weight} g (vene {boat})",
-    "type-number": "Kirjoita numero",
+    "search-boat": "Hae vene",
+    "number-or-name": "Numero tai nimi",
+    "not-found": "Venettä ei löytynyt.",
+    "several-found": "Haulla löytyi useita veneitä, valitse listasta.",
     "all-returned": "Kaikki palanneet…",
     "all-returned-confirm": "Merkitäänkö kaikki {n} vesillä olevaa venettä palanneiksi ilman punnitusta?",
     "weighed": "Punnitut ({n})",
@@ -471,7 +479,7 @@
     "back-on-water": "Palauta vesille",
     "back-on-water-confirm": "Poistetaanko veneen {n} punnitus ja palautetaanko se vesille?",
     "pick-boat": "Valitse punnittava vene",
-    "pick-boat-help": "Kirjoita venenumero tai valitse vene vesillä olevien listasta.",
+    "pick-boat-help": "Hae numerolla, kipparin tai varakapteenin nimellä, tai valitse vene listasta.",
     "save-failed": "Punnitusta ei tallennettu! Painot ovat yhä lomakkeella, yritä uudelleen.",
     "saved-boat": "Vene {n} punnittu.",
     "no-catch-saved": "Vene {n} palasi ilman saalista.",

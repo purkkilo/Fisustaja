@@ -39,10 +39,19 @@ export function setupAuthInterceptor({ onUnauthorized }) {
           });
         }
         await refreshPromise;
-        return axios(original);
       } catch (refreshError) {
-        onUnauthorized?.();
+        // Only a 401 means the session is over. After a network or server
+        // error it may well be valid: the next request tries again.
+        if (refreshError.response?.status === 401) onUnauthorized?.();
         return Promise.reject(refreshError);
+      }
+
+      try {
+        return await axios(original);
+      } catch (retryError) {
+        // other errors (a taken boat number...) belong to the caller
+        if (retryError.response?.status === 401) onUnauthorized?.();
+        return Promise.reject(retryError);
       }
     },
   );

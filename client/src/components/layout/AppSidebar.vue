@@ -213,9 +213,10 @@ const sections = computed(() => {
 });
 
 async function logout() {
+  // leave the page first: with unsaved changes the user may still stay
+  if (route.path !== "/" && (await router.push({ path: "/" }))) return;
   await UserService.logoutUser();
   store.clearSession();
-  if (route.path !== "/") router.push({ path: "/" });
   toast.success("notification.logout-success");
 }
 </script>

@@ -80,6 +80,26 @@ export function useCompetitionForm() {
     }
   }
 
+  /** A new cup made in the middle of the wizard; it becomes the chosen one. */
+  const savingCup = ref(false);
+  async function createCup(cupForm) {
+    savingCup.value = true;
+    try {
+      const created = await CupService.createFromForm(cupForm);
+      created.select = `${created.name} (${created.year})`;
+      cups.value = [...cups.value, created].sort((a, b) =>
+        String(a.name).localeCompare(b.name),
+      );
+      cup.value = created;
+      return true;
+    } catch (err) {
+      toast.failed(err, "errors.in-saving");
+      return false;
+    } finally {
+      savingCup.value = false;
+    }
+  }
+
   // ---- copying settings from the cup's previous competition ----
   const previous = ref(null);
   watch(
@@ -270,6 +290,8 @@ export function useCompetitionForm() {
     completedFishSpecs,
     canSubmit,
     loadCups,
+    savingCup,
+    createCup,
     unlock,
     validateBasicInfo,
     validateSpecies,

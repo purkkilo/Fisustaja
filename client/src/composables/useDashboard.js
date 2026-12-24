@@ -67,9 +67,8 @@ export function useDashboard() {
     }
   }
 
-  /** Open a competition's page ("overview", "signing", ...). */
-  function openCompetition(competition, page = "overview") {
-    router.push(competitionPath(competition._id, page));
+  function openCompetition(competition) {
+    router.push(competitionPath(competition._id));
   }
 
   function openCup(cup) {
@@ -83,13 +82,7 @@ export function useDashboard() {
   async function createCup(form) {
     savingCup.value = true;
     try {
-      const created = await CupService.insertCup([
-        {
-          name: form.name.trim(),
-          year: String(form.year),
-          meaningful_competitions: form.limit ? Number(form.limit) : -1,
-        },
-      ]);
+      const created = await CupService.createFromForm(form);
       cups.value = [created, ...cups.value].sort(
         (a, b) => Number(b.year) - Number(a.year),
       );

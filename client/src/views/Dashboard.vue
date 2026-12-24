@@ -31,12 +31,7 @@
       type="article"
       class="fs-panel"
     />
-    <TodayCard
-      v-else-if="today"
-      :competition="today"
-      :signees="todaySignees"
-      @open="(path) => openCompetition(today, path)"
-    />
+    <TodayCard v-else-if="today" :competition="today" :signees="todaySignees" />
     <section v-else class="fs-panel dash__empty">
       <div>
         <span class="fs-eyebrow text-signing">{{ $t("dashboard.today") }}</span>
