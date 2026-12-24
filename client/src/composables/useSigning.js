@@ -15,7 +15,6 @@ import { toast } from "@/composables/useToast";
 export function useSigning() {
   const store = useMainStore();
 
-  const loadingSite = ref(false);
   const refreshing = ref(false);
   const saving = ref(false);
   const competitionId = ref(null);
@@ -60,7 +59,6 @@ export function useSigning() {
       if (quiet) console.error(err.response?.data?.error || err.message);
       else toast.failed(err, "errors.load-failed");
     } finally {
-      loadingSite.value = false;
       refreshing.value = false;
     }
   }
@@ -203,7 +201,6 @@ export function useSigning() {
   }
 
   return {
-    loadingSite,
     refreshing,
     saving,
     competitionId,

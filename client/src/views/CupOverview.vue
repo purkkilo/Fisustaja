@@ -3,11 +3,12 @@
   <div class="fs-page cup">
     <PageHead
       :title="cup ? `${cup.name} ${cup.year}` : $t('cup.normal')"
+      :loading="waiting"
       :eyebrow="$t('cup.normal')"
       :subtitle="subtitle"
       tone="results"
     >
-      <template v-if="cup" #badges>
+      <template v-if="cup && !waiting" #badges>
         <v-chip
           size="small"
           variant="tonal"
@@ -18,7 +19,12 @@
           }}</v-chip
         >
       </template>
-      <template v-if="cup" #actions>
+      <template v-if="waiting" #actions>
+        <SkeletonBar width="164px" height="36px" />
+        <SkeletonBar width="188px" height="36px" />
+        <SkeletonBar width="146px" height="36px" />
+      </template>
+      <template v-else-if="cup" #actions>
         <ShareLinkButton
           :to="{ name: 'PublicCups', params: { id: cup._id } }"
           :title="`${cup.name} ${cup.year}`"
@@ -46,12 +52,7 @@
       </template>
     </PageHead>
 
-    <v-skeleton-loader
-      v-if="loading && !cup"
-      type="heading, table"
-      class="fs-panel"
-    />
-    <v-alert v-else-if="!cup" type="error" variant="tonal">
+    <v-alert v-if="!cup && !loading" type="error" variant="tonal">
       {{ $t("errors.no-cup-selected") }}
     </v-alert>
 
@@ -81,6 +82,7 @@
               :competitions="allCompetitions"
               :search="compSearch || ''"
               :loading="loading"
+              :skeleton-rows="expected.competitions"
             />
           </FsSection>
 
@@ -91,7 +93,7 @@
             flush
           >
             <template #badges>
-              <span class="fs-muted font-weight-bold"
+              <span v-if="!waiting" class="fs-muted font-weight-bold"
                 >({{ signees.length }})</span
               >
             </template>
@@ -125,9 +127,12 @@
               :headers="signeeColumns"
               :items="signees"
               :search="signeeSearch || ''"
-              :loading="saving"
+              :loading="saving || loading"
               density="comfortable"
             >
+              <template v-if="!signees.length" #loading>
+                <SkeletonRows :rows="expected.boats" />
+              </template>
               <template #[`item.boat_number`]="{ item }">
                 <span class="cup__boat fs-num">{{ item.boat_number }}</span>
               </template>
@@ -169,12 +174,14 @@
                   : 0
               "
               :note="countedText"
+              :loading="waiting"
             />
             <StatTile
               tone="signing"
               icon="mdi-sail-boat"
               :label="$t('cup-page.boats')"
               :value="signees.length"
+              :loading="waiting"
             />
           </div>
 
@@ -225,7 +232,7 @@
       />
 
       <CupStats
-        v-else-if="tab === 'stats' && !loading"
+        v-else-if="tab === 'stats' && !waiting"
         :competitions="competitions"
         :cup="cup"
         :all_signees="allResults"
@@ -233,6 +240,7 @@
         :biggest_amounts="biggestAmounts"
         :loading="loading"
       />
+      <StatsSkeleton v-else-if="tab === 'stats'" />
     </template>
 
     <SigneeDialog
@@ -263,6 +271,10 @@ import PdfSettingsDialog from "../components/PdfSettingsDialog.vue";
 import CupPoints from "../components/CupPoints.vue";
 import CupCompetitionsTable from "../components/cup/CupCompetitionsTable.vue";
 import SigneeDialog from "../components/cup/SigneeDialog.vue";
+import { useSkeletonCount } from "@/composables/useSkeletonCount";
+import SkeletonBar from "../components/skeleton/SkeletonBar.vue";
+import SkeletonRows from "../components/skeleton/SkeletonRows.vue";
+import StatsSkeleton from "../components/skeleton/StatsSkeleton.vue";
 import PageHead from "../components/ui/PageHead.vue";
 import FsSection from "../components/ui/FsSection.vue";
 import PillTabs from "../components/ui/PillTabs.vue";
@@ -272,9 +284,11 @@ import ShareLinkButton from "../components/ui/ShareLinkButton.vue";
 defineOptions({ name: "CupOverview" });
 
 // Statistics bring chart.js with them: load them when the tab is opened
-const CupStats = defineAsyncComponent(
-  () => import("../components/CupStats.vue"),
-);
+const CupStats = defineAsyncComponent({
+  loader: () => import("../components/CupStats.vue"),
+  loadingComponent: StatsSkeleton,
+  delay: 0,
+});
 
 const { t } = useI18n();
 const router = useRouter();
@@ -319,6 +333,22 @@ const cupYear = ref("");
 const signeeDialog = ref(false);
 const editedSignee = ref(null);
 
+// the cup arrives before its competitions and results
+const waiting = computed(() => loading.value && !allCompetitions.value.length);
+const loadedCount = (list) => () =>
+  cup.value && !loading.value ? list.value.length : null;
+const expected = {
+  competitions: useSkeletonCount(
+    "cup-competitions",
+    loadedCount(allCompetitions),
+    { fallback: 5, max: 10 },
+  ),
+  boats: useSkeletonCount("cup-boats", loadedCount(signees), {
+    fallback: 10,
+    max: 10,
+  }),
+};
+
 const tabs = computed(() => [
   {
     value: "overview",
@@ -329,13 +359,13 @@ const tabs = computed(() => [
     value: "points",
     label: t("point-status"),
     icon: "mdi-podium",
-    disabled: !allCompetitions.value.length,
+    disabled: !waiting.value && !allCompetitions.value.length,
   },
   {
     value: "stats",
     label: t("general-statistics"),
     icon: "mdi-chart-bar",
-    disabled: !competitions.value.length,
+    disabled: !waiting.value && !competitions.value.length,
   },
 ]);
 

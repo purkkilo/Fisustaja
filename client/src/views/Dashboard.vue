@@ -26,12 +26,13 @@
 
     <v-alert v-if="error" type="error" variant="tonal">{{ $t(error) }}</v-alert>
 
-    <v-skeleton-loader
-      v-if="loading && !competitions.length"
-      type="article"
-      class="fs-panel"
+    <TodaySkeleton v-if="firstLoad" :today="!!expected.today" />
+    <TodayCard
+      v-else-if="today"
+      :competition="today"
+      :signees="todaySignees"
+      :loading="loading"
     />
-    <TodayCard v-else-if="today" :competition="today" :signees="todaySignees" />
     <section v-else class="fs-panel dash__empty">
       <div>
         <span class="fs-eyebrow text-signing">{{ $t("dashboard.today") }}</span>
@@ -57,6 +58,7 @@
         :competitions="competitions"
         :search="search || ''"
         :loading="loading"
+        :skeleton-rows="expected.competitions"
         @open="openCompetition"
       />
 
@@ -71,6 +73,14 @@
             >{{ $t("dashboard.new-cup") }}</v-btn
           >
         </div>
+        <template v-if="firstLoad">
+          <SkeletonBar
+            v-for="n in expected.cups"
+            :key="n"
+            height="122px"
+            radius="16px"
+          />
+        </template>
         <CupCard
           v-for="cup in cups"
           :key="cup._id"
@@ -92,10 +102,13 @@ import { computed, onMounted, ref } from "vue";
 import { useI18n } from "vue-i18n";
 import { useMainStore } from "@/store";
 import { useDashboard } from "@/composables/useDashboard";
+import SkeletonBar from "../components/skeleton/SkeletonBar.vue";
+import TodaySkeleton from "../components/skeleton/TodaySkeleton.vue";
 import TodayCard from "../components/dashboard/TodayCard.vue";
 import CompetitionsTable from "../components/dashboard/CompetitionsTable.vue";
 import CupCard from "../components/dashboard/CupCard.vue";
 import CreateCupDialog from "../components/dashboard/CreateCupDialog.vue";
+import { useSkeletonCount } from "@/composables/useSkeletonCount";
 import { toast } from "@/composables/useToast";
 import { competitionPath } from "@/utils/routes";
 
@@ -117,6 +130,30 @@ const {
   openCompetition,
   createCup,
 } = useDashboard();
+
+const loaded = ref(false);
+// today's boats come after the lists: those are shown right away
+const firstLoad = computed(
+  () => loading.value && !competitions.value.length && !cups.value.length,
+);
+const whenLoaded = (count) => () => (loaded.value ? count() : null);
+const expected = {
+  today: useSkeletonCount(
+    "today",
+    whenLoaded(() => (today.value ? 1 : 0)),
+    { fallback: 0, min: 0 },
+  ),
+  competitions: useSkeletonCount(
+    "competitions",
+    whenLoaded(() => competitions.value.length),
+    { max: 8 },
+  ),
+  cups: useSkeletonCount(
+    "cups",
+    whenLoaded(() => cups.value.length),
+    { fallback: 1, max: 8 },
+  ),
+};
 
 const search = ref("");
 const cupDialog = ref(false);
@@ -150,11 +187,12 @@ async function saveCup(form) {
   toast.success("dashboard.cup-created");
 }
 
-onMounted(() => {
+onMounted(async () => {
   // the dashboard is "outside" any competition or cup
   store.refreshCompetition(null);
   store.refreshCup(null);
-  load();
+  await load();
+  loaded.value = !error.value;
 });
 </script>
 

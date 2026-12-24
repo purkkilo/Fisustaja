@@ -58,16 +58,19 @@
 
     <template v-else-if="competitionId">
       <PageHead
-        v-if="shown"
-        :title="shown.name"
-        :subtitle="meta(shown)"
+        v-if="shown || loadingList"
+        :title="shown?.name"
+        :subtitle="shown ? meta(shown) : ''"
+        :loading="!shown"
         tone="results"
       >
         <template #actions>
           <ShareLinkButton
+            v-if="shown"
             :to="{ name: 'PublicResults', params: { id: competitionId } }"
             :title="shown.name"
           />
+          <SkeletonBar v-else width="110px" height="36px" />
         </template>
       </PageHead>
       <CompetitionResults
@@ -80,11 +83,24 @@
 
     <!-- no competition chosen: what is on now and what just ended -->
     <template v-else>
-      <v-skeleton-loader
-        v-if="loadingList && !competitions.length"
-        type="card, card"
-        class="fs-panel"
-      />
+      <template v-if="loadingList && !competitions.length">
+        <div
+          v-for="(cards, i) in expectedCards"
+          :key="i"
+          class="browse"
+          aria-busy="true"
+        >
+          <h2 class="browse__title"><SkeletonBar width="180px" /></h2>
+          <div class="browse__grid">
+            <SkeletonBar
+              v-for="n in cards"
+              :key="n"
+              height="158px"
+              radius="16px"
+            />
+          </div>
+        </div>
+      </template>
       <v-alert v-else-if="listFailed" type="error" variant="tonal">{{
         $t("errors.load-failed")
       }}</v-alert>
@@ -130,6 +146,8 @@ import { usePageTitle } from "@/composables/usePageTitle";
 import { formatDateToLocaleDateString } from "@/utils/format";
 import { browseGroups } from "@/utils/publicBrowse";
 import { useLivePolling } from "@/composables/useLivePolling";
+import { useSkeletonCount } from "@/composables/useSkeletonCount";
+import SkeletonBar from "@/components/skeleton/SkeletonBar.vue";
 import PublicCompetitionCard from "@/components/public/PublicCompetitionCard.vue";
 
 defineOptions({ name: "PublicResults" });
@@ -137,7 +155,7 @@ const route = useRoute();
 const router = useRouter();
 
 const competitions = ref([]);
-const loadingList = ref(false);
+const loadingList = ref(true); // the first load starts on mount
 const listFailed = ref(false);
 const loaded = ref(null); // the competition as CompetitionResults loaded it
 
@@ -186,6 +204,22 @@ const visibleGroups = computed(() =>
     },
   ].filter((g) => g.items.length),
 );
+
+// placeholders: as many cards per group as last time
+const expectedCards = [
+  ["live", 0],
+  ["recent", 3],
+  ["upcoming", 0],
+]
+  .map(([key, fallback]) =>
+    useSkeletonCount(
+      `public-${key}`,
+      () =>
+        loadingList.value || listFailed.value ? null : groups.value[key].length,
+      { fallback, min: 0, max: 12 },
+    ),
+  )
+  .filter(Boolean);
 
 async function loadList({ quiet = false } = {}) {
   if (!quiet) loadingList.value = true;

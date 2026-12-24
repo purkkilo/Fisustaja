@@ -12,7 +12,7 @@
       {{ label }}
     </span>
     <span class="fs-display fs-num stat-tile__value">
-      <v-progress-circular v-if="loading" indeterminate size="22" width="3" />
+      <SkeletonBar v-if="loading" width="64px" />
       <template v-else>
         {{ value }}
         <span v-if="unit" class="stat-tile__unit">{{ unit }}</span>
@@ -33,6 +33,8 @@
 </template>
 
 <script setup>
+import SkeletonBar from "../skeleton/SkeletonBar.vue";
+
 defineProps({
   label: { type: String, required: true },
   value: { type: [String, Number], default: "–" },

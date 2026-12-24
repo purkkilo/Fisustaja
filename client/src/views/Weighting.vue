@@ -1,7 +1,7 @@
 <template>
   <!-- /c/:id/weighing: queue | the boat on the scale | live standings -->
   <div class="fs-page">
-    <v-skeleton-loader v-if="loadingSite" type="table" class="fs-panel" />
+    <SkeletonPanel v-if="loadingSite" :rows="10" />
     <p v-else-if="!signees.length" class="fs-panel pa-8 fs-muted">
       {{ $t("comp-overview.no-signees") }}
     </p>
@@ -133,6 +133,7 @@ import { useRoute } from "vue-router";
 import { useWeighting } from "@/composables/useWeighting";
 import { useUnsavedChanges } from "@/composables/useUnsavedChanges";
 import { useLivePolling } from "@/composables/useLivePolling";
+import SkeletonPanel from "../components/skeleton/SkeletonPanel.vue";
 import WeighQueue from "../components/weighting/WeighQueue.vue";
 import BiggestFishForm from "../components/weighting/BiggestFishForm.vue";
 import FishWeightInput from "../components/weighting/FishWeightInput.vue";

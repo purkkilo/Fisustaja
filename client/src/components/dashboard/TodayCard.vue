@@ -36,7 +36,8 @@
           {{ $t("steps.signing") }}
         </span>
         <span class="fs-display fs-num today__big">
-          {{ signeeCount ?? "–" }}
+          <SkeletonBar v-if="waiting" width="40px" />
+          <template v-else>{{ signeeCount ?? "–" }}</template>
           <span class="today__unit">{{ $t("dashboard.boats") }}</span>
         </span>
       </li>
@@ -51,14 +52,20 @@
           {{ $t("steps.weighing") }}
         </span>
         <div class="d-flex align-center ga-3">
-          <span class="fs-display fs-num today__big"
-            >{{ returned }} / {{ signeeCount ?? 0 }}</span
-          >
+          <span class="fs-display fs-num today__big">
+            <SkeletonBar v-if="waiting" width="90px" />
+            <template v-else-if="signeeCount === null">–</template>
+            <template v-else>{{ returned }} / {{ signeeCount }}</template>
+          </span>
           <div aria-hidden="true" class="today__bar">
             <div :style="{ width: progress + '%' }"></div>
           </div>
         </div>
-        <span class="today__note">{{
+        <!-- not "all boats are back" before the boats are known -->
+        <span v-if="waiting" class="today__note"
+          ><SkeletonBar width="130px"
+        /></span>
+        <span v-else-if="signeeCount !== null" class="today__note">{{
           onWater
             ? $t("dashboard.on-water", { n: onWater })
             : $t("dashboard.none-on-water")
@@ -115,6 +122,7 @@
 <script setup>
 import { computed } from "vue";
 import { useI18n } from "vue-i18n";
+import SkeletonBar from "../skeleton/SkeletonBar.vue";
 import StatusChip from "../StatusChip.vue";
 import { useCompetitionClock } from "@/composables/useCompetitionClock";
 import { activeStep, competitionStatus } from "@/utils/competitionStatus";
@@ -122,8 +130,9 @@ import { competitionPath } from "@/utils/routes";
 
 const props = defineProps({
   competition: { type: Object, required: true },
-  // results of the competition, null while loading
+  // results of the competition, null while loading or if that failed
   signees: { type: Array, default: null },
+  loading: Boolean,
 });
 const { locale } = useI18n();
 
@@ -131,6 +140,7 @@ const { now, clock } = useCompetitionClock(() => props.competition);
 const status = computed(() => competitionStatus(props.competition, now.value));
 
 const signeeCount = computed(() => props.signees?.length ?? null);
+const waiting = computed(() => props.loading && signeeCount.value === null);
 const returned = computed(
   () => props.signees?.filter((s) => s.returned).length ?? 0,
 );

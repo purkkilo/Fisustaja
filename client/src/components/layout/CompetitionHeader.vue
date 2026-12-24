@@ -1,23 +1,34 @@
 <template>
   <!-- Dark band on every competition page: which competition, its state,
        the countdown and the race-day steps in order. -->
-  <header v-if="competition" class="fs-comp-header">
+  <header class="fs-comp-header" :aria-busy="!competition">
     <nav :aria-label="$t('shell.breadcrumb')" class="fs-comp-header__crumbs">
       <router-link to="/dashboard">{{ $t("shell.home") }}</router-link>
-      <template v-if="competition.isCupCompetition && competition.cup_id">
+      <template v-if="competition?.isCupCompetition && competition.cup_id">
         <span aria-hidden="true">/</span>
         <router-link :to="cupPath(competition.cup_id)">{{
           competition.cup_name
         }}</router-link>
       </template>
       <span aria-hidden="true">/</span>
-      <span>{{ competition.name }}</span>
+      <span v-if="competition">{{ competition.name }}</span>
+      <SkeletonBar v-else on-dark width="140px" />
     </nav>
 
     <div class="fs-comp-header__row">
-      <div class="fs-comp-header__title">
+      <!-- still loading: the same lines and buttons as placeholders -->
+      <div v-if="!competition" class="fs-comp-header__title">
         <div class="d-flex align-center flex-wrap ga-3">
-          <h1>{{ competition.name }}</h1>
+          <SkeletonBar on-dark class="fs-comp-header__name" width="240px" />
+          <SkeletonBar on-dark width="150px" height="28px" radius="999px" />
+        </div>
+        <span class="fs-comp-header__meta"
+          ><SkeletonBar on-dark width="260px"
+        /></span>
+      </div>
+      <div v-else class="fs-comp-header__title">
+        <div class="d-flex align-center flex-wrap ga-3">
+          <h1 class="fs-comp-header__name">{{ competition.name }}</h1>
           <span class="fs-comp-header__status">
             <span aria-hidden="true" class="fs-comp-header__dot"></span>
             {{ $t(status.label) }}
@@ -27,7 +38,13 @@
       </div>
       <!-- the countdown only while there is something to count down; the
            status chip already says when it is over -->
-      <div v-if="clock?.text" class="fs-comp-header__clock">
+      <SkeletonBar
+        v-if="!competition && expectClock"
+        on-dark
+        width="93px"
+        height="58px"
+      />
+      <div v-else-if="clock?.text" class="fs-comp-header__clock">
         <span class="fs-display fs-num fs-comp-header__time">{{
           clock.text
         }}</span>
@@ -36,7 +53,16 @@
         }}</span>
       </div>
       <!-- page buttons (teleported from the page) and the publish menu -->
-      <div class="fs-comp-header__actions">
+      <div v-if="!competition" class="fs-comp-header__actions">
+        <SkeletonBar
+          v-for="(width, i) in buttonWidths"
+          :key="i"
+          on-dark
+          height="36px"
+          :width="width"
+        />
+      </div>
+      <div v-else class="fs-comp-header__actions">
         <div :id="ACTIONS_ID" class="fs-comp-header__page-actions"></div>
         <v-btn
           :to="{ name: 'BigScreen', params: { id: competition._id } }"
@@ -94,23 +120,49 @@
 import { computed, nextTick, onMounted, ref, toRef, watch } from "vue";
 import { useI18n } from "vue-i18n";
 import { useRoute } from "vue-router";
+import { useDisplay } from "vuetify";
 import { useCompetitionClock } from "@/composables/useCompetitionClock";
+import { useSkeletonCount } from "@/composables/useSkeletonCount";
 import { competitionStatus } from "@/utils/competitionStatus";
 import { competitionPath, cupPath } from "@/utils/routes";
 import { HEADER_ACTIONS_ID as ACTIONS_ID } from "./headerActions";
+import SkeletonBar from "../skeleton/SkeletonBar.vue";
 import PublishMenu from "./PublishMenu.vue";
 
-// the competition loaded by CompetitionLayout (the store's copy)
 const props = defineProps({
-  competition: { type: Object, required: true },
+  // from the address
+  id: { type: String, required: true },
+  // loaded by CompetitionLayout (the store's copy), null while loading
+  competition: { type: Object, default: null },
 });
 const route = useRoute();
 const { t, locale } = useI18n();
+const { smAndDown } = useDisplay();
 
 const competition = toRef(props, "competition");
 const { now, clock } = useCompetitionClock(competition);
 
-const status = computed(() => competitionStatus(competition.value, now.value));
+// is there usually a countdown? (its placeholder can move the buttons)
+const expectClock = useSkeletonCount(
+  "header-clock",
+  () => (competition.value ? Number(!!clock.value?.text) : null),
+  { fallback: 0, min: 0 },
+);
+
+const status = computed(() =>
+  competition.value ? competitionStatus(competition.value, now.value) : null,
+);
+
+// placeholders for the page's own buttons, the big screen and publishing
+const buttonWidths = computed(() => [
+  ...({
+    Overview: ["200px"],
+    Results: ["235px", "48px"],
+    CompSettings: ["170px"],
+  }[route.name] || []),
+  smAndDown.value ? "46px" : "123px",
+  "142px",
+]);
 
 const meta = computed(() => {
   const c = competition.value;
@@ -134,13 +186,13 @@ const meta = computed(() => {
 });
 
 const signees = computed(() =>
-  Array.isArray(competition.value.signees) ? competition.value.signees : null,
+  Array.isArray(competition.value?.signees) ? competition.value.signees : null,
 );
 const onWater = computed(
   () => signees.value?.filter((s) => !s.returned).length ?? 0,
 );
 const signingDone = computed(() =>
-  ["weighing", "all-returned", "finished"].includes(status.value.key),
+  ["weighing", "all-returned", "finished"].includes(status.value?.key),
 );
 
 const tabs = computed(() =>
@@ -178,7 +230,7 @@ const tabs = computed(() =>
       push: true,
     },
   ].map((tab) => {
-    const to = competitionPath(competition.value._id, tab.page);
+    const to = competitionPath(props.id, tab.page);
     return { ...tab, to, active: route.path === to };
   }),
 );
@@ -193,7 +245,8 @@ async function showActiveTab() {
   nav.scrollLeft = tab.offsetLeft - (nav.clientWidth - tab.offsetWidth) / 2;
 }
 onMounted(showActiveTab);
-watch(() => route.path, showActiveTab);
+// the boat counts widen the tabs when the competition has loaded
+watch(() => [route.path, !competition.value], showActiveTab);
 </script>
 
 <style scoped>
@@ -227,7 +280,7 @@ watch(() => route.path, showActiveTab);
   gap: 4px;
   flex: 1 1 320px;
 }
-.fs-comp-header__title h1 {
+.fs-comp-header__name {
   margin: 0;
   font-size: 32px;
   line-height: 1.15;
@@ -367,7 +420,7 @@ watch(() => route.path, showActiveTab);
   .fs-comp-header__title {
     flex-basis: 100%;
   }
-  .fs-comp-header__title h1 {
+  .fs-comp-header__name {
     font-size: 22px;
   }
   .fs-comp-header__clock {

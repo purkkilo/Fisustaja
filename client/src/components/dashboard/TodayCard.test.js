@@ -7,7 +7,7 @@ import { createVuetify } from "vuetify";
 import { COMPETITION_PAGES } from "@/utils/routes";
 import TodayCard from "./TodayCard.vue";
 
-async function links(status) {
+async function render(status, props = {}) {
   const router = createRouter({
     history: createMemoryHistory(),
     routes: [
@@ -29,11 +29,16 @@ async function links(status) {
       end_date: new Date(Date.now() + 3600000),
     },
     signees: [{ returned: true }, { returned: false }],
+    ...props,
   });
   app.use(router);
   app.use(createI18n({ legacy: false, locale: "fi", messages: { fi: {} } }));
   app.use(createVuetify({ ssr: true }));
-  const html = await renderToString(app);
+  return { html: await renderToString(app), router };
+}
+
+async function links(status) {
+  const { html, router } = await render(status);
   return [...html.matchAll(/href="([^"]+)"/g)].map(([, href]) => ({
     href,
     route: router.resolve(href).name,
@@ -57,5 +62,18 @@ describe("TodayCard", () => {
       "/c/abc/results",
       "/c/abc/signing",
     ]);
+  });
+
+  it("never says all boats are back before it knows the boats", async () => {
+    const loading = await render("weighing", { signees: null, loading: true });
+    expect(loading.html).toContain("fs-skel");
+    expect(loading.html).not.toContain("dashboard.none-on-water");
+    // the boats could not be loaded: no placeholder that never ends
+    const failed = await render("weighing", { signees: null });
+    expect(failed.html).not.toContain("fs-skel");
+    expect(failed.html).not.toContain("dashboard.none-on-water");
+    // everyone is back
+    const done = await render("weighing", { signees: [{ returned: true }] });
+    expect(done.html).toContain("dashboard.none-on-water");
   });
 });

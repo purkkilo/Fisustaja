@@ -16,9 +16,10 @@ export function useAdmin() {
   const users = ref([]);
   const cups = ref([]);
   const competitions = ref([]);
-  const loadingUsers = ref(false);
-  const loadingCups = ref(false);
-  const loadingCompetitions = ref(false);
+  // the first load starts as the page opens
+  const loadingUsers = ref(true);
+  const loadingCups = ref(true);
+  const loadingCompetitions = ref(true);
   const deleting = ref(false);
   const userId = ref(null);
 

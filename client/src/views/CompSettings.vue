@@ -12,11 +12,7 @@
       >
     </Teleport>
 
-    <v-skeleton-loader
-      v-if="loading && !competition"
-      type="heading, list-item-three-line, list-item-three-line"
-      class="fs-panel"
-    />
+    <SkeletonPanel v-if="loading && !competition" :rows="9" />
 
     <!-- Saved settings -->
     <div v-else-if="competition && !editing" class="settings__grid">
@@ -173,6 +169,7 @@ import { useUnsavedChanges } from "@/composables/useUnsavedChanges";
 import ErrorList from "../components/ErrorList.vue";
 import { HEADER_ACTIONS } from "@/components/layout/headerActions";
 import FsSection from "../components/ui/FsSection.vue";
+import SkeletonPanel from "../components/skeleton/SkeletonPanel.vue";
 import CompetitionSummary from "../components/competition-form/CompetitionSummary.vue";
 import YesNoField from "../components/competition-form/YesNoField.vue";
 import NumberStepper from "../components/competition-form/NumberStepper.vue";

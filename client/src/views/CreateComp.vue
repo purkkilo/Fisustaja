@@ -62,7 +62,7 @@
           icon="mdi-card-text-outline"
           :title="`1. ${$t('basic-info')}`"
         >
-          <v-skeleton-loader v-if="loading" type="paragraph" />
+          <SkeletonRows v-if="loading" :rows="12" :row-height="76" />
           <template v-else>
             <LockedNotice v-if="locked.basic" />
             <div class="pair">
@@ -283,6 +283,7 @@ import FishSpeciesPicker from "../components/competition-form/FishSpeciesPicker.
 import FishSpecsTable from "../components/competition-form/FishSpecsTable.vue";
 import CompetitionSummary from "../components/competition-form/CompetitionSummary.vue";
 import StepButtons from "../components/competition-form/StepButtons.vue";
+import SkeletonRows from "../components/skeleton/SkeletonRows.vue";
 import YesNoField from "../components/competition-form/YesNoField.vue";
 import LockedNotice from "../components/competition-form/LockedNotice.vue";
 

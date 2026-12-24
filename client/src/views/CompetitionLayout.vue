@@ -2,14 +2,17 @@
   <!-- /c/:id/...: loads the competition and its boats once, shows the
        competition header and the page (overview, signing, ...) under it -->
   <div>
-    <CompetitionHeader v-if="competition" :competition="competition" />
-    <div v-if="!competition" class="fs-page">
-      <v-skeleton-loader
-        v-if="loading || !error"
-        type="heading, table"
-        class="fs-panel"
-      />
-      <v-alert v-else type="error" variant="tonal">
+    <CompetitionHeader
+      v-if="competition || !error"
+      :id="id"
+      :competition="competition"
+    />
+    <CompetitionPageSkeleton
+      v-if="!competition && !error"
+      :page="String(route.name)"
+    />
+    <div v-else-if="!competition" class="fs-page">
+      <v-alert type="error" variant="tonal">
         {{ $t(error) }}
         <template #append>
           <v-btn to="/dashboard" variant="text">{{ $t("shell.home") }}</v-btn>
@@ -27,6 +30,7 @@ import { useMainStore } from "@/store";
 import CompetitionService from "@/services/CompetitionService";
 import ResultService from "@/services/ResultService";
 import CompetitionHeader from "@/components/layout/CompetitionHeader.vue";
+import CompetitionPageSkeleton from "@/components/skeleton/CompetitionPageSkeleton.vue";
 import { rememberCompetition } from "@/utils/routes";
 
 defineOptions({ name: "CompetitionLayout" });
@@ -36,7 +40,6 @@ const store = useMainStore();
 
 const id = computed(() => String(route.params.id));
 const loadedId = ref(null);
-const loading = ref(false);
 const error = ref("");
 
 // the pages work on the store's copy (store.competition, with .signees)
@@ -47,7 +50,6 @@ const competition = computed(() =>
 );
 
 async function load(competitionId) {
-  loading.value = true;
   error.value = "";
   try {
     const found = await CompetitionService.getById(competitionId);
@@ -62,8 +64,6 @@ async function load(competitionId) {
       err.response?.status === 404 || err.response?.status === 400
         ? "competition-page.not-found"
         : "overview-page.load-failed";
-  } finally {
-    loading.value = false;
   }
 }
 

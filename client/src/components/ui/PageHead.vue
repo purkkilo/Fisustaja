@@ -6,10 +6,14 @@
         eyebrow
       }}</span>
       <div class="d-flex align-center flex-wrap ga-3">
-        <h1>{{ title }}</h1>
+        <h1>
+          <SkeletonBar v-if="loading" width="260px" />
+          <template v-else>{{ title }}</template>
+        </h1>
         <slot name="badges" />
       </div>
-      <span v-if="subtitle" class="fs-muted">{{ subtitle }}</span>
+      <span v-if="loading"><SkeletonBar width="180px" /></span>
+      <span v-else-if="subtitle" class="fs-muted">{{ subtitle }}</span>
     </div>
     <div v-if="$slots.actions" class="page-head__actions">
       <slot name="actions" />
@@ -18,12 +22,16 @@
 </template>
 
 <script setup>
+import SkeletonBar from "../skeleton/SkeletonBar.vue";
+
 defineProps({
-  title: { type: String, required: true },
+  title: { type: String, default: "" },
   eyebrow: { type: String, default: "" },
   subtitle: { type: String, default: "" },
   // theme colour of the eyebrow: signing, weighing, results, muted...
   tone: { type: String, default: "weighing" },
+  // the title and subtitle aren't known yet
+  loading: Boolean,
 });
 </script>
 

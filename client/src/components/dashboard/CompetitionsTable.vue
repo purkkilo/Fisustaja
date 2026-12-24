@@ -3,7 +3,9 @@
   <section aria-labelledby="comps-title" class="fs-panel comps">
     <div class="d-flex align-center justify-space-between ga-3">
       <h2 id="comps-title">{{ $t("dashboard.competitions") }}</h2>
-      <span class="fs-muted fs-num">{{ competitions.length }}</span>
+      <span v-if="competitions.length" class="fs-muted fs-num">{{
+        competitions.length
+      }}</span>
     </div>
     <v-data-table
       :headers="headers"
@@ -16,6 +18,9 @@
       density="comfortable"
       @click:row="(event, { item }) => emit('open', item)"
     >
+      <template v-if="!competitions.length" #loading>
+        <SkeletonRows :rows="skeletonRows" :row-height="phone ? 75 : 54" />
+      </template>
       <template #[`item.name`]="{ item }">
         <div class="py-2">
           <!-- a real link: keyboard, new tab; the rest of the row is for the mouse -->
@@ -48,6 +53,8 @@
 <script setup>
 import { computed } from "vue";
 import { useI18n } from "vue-i18n";
+import { useDisplay } from "vuetify";
+import SkeletonRows from "../skeleton/SkeletonRows.vue";
 import StatusChip from "../StatusChip.vue";
 import { competitionStatus } from "@/utils/competitionStatus";
 import { competitionPath } from "@/utils/routes";
@@ -56,9 +63,11 @@ defineProps({
   competitions: { type: Array, default: () => [] },
   search: { type: String, default: "" },
   loading: Boolean,
+  skeletonRows: { type: Number, default: 8 },
 });
 const emit = defineEmits(["open"]);
 const { t, locale } = useI18n();
+const { smAndDown: phone } = useDisplay();
 
 const headers = computed(() => [
   { key: "name", title: t("dashboard.col-competition") },

@@ -75,3 +75,53 @@ body {
   font-weight: 700 !important;
   color: rgb(var(--v-theme-muted));
 }
+
+/* Loading placeholders (components/skeleton). They hold the space of what is
+   coming, so the page doesn't jump. They start faint, so a fast answer
+   doesn't flash. */
+.fs-skel {
+  position: relative;
+  display: inline-block;
+  max-width: 100%;
+  animation: fs-skel-in 0.4s both;
+}
+.fs-skel::before {
+  content: "";
+  position: absolute;
+  inset: 15% 0;
+  border-radius: 6px;
+  background: linear-gradient(
+      90deg,
+      transparent 35%,
+      rgba(var(--v-theme-surface), 0.55) 50%,
+      transparent 65%
+    )
+    0 0 / 300% 100% rgba(var(--v-border-color), 0.11);
+  animation: fs-skel-shine 1.6s linear infinite;
+}
+.fs-skel--solid::before {
+  inset: 0;
+  border-radius: inherit;
+}
+.fs-skel--on-dark::before {
+  background: rgba(255, 255, 255, 0.18);
+}
+@keyframes fs-skel-in {
+  from {
+    opacity: 0.45;
+  }
+}
+@keyframes fs-skel-shine {
+  from {
+    background-position: 150% 0;
+  }
+  to {
+    background-position: 0% 0;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .fs-skel,
+  .fs-skel::before {
+    animation: none;
+  }
+}

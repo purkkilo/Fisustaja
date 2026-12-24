@@ -32,14 +32,10 @@
     >
       {{ $t("public-page.cup-not-found") }}
     </v-alert>
-    <v-skeleton-loader
-      v-else-if="loading && !cup"
-      type="heading, table"
-      class="fs-panel"
-    />
-    <template v-else-if="cupId && cup">
+    <template v-else-if="cupId && (cup || loading)">
       <PageHead
-        :title="`${cup.name} ${cup.year}`"
+        :loading="waiting"
+        :title="cup ? `${cup.name} ${cup.year}` : ''"
         :subtitle="
           $t('dashboard.cup-progress', {
             done: allCompetitions.filter((c) => c.status === 'final').length,
@@ -50,9 +46,11 @@
       >
         <template #actions>
           <ShareLinkButton
+            v-if="cup"
             :to="{ name: 'PublicCups', params: { id: cupId } }"
             :title="`${cup.name} ${cup.year}`"
           />
+          <SkeletonBar v-else width="110px" height="36px" />
         </template>
       </PageHead>
       <PillTabs v-model="tab" :items="tabs" :label="$t('cup-page.views')" />
@@ -99,15 +97,19 @@ import { useCupStandings } from "@/composables/useCupStandings";
 import CupPoints from "../components/CupPoints.vue";
 import PillTabs from "../components/ui/PillTabs.vue";
 import PageHead from "../components/ui/PageHead.vue";
+import SkeletonBar from "../components/skeleton/SkeletonBar.vue";
+import StatsSkeleton from "../components/skeleton/StatsSkeleton.vue";
 import ShareLinkButton from "../components/ui/ShareLinkButton.vue";
 import { usePageTitle } from "@/composables/usePageTitle";
 
 defineOptions({ name: "PublicCups" });
 
 // Statistics bring chart.js with them: load them when the tab is opened
-const CupStats = defineAsyncComponent(
-  () => import("../components/CupStats.vue"),
-);
+const CupStats = defineAsyncComponent({
+  loader: () => import("../components/CupStats.vue"),
+  loadingComponent: StatsSkeleton,
+  delay: 0,
+});
 const { t } = useI18n();
 const route = useRoute();
 const router = useRouter();
@@ -134,7 +136,7 @@ const {
 } = useCupStandings({ publicOnly: true });
 
 const cups = ref([]);
-const loadingList = ref(false);
+const loadingList = ref(true); // the first load starts on mount
 const listFailed = ref(false);
 const tab = ref("points");
 
@@ -151,6 +153,9 @@ usePageTitle(() => (cupId.value && cup.value ? cup.value.name : ""));
 function open(id) {
   router.replace({ name: "PublicCups", params: { id: id || undefined } });
 }
+
+// the cup arrives before its competitions and results
+const waiting = computed(() => loading.value && !allCompetitions.value.length);
 
 const tabs = computed(() => [
   { value: "points", label: t("point-status"), icon: "mdi-podium" },

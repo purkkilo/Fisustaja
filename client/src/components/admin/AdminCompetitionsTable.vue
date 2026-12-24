@@ -7,6 +7,9 @@
     :loading="loading"
     density="comfortable"
   >
+    <template v-if="!competitions.length" #loading>
+      <SkeletonRows :rows="skeletonRows" />
+    </template>
     <template #[`item.start_date`]="{ item }">
       <span class="fs-num">{{
         formatDateToLocaleDateString(item.start_date)
@@ -51,11 +54,13 @@ import { computed } from "vue";
 import { t } from "@/i18n";
 import { formatDateToLocaleDateString } from "@/utils/format";
 import { competitionPath } from "@/utils/routes";
+import SkeletonRows from "../skeleton/SkeletonRows.vue";
 
 defineProps({
   competitions: { type: Array, default: () => [] },
   search: { type: String, default: "" },
   loading: Boolean,
+  skeletonRows: { type: Number, default: 10 },
   deleting: Boolean,
 });
 const emit = defineEmits(["delete"]);

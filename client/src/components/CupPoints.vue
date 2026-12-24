@@ -1,10 +1,14 @@
 <template>
   <!-- Cup standings: options, the points table and PDF download -->
   <div class="cpoints">
-    <div v-if="allCompetitions.length" class="fs-panel cpoints__tools">
+    <div
+      v-if="allCompetitions.length || waiting"
+      class="fs-panel cpoints__tools"
+    >
       <v-select
         v-model="headerSelection"
         :items="headerOptions"
+        :disabled="waiting"
         :label="$t('comp.header')"
         density="comfortable"
         hide-details
@@ -12,16 +16,18 @@
         @update:model-value="(v) => emit('change', v)"
       />
       <v-select
-        :model-value="counted"
+        :model-value="waiting ? null : counted"
         :items="selectNumbers"
         :label="$t('cup-page.counted')"
+        :disabled="waiting"
         density="comfortable"
         hide-details
         class="cpoints__field"
         @update:model-value="(v) => emit('calculate', v)"
       />
       <v-switch
-        v-if="unfinishedCount"
+        v-if="unfinishedCount || (waiting && expected.unfinished)"
+        :disabled="waiting"
         v-model="showUnfinishedCompetitions"
         :label="$t('comp.show-not-finished')"
         color="weighing"
@@ -56,7 +62,7 @@
     >
       <template #actions>
         <v-text-field
-          v-if="isResults"
+          v-if="isResults || waiting"
           v-model="search"
           :label="$t('search-boat')"
           prepend-inner-icon="mdi-magnify"
@@ -143,7 +149,13 @@
           >
         </template>
       </v-data-table>
-      <p v-else-if="!loading" class="fs-muted pa-6">
+      <div v-else-if="loading" class="cpoints__waiting">
+        <SkeletonRows
+          :rows="phone ? expected.boats : Math.min(expected.boats, 10)"
+          :row-height="phone ? 59 : 64"
+        />
+      </div>
+      <p v-else class="fs-muted pa-6">
         {{
           competitions.length ? $t("no-results") : $t("cup-page.no-finished")
         }}
@@ -192,6 +204,8 @@ import { computed, ref } from "vue";
 import { useI18n } from "vue-i18n";
 import { useDisplay } from "vuetify";
 import { getPdfInkSaver, setPdfInkSaver } from "@/utils/pdfPreferences";
+import { useSkeletonCount } from "@/composables/useSkeletonCount";
+import SkeletonRows from "./skeleton/SkeletonRows.vue";
 import FsSection from "./ui/FsSection.vue";
 import PlacementBadge from "./results/PlacementBadge.vue";
 
@@ -212,6 +226,9 @@ const emit = defineEmits(["calculate", "change", "refresh", "save", "sort"]);
 const { t } = useI18n();
 const { smAndDown: phone } = useDisplay();
 const fullTable = ref(false);
+const unfinishedCount = computed(
+  () => props.allCompetitions.filter((c) => c.status !== "final").length,
+);
 // the list follows the search box too
 const phoneRows = computed(() => {
   const text = String(search.value || "").toLowerCase();
@@ -225,6 +242,21 @@ const phoneRows = computed(() => {
   );
 });
 
+// the standings and the cup's competitions are still on their way
+const waiting = computed(() => props.loading && !props.allCompetitions.length);
+const expected = {
+  boats: useSkeletonCount(
+    "cup-standings",
+    () => (props.isResults ? props.results.length : null),
+    { fallback: 10 },
+  ),
+  unfinished: useSkeletonCount(
+    "cup-unfinished",
+    () => (props.allCompetitions.length ? unfinishedCount.value : null),
+    { fallback: 0, min: 0 },
+  ),
+};
+
 const headerOptions = computed(() => [
   { value: "locality", title: t("locality") },
   { value: "name", title: t("name") },
@@ -236,10 +268,6 @@ const showUnfinishedCompetitions = ref(false);
 const isLandscape = ref(false);
 const inkSaver = ref(getPdfInkSaver());
 const dialog = ref(false);
-
-const unfinishedCount = computed(
-  () => props.allCompetitions.filter((c) => c.status !== "final").length,
-);
 
 // Vue can't parse "[" "]" inside a dynamic slot name in the template
 function resultSlot(c) {
@@ -258,6 +286,15 @@ function download() {
 </script>
 
 <style scoped>
+/* also the height of the table's heading row */
+.cpoints__waiting {
+  padding: 56px 16px 12px;
+}
+@media (max-width: 960px) {
+  .cpoints__waiting {
+    padding-top: 4px;
+  }
+}
 .cpoints__list {
   padding: 4px 16px 12px;
 }

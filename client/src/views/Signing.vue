@@ -2,8 +2,7 @@
   <!-- /c/:id/signing: the boat list and the add/edit form side by side -->
   <div class="fs-page">
     <ErrorList :errors="errors" />
-    <v-skeleton-loader v-if="loadingSite" type="table" class="fs-panel" />
-    <div v-else class="signing">
+    <div class="signing">
       <SigneesTable
         class="signing__list"
         :signees="signees"
@@ -76,7 +75,6 @@ const route = useRoute();
 const store = useMainStore();
 
 const {
-  loadingSite,
   refreshing,
   saving,
   cup,

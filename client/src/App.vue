@@ -1,19 +1,25 @@
 <template>
-  <v-app id="app">
+  <v-app id="app" :class="{ 'app--opening': opening }">
     <AppSidebar
-      v-if="store.logged_in && !bare"
+      v-if="ready && store.logged_in && !bare"
       v-model="drawer"
       :rail="inCompetition"
     />
     <AppTopBar
-      v-if="!bare && (!store.logged_in || !mdAndUp)"
+      v-if="ready && !bare && (!store.logged_in || !mdAndUp)"
       :logged-in="store.logged_in"
       @menu="drawer = !drawer"
     />
 
     <v-main>
+      <v-progress-linear
+        v-if="!ready"
+        indeterminate
+        color="primary"
+        :aria-label="$t('loading')"
+      />
       <router-view />
-      <footer v-if="!bare" class="fs-footer">
+      <footer v-if="ready && !bare" class="fs-footer">
         2018–{{ new Date().getFullYear() }} © Jori Kosonen
       </footer>
     </v-main>
@@ -25,7 +31,7 @@
 import { computed, ref, watch } from "vue";
 import { useDisplay, useTheme } from "vuetify";
 import { useI18n } from "vue-i18n";
-import { useRoute } from "vue-router";
+import { useRoute, useRouter } from "vue-router";
 import { useMainStore } from "@/store";
 import AppSidebar from "./components/layout/AppSidebar.vue";
 import AppTopBar from "./components/layout/AppTopBar.vue";
@@ -39,6 +45,18 @@ const theme = useTheme();
 const { mdAndUp } = useDisplay();
 
 const drawer = ref(mdAndUp.value);
+
+// The sidebar or the top bar? Known only after the login check, and shown
+// together with the first page.
+const ready = ref(false);
+// the sidebar slides when it is opened, not when the app starts
+const opening = ref(true);
+useRouter()
+  .isReady()
+  .finally(() => {
+    ready.value = true;
+    setTimeout(() => (opening.value = false), 500);
+  });
 
 // competition pages (router meta) get the competition header and a narrow sidebar
 const inCompetition = computed(() => !!route.meta.competition);
@@ -64,7 +82,18 @@ if (!preferences) {
 </script>
 
 <style>
+.app--opening .v-main,
+.app--opening .v-navigation-drawer,
+.app--opening .v-app-bar {
+  transition: none !important;
+}
+/* a short page keeps the footer at the bottom of the window */
+.v-main {
+  display: flex;
+  flex-direction: column;
+}
 .fs-footer {
+  margin-top: auto;
   padding: 24px 16px 32px;
   text-align: center;
   font-size: 13px;

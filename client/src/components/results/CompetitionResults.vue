@@ -10,8 +10,11 @@
         tone="results"
       />
       <div class="cresults__actions">
+        <span v-if="live && !lastUpdated && loading" class="cresults__live"
+          ><SkeletonBar width="150px"
+        /></span>
         <span
-          v-if="lastUpdated && (liveActive || live)"
+          v-else-if="lastUpdated && (liveActive || live)"
           class="cresults__live"
           :class="{ 'cresults__live--on': liveActive }"
           role="status"
@@ -40,10 +43,11 @@
       {{ $t("results-page.provisional", { n: onWater }) }}
     </div>
 
-    <v-skeleton-loader
+    <ResultsSkeleton
       v-if="loading && !competition"
-      type="table"
-      class="fs-panel"
+      :view="tab"
+      :banner="!!expected.banner"
+      :podium="!!expected.podium"
     />
     <template v-else-if="competition">
       <ResultsPodium
@@ -289,7 +293,7 @@
 </template>
 
 <script setup>
-import { computed, defineAsyncComponent, ref, watch } from "vue";
+import { computed, defineAsyncComponent, h, ref, watch } from "vue";
 import { useI18n } from "vue-i18n";
 import { useCompetitionResults } from "@/composables/useCompetitionResults";
 import { useLivePolling } from "@/composables/useLivePolling";
@@ -303,9 +307,17 @@ import ResultsPodium from "./ResultsPodium.vue";
 import PhoneLeaderboard from "./PhoneLeaderboard.vue";
 import { useDisplay } from "vuetify";
 import PillTabs from "@/components/ui/PillTabs.vue";
+import ResultsSkeleton from "@/components/skeleton/ResultsSkeleton.vue";
+import SkeletonBar from "@/components/skeleton/SkeletonBar.vue";
+import StatsSkeleton from "@/components/skeleton/StatsSkeleton.vue";
+import { useSkeletonCount } from "@/composables/useSkeletonCount";
 
 // The statistics view brings chart.js with it: load it when opened
-const Stats = defineAsyncComponent(() => import("./Stats.vue"));
+const Stats = defineAsyncComponent({
+  loader: () => import("./Stats.vue"),
+  loadingComponent: { render: () => h(StatsSkeleton, { tiles: 5, charts: 2 }) },
+  delay: 0,
+});
 
 const props = defineProps({
   // _id of the competition to show; changing it loads the new competition
@@ -396,6 +408,19 @@ const provisional = computed(
 const podium = computed(() =>
   normal_points.value.filter((r) => Number(r.total_points) > 0).slice(0, 3),
 );
+// what the placeholder expects next time (also in CompetitionPageSkeleton)
+const expected = {
+  banner: useSkeletonCount(
+    "results-banner",
+    () => (competition.value ? Number(provisional.value) : null),
+    { fallback: 0, min: 0 },
+  ),
+  podium: useSkeletonCount(
+    "results-podium",
+    () => (competition.value ? Math.min(1, podium.value.length) : null),
+    { fallback: 1, min: 0 },
+  ),
+};
 /** The heaviest single fish of each species. */
 const biggestPerSpecies = computed(() => {
   const best = new Map();

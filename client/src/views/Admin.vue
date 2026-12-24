@@ -55,7 +55,12 @@
             class="admin__search"
           />
         </template>
-        <v-skeleton-loader v-if="loadingUsers" type="list-item-avatar@4" />
+        <SkeletonRows
+          v-if="loadingUsers"
+          avatar
+          :rows="expected.users"
+          :row-height="58"
+        />
         <UserList
           v-else-if="users.length"
           :users="users"
@@ -86,6 +91,7 @@
           :competitions="competitions"
           :search="compSearch || ''"
           :loading="loadingCompetitions"
+          :skeleton-rows="expected.competitions"
           :deleting="deleting"
           @delete="confirmDelete"
         />
@@ -99,6 +105,8 @@ import { onMounted, ref } from "vue";
 import { t } from "@/i18n";
 import { confirm } from "@/plugins/alerts";
 import { useAdmin } from "@/composables/useAdmin";
+import { useSkeletonCount } from "@/composables/useSkeletonCount";
+import SkeletonRows from "../components/skeleton/SkeletonRows.vue";
 import UserList from "../components/admin/UserList.vue";
 import AdminCompetitionsTable from "../components/admin/AdminCompetitionsTable.vue";
 import PageHead from "../components/ui/PageHead.vue";
@@ -121,6 +129,18 @@ const {
   deleteCompetition,
   copy,
 } = useAdmin();
+
+const expected = {
+  users: useSkeletonCount("users", () => users.value.length || null, {
+    fallback: 4,
+    max: 9,
+  }),
+  competitions: useSkeletonCount(
+    "all-competitions",
+    () => competitions.value.length || null,
+    { fallback: 10, max: 10 },
+  ),
+};
 
 const userSearch = ref("");
 const compSearch = ref("");

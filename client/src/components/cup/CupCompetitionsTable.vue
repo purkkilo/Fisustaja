@@ -8,6 +8,9 @@
     :loading="loading"
     density="comfortable"
   >
+    <template v-if="!competitions.length" #loading>
+      <SkeletonRows :rows="skeletonRows" :row-height="phone ? 96 : 54" />
+    </template>
     <template #[`item.start_date`]="{ item }">
       <span class="fs-num">{{
         formatDateToLocaleDateString(item.start_date)
@@ -66,6 +69,8 @@
 <script setup>
 import { computed } from "vue";
 import { useI18n } from "vue-i18n";
+import { useDisplay } from "vuetify";
+import SkeletonRows from "../skeleton/SkeletonRows.vue";
 import { formatDateToLocaleDateString } from "@/utils/format";
 import { competitionPath } from "@/utils/routes";
 
@@ -73,12 +78,14 @@ defineProps({
   competitions: { type: Array, required: true },
   search: { type: String, default: "" },
   loading: { type: Boolean, default: false },
+  skeletonRows: { type: Number, default: 5 },
 });
 
 const publishLink = (item) =>
   competitionPath(item._id, "overview", { publish: 1 });
 
 const { t } = useI18n();
+const { smAndDown: phone } = useDisplay();
 
 const columns = computed(() => [
   { key: "start_date", title: t("date") },
