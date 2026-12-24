@@ -49,7 +49,7 @@ The results used as example data come from [savo-karjalacup](https://www.savokar
 npm run dev
 ```
 
-This runs the API with nodemon on port 5000 and the Vite dev server on http://localhost:8080, which proxies `/api` to the API. You can also run them separately with `npm run server` in the root and `npm run dev` in `client`.
+This runs the API on port 5000 and the Vite dev server on http://localhost:8080, which proxies `/api` to the API. The API restarts by itself when its code or `server/.env` changes (Node's watch mode). You can also run them separately with `npm run dev:server` and `npm run dev:client`.
 
 ### Production
 

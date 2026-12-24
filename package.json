@@ -8,8 +8,9 @@
   "private": true,
   "scripts": {
     "start": "node --env-file=server/.env server/index.js",
-    "server": "nodemon --env-file=server/.env server/index.js",
-    "dev": "concurrently \" cd server && nodemon --env-file=.env index.js\" \"cd client && npm run serve\"",
+    "dev": "concurrently -k -n server,client -c blue,green npm:dev:server npm:dev:client",
+    "dev:server": "node --watch --env-file=server/.env server/index.js",
+    "dev:client": "npm --prefix client run dev",
     "build-app": "cd client && npm run build",
     "test": "npm run test:server && npm --prefix client test",
     "test:server": "node --test server/test/*.test.js"
@@ -27,7 +28,6 @@
     "passport-jwt": "^4.0.1"
   },
   "devDependencies": {
-    "concurrently": "^9.0.1",
-    "nodemon": "^3.1.7"
+    "concurrently": "^9.0.1"
   }
 }
