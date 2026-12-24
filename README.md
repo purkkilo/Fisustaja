@@ -23,7 +23,7 @@ The results used as example data come from [savo-karjalacup](https://www.savokar
 |          |                                                                        |
 | -------- | ---------------------------------------------------------------------- |
 | Frontend | Vue 3.5, Vuetify 4, Pinia, Vue Router, vue-i18n, Chart.js, jsPDF, Vite |
-| Backend  | Node.js, Express 4, MongoDB with Mongoose 8, Passport (JWT)            |
+| Backend  | Node.js, Express 4, MongoDB with Mongoose 9, Passport (JWT)            |
 | Tests    | Node's built-in test runner (API), Vitest (client helpers)             |
 
 ## Getting started
