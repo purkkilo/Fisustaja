@@ -144,7 +144,7 @@ function rowProps({ item }) {
   padding: 2px 12px;
   border-radius: 999px;
   background: rgb(var(--v-theme-signing));
-  color: #ffffff;
+  color: rgb(var(--v-theme-on-signing));
   font-family: var(--fs-font);
   font-size: 15px;
 }

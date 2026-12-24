@@ -300,7 +300,7 @@ useLivePolling(refresh, {
   height: 72px;
   border-radius: 16px;
   background: rgb(var(--v-theme-weighing));
-  color: #ffffff;
+  color: rgb(var(--v-theme-on-weighing));
   font-size: 36px;
 }
 .boat__who {
@@ -352,6 +352,9 @@ useLivePolling(refresh, {
   background: rgba(0, 0, 0, 0.2);
   font: inherit;
   font-size: 12px;
+}
+.v-theme--dark .boat__kbd {
+  background: rgba(var(--v-theme-on-weighing), 0.14);
 }
 .boat__empty {
   padding: 56px 32px;

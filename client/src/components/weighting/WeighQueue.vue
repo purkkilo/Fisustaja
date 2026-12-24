@@ -173,7 +173,7 @@ function submitSearch() {
   padding: 2px 12px;
   border-radius: 999px;
   background: rgb(var(--v-theme-weighing));
-  color: #ffffff;
+  color: rgb(var(--v-theme-on-weighing));
   font-weight: 700;
 }
 .queue__list {
@@ -201,7 +201,7 @@ function submitSearch() {
 .queue__boat--active {
   border: 0;
   background: rgb(var(--v-theme-weighing));
-  color: #ffffff;
+  color: rgb(var(--v-theme-on-weighing));
   font-weight: 700;
 }
 .queue__names {
@@ -213,6 +213,9 @@ function submitSearch() {
   font-size: 13px;
   font-weight: 400;
   opacity: 0.75;
+}
+.v-theme--dark .queue__boat--active .queue__temp {
+  opacity: 1;
 }
 .queue__badge {
   display: inline-flex;
