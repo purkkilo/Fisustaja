@@ -7,7 +7,7 @@
       class="podium__card"
       :class="{ 'podium__card--first': i === 0 }"
     >
-      <PlacementBadge :placement="row.placement" class="podium__badge" />
+      <PlacementBadge :placement="row.placement" />
       <div class="podium__who">
         <span class="font-weight-bold">{{ row.captain_name }}</span>
         <span class="text-body-small podium__meta"
@@ -18,7 +18,9 @@
         >
       </div>
       <span class="fs-display fs-num podium__points">{{
-        Number(row.total_points).toLocaleString("fi-FI")
+        $t("results-page.points-value", {
+          n: Number(row.total_points).toLocaleString("fi-FI"),
+        })
       }}</span>
     </li>
   </ol>
@@ -54,13 +56,8 @@ defineProps({ rows: { type: Array, default: () => [] } });
   border: 2px solid rgba(var(--v-theme-results), 0.35);
 }
 .podium__card--first {
-  background: rgb(var(--v-theme-results));
-  color: rgb(var(--v-theme-on-results));
-  border-color: transparent;
-}
-.podium__card--first .podium__badge {
-  background: #ffffff;
-  color: #8a4b0f;
+  background: rgb(var(--v-theme-lake));
+  color: #ffffff;
 }
 .podium__who {
   display: flex;
@@ -73,5 +70,6 @@ defineProps({ rows: { type: Array, default: () => [] } });
 }
 .podium__points {
   font-size: 28px;
+  white-space: nowrap;
 }
 </style>

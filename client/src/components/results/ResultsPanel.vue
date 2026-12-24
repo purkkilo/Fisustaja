@@ -1,5 +1,5 @@
 <template>
-  <!-- A results table in an amber-headed panel, with optional sub-views,
+  <!-- A results table in a navy-headed panel, with optional sub-views,
        search and PDF download -->
   <section class="fs-panel rpanel" :aria-labelledby="titleId">
     <div class="rpanel__head">
@@ -77,8 +77,8 @@ const titleId = useId();
   justify-content: space-between;
   gap: 12px;
   padding: 14px 24px;
-  background: rgb(var(--v-theme-amber));
-  color: #3b2604;
+  background: rgb(var(--v-theme-lake));
+  color: #ffffff;
 }
 .rpanel__head h2 {
   margin: 0;
@@ -99,8 +99,8 @@ const titleId = useId();
   padding: 4px 24px 16px;
 }
 .rpanel :deep(.rpanel__chip--on) {
-  background: rgb(var(--v-theme-amber));
-  color: #3b2604;
+  background: rgb(var(--v-theme-results));
+  color: rgb(var(--v-theme-on-results));
   border-color: transparent;
 }
 </style>

@@ -12,7 +12,9 @@
         <span class="font-weight-bold">{{ row.captain }}</span>
         <span class="fs-muted text-body-small">{{ detailText(row) }}</span>
       </span>
-      <span class="fs-num pboard__points">{{ format(row.points) }}</span>
+      <span class="fs-num pboard__points">{{
+        $t("results-page.points-value", { n: format(row.points) })
+      }}</span>
     </li>
   </ol>
   <p v-else class="fs-muted">
@@ -85,5 +87,6 @@ const format = (n) => Number(n || 0).toLocaleString("fi-FI");
 .pboard__points {
   font-size: 18px;
   font-weight: 700;
+  white-space: nowrap;
 }
 </style>

@@ -489,6 +489,7 @@
     "undone": "Boat {n}: the save was undone."
   },
   "results-page": {
+    "points-value": "{n} p",
     "views": "Results view",
     "leaderboard": "Leaderboard",
     "provisional": "Provisional results – {n} boats still on the water. Placements may change.",

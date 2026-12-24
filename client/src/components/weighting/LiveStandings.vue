@@ -19,8 +19,8 @@
           >{{ row.captain_name }}
           <span class="live__no fs-num">#{{ row.boat_number }}</span></span
         >
-        <span class="font-weight-bold fs-num">{{
-          format(row.total_points)
+        <span class="font-weight-bold fs-num text-no-wrap">{{
+          $t("results-page.points-value", { n: format(row.total_points) })
         }}</span>
       </li>
       <li v-if="!rows.length" class="fs-muted py-3">{{ $t("no-results") }}</li>
@@ -77,8 +77,8 @@ const format = (n) => Number(n).toLocaleString("fi-FI");
   align-items: baseline;
   gap: 8px;
   padding: 16px 20px;
-  background: rgb(var(--v-theme-amber));
-  color: #3b2604;
+  background: rgb(var(--v-theme-lake));
+  color: #ffffff;
 }
 .live__head h2 {
   margin: 0;

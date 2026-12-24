@@ -63,8 +63,8 @@ const titleId = useId();
   background: rgb(var(--v-theme-weighing-soft));
 }
 .fs-section__head--results {
-  background: rgb(var(--v-theme-amber));
-  color: #3b2604;
+  background: rgb(var(--v-theme-lake));
+  color: #ffffff;
 }
 .fs-section__head--lake {
   background: rgb(var(--v-theme-lake));

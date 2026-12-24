@@ -489,6 +489,7 @@
     "undone": "Veneen {n} tallennus kumottu."
   },
   "results-page": {
+    "points-value": "{n} p",
     "views": "Tulosnäkymä",
     "leaderboard": "Tulostaulu",
     "provisional": "Väliaikatulokset – {n} venettä vielä vesillä. Sijoitukset voivat muuttua.",

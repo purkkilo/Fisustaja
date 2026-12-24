@@ -71,8 +71,8 @@ defineProps({
 }
 .pill-tabs__item--on-results,
 .pill-tabs__item--on-results:hover:not(:disabled) {
-  background: rgb(var(--v-theme-amber));
-  color: #3b2604;
+  background: rgb(var(--v-theme-results));
+  color: rgb(var(--v-theme-on-results));
   font-weight: 700;
 }
 .pill-tabs__item--on-signing,

@@ -6,7 +6,7 @@
       <v-switch
         v-model="autoRefresh"
         :label="$t('results-page.auto-refresh')"
-        color="results"
+        color="amber"
         density="compact"
         hide-details
         inset

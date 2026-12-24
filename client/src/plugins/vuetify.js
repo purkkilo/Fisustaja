@@ -19,7 +19,7 @@ const preferences = JSON.parse(localStorage.getItem("preferences") || "{}");
 
 // Redesign (design canvas "Fisustaja redesign"): lake palette with one
 // colour per race-day step: signing = reed green, weighing = lake blue,
-// results = amber.
+// results = lake navy with gold (gold: results-soft, amber and the medals).
 const field = { variant: "outlined", color: "primary", rounded: "lg" };
 
 export default createVuetify({
@@ -60,7 +60,7 @@ export default createVuetify({
           "signing-soft": "#E3EEDD",
           weighing: "#2A74A0",
           "weighing-soft": "#DCEAF2",
-          results: "#A5561A",
+          results: "#13344A",
           "results-soft": "#FBF0DC",
           amber: "#F2C46D",
           lake: "#13344A",
@@ -88,7 +88,7 @@ export default createVuetify({
           "signing-soft": "#22351E",
           weighing: "#5AA7D6",
           "weighing-soft": "#16344A",
-          results: "#F2C46D",
+          results: "#9FC3DA",
           "results-soft": "#3A2B12",
           amber: "#F2C46D",
           // lighter than the page, so the header and its open tab stand apart
