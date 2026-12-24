@@ -209,48 +209,34 @@ export function calculateNormalResults(competition, signees) {
   return { signees: [...placed, ...onWater], normal_points, normal_weights };
 }
 
-export function calculateTeamResults(competition) {
-  let signees = competition.signees;
-  var team_names = [];
-  let team_results = [];
-  // Get all the team names
-  signees.forEach((signee) => {
-    if (signee.team !== "-" && signee.team !== null) {
-      team_names.push(signee.team);
-    }
-  });
-  // Only unique ones needed
-  team_names = [...new Set(team_names)];
-
-  // Get all the members of each team and add up their points
-  team_names.forEach((team_name) => {
-    let team = signees.filter((signee) => signee.team == team_name);
-    let team_points = 0;
-    let members = [];
-
-    team.forEach((member) => {
-      members.push(member.captain_name);
-      team_points += member.total_points;
-    });
-
-    // If there aren't 3 members in a team, add "-"'s as members for nicer looking table
-    if (members.length === 1) {
-      members.push("-");
-      members.push("-");
-    }
-    if (members.length === 2) {
-      members.push("-");
-    }
-    team_results.push({
-      name: team_name,
-      captain_name_1: members[0],
-      captain_name_2: members[1],
-      captain_name_3: members[2],
-      points: team_points.toLocaleString(),
-    });
-  });
-
-  return team_results;
+/**
+ * Team results: every member's points count, best team first, and equal
+ * points share a placement. Three name columns; a fourth member and on are
+ * listed in the last one.
+ * @param {object[]} signees boats with their team and total_points
+ */
+export function calculateTeamResults(signees) {
+  const teams = new Map();
+  for (const signee of signees) {
+    if (!signee.team || signee.team === "-") continue;
+    if (!teams.has(signee.team)) teams.set(signee.team, []);
+    teams.get(signee.team).push(signee);
+  }
+  const results = [...teams].map(([name, members]) => ({
+    name,
+    captain_name_1: members[0].captain_name,
+    captain_name_2: members[1]?.captain_name ?? "-",
+    captain_name_3:
+      members
+        .slice(2)
+        .map((m) => m.captain_name)
+        .join(", ") || "-",
+    total_points: members.reduce(
+      (sum, m) => sum + (Number(m.total_points) || 0),
+      0,
+    ),
+  }));
+  return rankByPoints(results);
 }
 
 // Calculate "Suurimmat Kalat"

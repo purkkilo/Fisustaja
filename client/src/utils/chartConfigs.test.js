@@ -4,6 +4,7 @@ import {
   catchByCompetitionChart,
   catchTimelineChart,
   pointsSpreadChart,
+  shortenBoatLabel,
   speciesChart,
   standingsRaceChart,
   topBoatsChart,
@@ -65,6 +66,20 @@ describe("chart configs", () => {
     expect(c.options.plugins.tooltip.callbacks.footer([{ dataIndex: 0 }])).toBe(
       "total-big: 2 200 p",
     );
+  });
+
+  it("top boats: a long name is cut from its end, only when it must be", () => {
+    const label = "8. Pekka Pitkäniemi-Hartikainen (34)";
+    const upTo = (n) => (text) => text.length <= n;
+    expect(shortenBoatLabel(label, upTo(40))).toBe(label);
+    expect(shortenBoatLabel(label, upTo(29))).toBe(
+      "8. Pekka Pitkäniemi-Har… (34)",
+    );
+    expect(shortenBoatLabel("Ari (Jr) Virtanen (5)", upTo(14))).toBe(
+      "Ari (Jr)… (5)",
+    );
+    // no room at all: still ends
+    expect(shortenBoatLabel(label, () => false)).toBe("8… (34)");
   });
 
   it("points spread: the no-catch bar is grey and labelled", () => {

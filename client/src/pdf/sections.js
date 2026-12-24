@@ -33,6 +33,9 @@ export function beginSection(doc, { title, cup, time, heading, newPage }) {
   return addSectionTitle(doc, heading, y);
 }
 
+// a boat still on the water has no placement
+const placeText = (placement) => (placement == null ? "–" : `${placement}.`);
+
 export function columnsNormalPoints(competition) {
   const columns = [
     t("placement"),
@@ -49,7 +52,7 @@ export function columnsNormalPoints(competition) {
 export function rowsNormalPoints(normal_points, competition) {
   return normal_points.map((b) => {
     const row = [
-      `${b.placement ?? "–"}.`,
+      placeText(b.placement),
       `(${b.boat_number})`,
       b.captain_name,
       b.temp_captain_name,
@@ -73,11 +76,7 @@ export function columnsNormalFishes(fish_names) {
 
 export function rowsNormalFishes(normal_weights, competition) {
   return normal_weights.map((b) => {
-    const row = [
-      `${b.placement ?? "–"}.`,
-      `(${b.boat_number})`,
-      b.captain_name,
-    ];
+    const row = [placeText(b.placement), `(${b.boat_number})`, b.captain_name];
     competition.fishes.forEach((f) => {
       const fish = b.fishes.find((item) => item.id === f.id);
       row.push(fish ? fish.weights.toLocaleString() : "-");
@@ -100,8 +99,8 @@ export function columnsTeam() {
 
 export function rowsTeam(team_results) {
   return team_results.map((b) => [
-    `${b.placement ?? "–"}.`,
-    b.team,
+    placeText(b.placement),
+    b.name,
     b.captain_name_1 ?? "",
     b.captain_name_2 ?? "",
     b.captain_name_3 ?? "",
@@ -145,6 +144,25 @@ export function rowsBiggestFishes(results, mode = "all") {
   ]);
 }
 
+/** The biggest fish or catches of one species. */
+export function columnsOneSpecies() {
+  return [
+    t("placement"),
+    t("boat-number"),
+    t("captain-name"),
+    `${t("weight")} (g)`,
+  ];
+}
+
+export function rowsOneSpecies(results) {
+  return results.map((f) => [
+    `${f.placement}.`,
+    `(${f.boat_number})`,
+    f.captain_name,
+    f.weight.toLocaleString(),
+  ]);
+}
+
 export function columnsBiggestAmounts(mode = "all") {
   if (mode === "winners") {
     return [
@@ -166,14 +184,31 @@ export function rowsBiggestAmounts(results) {
   ]);
 }
 
-export function renderTableSection(
-  doc,
-  { title, cup, time, heading, columns, rows, newPage = false },
-) {
-  if (!rows?.length) return null;
-  const startY = beginSection(doc, { title, cup, time, heading, newPage });
-  addAutoTable(doc, { head: [columns], body: rows, startY: startY + 3 });
-  return doc.lastAutoTable.finalY;
+/**
+ * Writes tables one after another. Each starts a new page, but one that
+ * continues the previous subject goes under it when there is room.
+ * @param {{ title, cup, time }} head the header of the pages
+ */
+export function tableWriter(doc, head) {
+  let started = false;
+  return {
+    /** Has anything been written yet? */
+    get started() {
+      return started;
+    },
+    table({ heading, columns, rows, continues = false }) {
+      if (!rows?.length) return;
+      const bottom = doc.internal.pageSize.getHeight() - 18; // footer
+      const below = started ? doc.lastAutoTable.finalY + 14 : 0;
+      // room for the heading, the column titles and a few rows
+      const fits = continues && started && below + 50 <= bottom;
+      const startY = fits
+        ? addSectionTitle(doc, heading, below)
+        : beginSection(doc, { ...head, heading, newPage: started });
+      addAutoTable(doc, { head: [columns], body: rows, startY: startY + 3 });
+      started = true;
+    },
+  };
 }
 
 export function fishSpecsRows(competition) {
@@ -265,7 +300,16 @@ export function renderStatsSection(
       doc.text(doc.splitTextToSize(t(chart.title), w)[0], x, y + 3);
       doc.setFont(PDF.font, "normal");
       addChartFrame(doc, x + 3, y + titleH + 3, w - 6, h - 6);
-      doc.addImage(images[chart.id], "PNG", x, y + titleH, w, h);
+      doc.addImage(
+        images[chart.id],
+        "PNG",
+        x,
+        y + titleH,
+        w,
+        h,
+        undefined,
+        "FAST", // compressed: megabytes smaller
+      );
     });
     y += titleH + h + 10;
   }
@@ -276,7 +320,7 @@ export function renderStatsSection(
     t("fish"),
     t("multiplier"),
     t("min-size"),
-    t("comp-overview.gotten-fish"),
+    t("total-weights"),
   ];
   const specsBody = fishSpecsRows(competition);
   addAutoTable(doc, {
@@ -300,22 +344,17 @@ export function optionLabel(item) {
   return item === "all" || item === "winners" ? t(item) : item;
 }
 
-export function computeBiggest(
-  biggest_fishes,
-  biggest_amounts,
-  fish_names,
-  selected_fish,
-  selected_amount,
-) {
+/** One species' biggest fish and catches. The entries are copied: working
+ *  out their placements must not change the tables on screen. */
+export function biggestOfSpecies(fishes, amounts, fish_names, name) {
+  const copies = (list) => (list ?? []).map((item) => ({ ...item }));
   return {
-    fishes: calculateBiggestFishes(biggest_fishes, fish_names, selected_fish)
-      .results,
+    fishes: calculateBiggestFishes(copies(fishes), fish_names, name).results,
     amounts: calculateBiggestAmounts(
-      biggest_amounts,
-      selected_amount,
+      { [name]: copies(amounts[name]) },
+      name,
       fish_names,
     ).results,
-    label: optionLabel(selected_fish),
   };
 }
 

@@ -12,8 +12,10 @@
     <template #[`item.name`]="{ item }">
       <span class="font-weight-bold">{{ item.name }}</span>
     </template>
-    <template #[`item.points`]="{ item }">
-      <span class="font-weight-bold fs-num">{{ item.points }} p</span>
+    <template #[`item.total_points`]="{ item }">
+      <span class="font-weight-bold fs-num">{{
+        Number(item.total_points).toLocaleString("fi-FI")
+      }}</span>
     </template>
     <template #no-data>
       <span class="fs-muted">{{ $t("no-results") }}</span>
@@ -35,6 +37,9 @@ const props = defineProps({
 });
 const { t } = useI18n();
 const columns = computed(() =>
-  props.headers.map((h) => ({ ...h, title: t(h.title) })),
+  props.headers.map(({ number, ...h }) => ({
+    ...h,
+    title: number ? `${t(h.title)} ${number}` : t(h.title),
+  })),
 );
 </script>

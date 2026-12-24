@@ -9,8 +9,14 @@ import {
   calculateBiggestAmounts,
   calculateBiggestFishes,
   calculateNormalResults,
+  calculateTeamResults,
 } from "@/utils/results";
-import { getPdfInkSaver, setPdfInkSaver } from "@/utils/pdfPreferences";
+import {
+  getPdfInkSaver,
+  getPdfLandscape,
+  setPdfInkSaver,
+  setPdfLandscape,
+} from "@/utils/pdfPreferences";
 import { showToast as notify } from "@/composables/useToast";
 import { toast } from "@/composables/useToast";
 
@@ -39,10 +45,10 @@ const CUP_HEADERS = [
 const TEAM_HEADERS = [
   { title: "placement", key: "placement" },
   { title: "team", key: "name" },
-  { title: "name", key: "captain_name_1" },
-  { title: "name", key: "captain_name_2" },
-  { title: "name", key: "captain_name_3" },
-  { title: "points", key: "points" },
+  { title: "member", number: 1, key: "captain_name_1" },
+  { title: "member", number: 2, key: "captain_name_2" },
+  { title: "member", number: 3, key: "captain_name_3" },
+  { title: "points", key: "total_points" },
 ];
 const SIGNEE_HEADERS = [
   { title: "boat-number", key: "boat_number" },
@@ -51,22 +57,6 @@ const SIGNEE_HEADERS = [
   { title: "locality", key: "locality" },
   { title: "starting-place", key: "starting_place" },
 ];
-
-/** Equal results share a placement (1, 2, 2, 4...). */
-function assignPlacements(items, key) {
-  let placement = 1;
-  let lastValue = null;
-  let lastPlacement = null;
-  for (const item of items) {
-    if (item[key] === lastValue) {
-      item.placement = lastPlacement;
-    } else {
-      item.placement = lastPlacement = placement;
-      lastValue = item[key];
-    }
-    placement++;
-  }
-}
 
 /**
  * Loads one competition with its signees and catches, and calculates every
@@ -197,10 +187,6 @@ export function useCompetitionResults({ publicOnly = false } = {}) {
       signee_headers.value = found.isTeamCompetition
         ? [...SIGNEE_HEADERS, { title: "team", key: "team" }]
         : [...SIGNEE_HEADERS];
-      team_results.value = found.isTeamCompetition
-        ? found.team_results || []
-        : [];
-      assignPlacements(team_results.value, "points");
 
       calculateAll();
       // a public visitor's page must not change the organizer's current competition
@@ -251,6 +237,9 @@ export function useCompetitionResults({ publicOnly = false } = {}) {
     );
     normal_points.value = calculated.normal_points;
     normal_weights.value = calculated.normal_weights;
+    team_results.value = isTeamCompetition.value
+      ? calculateTeamResults(signees.value)
+      : [];
     switchNormalResults();
     switchBiggestFishes();
     switchBiggestAmounts();
@@ -300,30 +289,28 @@ export function useCompetitionResults({ publicOnly = false } = {}) {
     item === "all" || item === "winners" ? t(item) : item;
 
   // ---- PDF ----
-  const pdf = ref(null); // which table to export
-  const isLandscape = ref(false);
+  const isLandscape = ref(getPdfLandscape());
   const inkSaver = ref(getPdfInkSaver());
-  const selected_print = ref([]);
-  const orientation = () => (isLandscape.value ? "landscape" : "portrait");
-
+  watch(isLandscape, (value) => setPdfLandscape(value));
   watch(inkSaver, (value) => setPdfInkSaver(value));
+  const orientation = () => (isLandscape.value ? "landscape" : "portrait");
+  const makingPdf = ref(false);
+  // the statistics are drawn out of sight while a PDF needs their charts
+  const drawCharts = ref(false);
 
-  async function restoreChartsAfterPdf() {
+  async function restoreCharts() {
     const { applyChartThemeColors, setChartsResponsive } =
       await loadLiveCharts();
     applyChartThemeColors(theme.current.value.dark);
     setChartsResponsive();
   }
 
-  /** Mount the stats tab and wait until Chart.js canvases exist. */
-  async function ensureStatsChartsMounted() {
-    const previous = tab.value;
-    if (previous !== "stats") {
-      tab.value = "stats";
-      await nextTick();
-    }
-    // Wait until both canvases exist (the stats view and chart.js load
-    // on demand, so the first time can take a moment) or time out
+  /** Draw the statistics' charts and wait until they are there. */
+  async function chartsReady() {
+    drawCharts.value = true;
+    await nextTick();
+    // the statistics and chart.js load on demand, so the first time can
+    // take a moment
     const deadline = Date.now() + 5000;
     while (Date.now() < deadline) {
       const species = document.getElementById("species_chart");
@@ -335,28 +322,41 @@ export function useCompetitionResults({ publicOnly = false } = {}) {
     await new Promise((resolve) =>
       requestAnimationFrame(() => requestAnimationFrame(resolve)),
     );
-    return previous;
   }
 
-  async function savePdf() {
-    setPdfInkSaver(inkSaver.value);
-    const { saveAsPDF, saveStatsAsPDF } = await loadPdf();
-    if (pdf.value === "Tilastoja") {
-      const previous = await ensureStatsChartsMounted();
-      try {
-        await saveStatsAsPDF(
-          pdf.value,
+  /** One PDF at a time; `charts`: it has the statistics in it. */
+  async function makePdf(make, { charts = false } = {}) {
+    if (makingPdf.value) return;
+    makingPdf.value = true;
+    try {
+      const pdf = await loadPdf();
+      if (charts) await chartsReady();
+      const { chartsLoaded = true } = (await make(pdf)) ?? {};
+      if (!chartsLoaded) notify("errors.charts-missing", { type: "error" });
+    } catch (err) {
+      console.error(err);
+      notify("errors.pdf-failed", { type: "error" });
+    } finally {
+      if (charts) await restoreCharts();
+      drawCharts.value = false;
+      makingPdf.value = false;
+    }
+  }
+
+  const statsPdf = () =>
+    makePdf(
+      ({ saveStatsAsPDF }) =>
+        saveStatsAsPDF(
           orientation(),
           competition.value,
           signees.value,
           hasGottenFishCount.value,
-        );
-      } finally {
-        await restoreChartsAfterPdf();
-        tab.value = previous;
-      }
-      return;
-    }
+        ),
+      { charts: true },
+    );
+
+  /** The table on screen, as it is chosen there. */
+  function tablePdf(table) {
     const titles = {
       "#normal-table": () =>
         `${t("normal-results")} (${t(selected_normal.value)})`,
@@ -366,55 +366,45 @@ export function useCompetitionResults({ publicOnly = false } = {}) {
       "#biggest-amounts-table": () =>
         `${t("biggest-amounts")} (${optionLabel(selected_biggest_amount.value)})`,
     };
-    await saveAsPDF(
-      titles[pdf.value]?.() ?? "",
-      pdf.value,
-      orientation(),
-      competition.value,
-      signees.value,
-      selected_normal.value,
-      selected_biggest_fish.value,
-      selected_biggest_amount.value,
-      normal_points.value,
-      normal_weights.value,
-      biggest_fishes_results.value,
-      biggest_amounts_results.value,
-      team_results.value,
-      table_fish_names.value,
+    return makePdf(({ saveAsPDF }) =>
+      saveAsPDF(
+        titles[table](),
+        table,
+        orientation(),
+        competition.value,
+        signees.value,
+        selected_normal.value,
+        selected_biggest_fish.value,
+        selected_biggest_amount.value,
+        normal_points.value,
+        normal_weights.value,
+        biggest_fishes_results.value,
+        biggest_amounts_results.value,
+        team_results.value,
+        table_fish_names.value,
+      ),
     );
   }
 
-  async function saveSelectedPdfs() {
-    if (!selected_print.value.length) return;
-    setPdfInkSaver(inkSaver.value);
-    const { saveAllAsPDF } = await loadPdf();
-    const previous = selected_print.value.includes("stats")
-      ? await ensureStatsChartsMounted()
-      : tab.value;
-
-    let r = null;
-    try {
-      r = await saveAllAsPDF(
-        previous,
-        orientation(),
-        selected_biggest_fish.value,
-        selected_biggest_amount.value,
-        selected_print.value,
-        competition.value,
-        signees.value,
-        hasGottenFishCount.value,
-        biggest_fishes.value,
-        biggest_amounts.value,
-        normal_points.value,
-        normal_weights.value,
-        team_results.value,
-        table_fish_names.value,
-      );
-    } finally {
-      await restoreChartsAfterPdf();
-      tab.value = r?.tab || previous;
-    }
-    if (!r.chartsLoaded) notify("errors.charts-missing", { type: "error" });
+  /** Every table and the statistics in one PDF. */
+  function allPdf() {
+    const charts = hasGottenFishCount.value > 0;
+    return makePdf(
+      ({ saveAllAsPDF }) =>
+        saveAllAsPDF(orientation(), {
+          competition: competition.value,
+          signees: signees.value,
+          hasGottenFishCount: hasGottenFishCount.value,
+          biggest_fishes: biggest_fishes.value,
+          biggest_amounts: biggest_amounts.value,
+          normal_points: normal_points.value,
+          normal_weights: normal_weights.value,
+          team_results: team_results.value,
+          fish_names: table_fish_names.value,
+          stats: charts,
+        }),
+      { charts },
+    );
   }
 
   return {
@@ -444,10 +434,10 @@ export function useCompetitionResults({ publicOnly = false } = {}) {
     biggest_amounts_results,
     biggest_amounts_headers,
     selected_biggest_amount,
-    pdf,
     isLandscape,
     inkSaver,
-    selected_print,
+    makingPdf,
+    drawCharts,
     lastUpdated,
     // actions
     load,
@@ -457,7 +447,8 @@ export function useCompetitionResults({ publicOnly = false } = {}) {
     switchBiggestFishes,
     switchBiggestAmounts,
     optionLabel,
-    savePdf,
-    saveSelectedPdfs,
+    statsPdf,
+    tablePdf,
+    allPdf,
   };
 }

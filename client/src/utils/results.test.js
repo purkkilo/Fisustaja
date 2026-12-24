@@ -98,30 +98,46 @@ describe("rankByPoints", () => {
 });
 
 describe("calculateTeamResults", () => {
-  it("sums members' points per team and pads teams to three names", () => {
-    const teams = calculateTeamResults({
-      signees: [
-        signee(1, 100, { team: "Hauet" }),
-        signee(2, 50, { team: "Hauet" }),
-        signee(3, 70, { team: "Ahvenet" }),
-        signee(4, 999, { team: "-" }),
-      ],
-    });
+  it("sums every member's points, best team first", () => {
+    const teams = calculateTeamResults([
+      signee(3, 70, { team: "Ahvenet" }),
+      signee(1, 100, { team: "Hauet" }),
+      signee(2, 50, { team: "Hauet" }),
+      signee(4, 999, { team: "-" }),
+      signee(5, 999, { team: null }),
+      signee(6, 999),
+    ]);
     expect(teams).toEqual([
       {
+        placement: 1,
         name: "Hauet",
         captain_name_1: "Captain 1",
         captain_name_2: "Captain 2",
         captain_name_3: "-",
-        points: (150).toLocaleString(),
+        total_points: 150,
       },
       {
+        placement: 2,
         name: "Ahvenet",
         captain_name_1: "Captain 3",
         captain_name_2: "-",
         captain_name_3: "-",
-        points: (70).toLocaleString(),
+        total_points: 70,
       },
     ]);
+  });
+
+  it("shares a placement on equal points and names every member", () => {
+    const teams = calculateTeamResults([
+      signee(1, 10, { team: "A" }),
+      signee(2, 40, { team: "B" }),
+      ...[3, 4, 5, 6].map((n) => signee(n, 10, { team: "C" })),
+    ]);
+    expect(teams.map((r) => [r.placement, r.name])).toEqual([
+      [1, "B"],
+      [1, "C"],
+      [3, "A"],
+    ]);
+    expect(teams[1].captain_name_3).toBe("Captain 5, Captain 6");
   });
 });

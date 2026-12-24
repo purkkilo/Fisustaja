@@ -92,7 +92,7 @@
           prepend-icon="mdi-file-pdf-box"
           :loading="loading"
           :disabled="!biggest_amounts.length"
-          @click="emit('dialog', { pdf: 'Tilastoja', pdfDialog: true })"
+          @click="emit('pdf')"
           >PDF</v-btn
         >
       </template>
@@ -171,7 +171,7 @@ const props = defineProps({
   loading: { type: Boolean, default: false },
   biggest_amounts: { type: [Object, Array], default: () => ({}) },
 });
-const emit = defineEmits(["dialog"]);
+const emit = defineEmits(["pdf"]);
 
 const { t, locale } = useI18n();
 const palette = useChartPalette();

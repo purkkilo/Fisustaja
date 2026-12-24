@@ -28,13 +28,48 @@
           }}</span>
         </span>
         <slot name="actions" :competition="competition" :loading="loading" />
-        <v-btn
-          color="results"
-          prepend-icon="mdi-file-pdf-box"
-          :disabled="!hasResults || !competition"
-          @click="printDialog = true"
-          >{{ $t("download-all-results") }}</v-btn
-        >
+        <div class="cresults__pdf">
+          <v-btn
+            color="results"
+            prepend-icon="mdi-file-pdf-box"
+            :disabled="!hasResults || !competition"
+            :loading="makingPdf"
+            :title="$t('results-page.pdf-all-help')"
+            @click="allPdf"
+            >{{ $t("download-all-results") }}</v-btn
+          >
+          <v-menu :close-on-content-click="false" location="bottom end">
+            <template #activator="{ props: menu }">
+              <v-btn
+                v-bind="menu"
+                icon="mdi-cog-outline"
+                variant="text"
+                density="comfortable"
+                :aria-label="$t('pdf-settings')"
+                :title="$t('pdf-settings')"
+              />
+            </template>
+            <v-card class="cresults__paper" :title="$t('pdf-settings')">
+              <v-card-text class="pt-0">
+                <v-switch
+                  v-model="isLandscape"
+                  :label="$t('pdf-landscape')"
+                  color="results"
+                  hide-details
+                />
+                <v-switch
+                  v-model="inkSaver"
+                  :label="$t('pdf-ink-saver')"
+                  color="results"
+                  hide-details
+                />
+                <p class="fs-muted text-body-small mt-2">
+                  {{ $t("results-page.pdf-settings-help") }}
+                </p>
+              </v-card-text>
+            </v-card>
+          </v-menu>
+        </div>
       </div>
     </div>
 
@@ -70,7 +105,7 @@
               switchNormalResults();
             }
           "
-          @pdf="openPdf('#normal-table')"
+          @pdf="tablePdf('#normal-table')"
         >
           <template #default="{ search }">
             <!-- phones: a list first, the full table on request -->
@@ -111,7 +146,7 @@
           :title="$t('team-comp')"
           searchable
           :pdf="!!team_results.length"
-          @pdf="openPdf('#team-table')"
+          @pdf="tablePdf('#team-table')"
         >
           <template #default="{ search }">
             <TeamComp
@@ -137,7 +172,7 @@
               switchBiggestFishes();
             }
           "
-          @pdf="openPdf('#biggest-fishes-table')"
+          @pdf="tablePdf('#biggest-fishes-table')"
         >
           <template #default="{ search }">
             <BiggestFishes
@@ -163,7 +198,7 @@
               switchBiggestAmounts();
             }
           "
-          @pdf="openPdf('#biggest-amounts-table')"
+          @pdf="tablePdf('#biggest-amounts-table')"
         >
           <template #default="{ search }">
             <BiggestAmounts
@@ -183,7 +218,7 @@
             :biggest_fishes="biggest_fishes"
             :loading="loading"
             :biggest_amounts="biggest_amounts_results"
-            @dialog="openPdfDialog"
+            @pdf="statsPdf"
           />
         </div>
 
@@ -211,84 +246,20 @@
       </div>
     </template>
 
-    <!-- one table as PDF -->
-    <v-dialog v-model="pdfDialog" max-width="420">
-      <v-card :title="$t('settings')">
-        <v-card-text>
-          <v-checkbox
-            v-model="isLandscape"
-            :label="$t('pdf-landscape')"
-            hide-details
-          />
-          <v-checkbox
-            v-model="inkSaver"
-            :label="$t('pdf-ink-saver')"
-            hide-details
-          />
-        </v-card-text>
-        <v-card-actions class="pa-4">
-          <v-spacer />
-          <v-btn variant="text" @click="pdfDialog = false">{{
-            $t("cancel")
-          }}</v-btn>
-          <v-btn
-            color="results"
-            variant="flat"
-            @click="
-              pdfDialog = false;
-              savePdf();
-            "
-            >{{ $t("download") }}</v-btn
-          >
-        </v-card-actions>
-      </v-card>
-    </v-dialog>
-
-    <!-- several tables as PDF -->
-    <v-dialog v-model="printDialog" max-width="440" scrollable>
-      <v-card :title="$t('choose-download')">
-        <v-card-text>
-          <v-checkbox
-            v-model="isLandscape"
-            :label="$t('pdf-landscape')"
-            hide-details
-          />
-          <v-checkbox
-            v-model="inkSaver"
-            :label="$t('pdf-ink-saver')"
-            hide-details
-          />
-          <v-divider class="my-2" />
-          <v-checkbox
-            v-for="option in printOptions"
-            :key="option.value"
-            v-model="selected_print"
-            :label="$t(option.label)"
-            :disabled="option.disabled"
-            :value="option.value"
-            color="results"
-            hide-details
-            density="compact"
-          />
-        </v-card-text>
-        <v-card-actions class="pa-4">
-          <v-spacer />
-          <v-btn variant="text" @click="printDialog = false">{{
-            $t("close")
-          }}</v-btn>
-          <v-btn
-            color="results"
-            variant="flat"
-            :disabled="!selected_print.length"
-            @click="
-              printDialog = false;
-              saveSelectedPdfs();
-            "
-            >{{ $t("download") }}</v-btn
-          >
-        </v-card-actions>
-      </v-card>
-    </v-dialog>
+    <!-- the charts of a PDF, drawn out of sight -->
+    <div
+      v-if="drawCharts && competition && tab !== 'stats'"
+      class="cresults__charts"
+      aria-hidden="true"
+      inert
+    >
+      <Stats
+        :competition="competition"
+        :hasGottenFishCount="hasGottenFishCount"
+        :signees="signees"
+        :biggest_fishes="biggest_fishes"
+      />
+    </div>
   </div>
 </template>
 
@@ -357,10 +328,10 @@ const {
   biggest_amounts_results,
   biggest_amounts_headers,
   selected_biggest_amount,
-  pdf,
   isLandscape,
   inkSaver,
-  selected_print,
+  makingPdf,
+  drawCharts,
   lastUpdated,
   load,
   clear,
@@ -368,15 +339,13 @@ const {
   switchBiggestFishes,
   switchBiggestAmounts,
   optionLabel,
-  savePdf,
-  saveSelectedPdfs,
+  statsPdf,
+  tablePdf,
+  allPdf,
 } = useCompetitionResults({ publicOnly: props.publicOnly });
 
 const { smAndDown: phone } = useDisplay();
 const fullTable = ref(false);
-
-const pdfDialog = ref(false);
-const printDialog = ref(false);
 
 const views = computed(() => [
   { value: "normal-competition", label: t("results-page.leaderboard") },
@@ -433,51 +402,6 @@ const biggestPerSpecies = computed(() => {
   return [...best.values()];
 });
 const format = (n) => Number(n).toLocaleString("fi-FI");
-
-const printOptions = computed(() => {
-  const noAmounts = !biggest_amounts_results.value.length;
-  const noFishes = !biggest_fishes_results.value.length;
-  return [
-    { value: "stats", label: "statistics", disabled: noAmounts },
-    { value: "normal", label: "normal-results", disabled: noAmounts },
-    ...(isTeamCompetition.value
-      ? [
-          {
-            value: "team",
-            label: "team-results",
-            disabled: !team_results.value.length,
-          },
-        ]
-      : []),
-    { value: "all_biggest", label: "download-amounts", disabled: noAmounts },
-    {
-      value: "biggest_fishes",
-      label: "download-biggest-fishes",
-      disabled: noFishes,
-    },
-    {
-      value: "biggest_amounts",
-      label: "download-amounts-by-fish",
-      disabled: noAmounts,
-    },
-    {
-      value: "biggest_winners",
-      label: "download-fish-winners",
-      disabled: noFishes && noAmounts,
-    },
-  ];
-});
-
-function openPdf(table) {
-  pdf.value = table;
-  pdfDialog.value = true;
-}
-
-// Stats asks for the PDF dialog with { pdf, pdfDialog }
-function openPdfDialog(options) {
-  pdf.value = options.pdf;
-  pdfDialog.value = options.pdfDialog;
-}
 
 async function refresh({ quiet = false } = {}) {
   await load(props.competitionId, { quiet });
@@ -559,6 +483,20 @@ defineExpose({ refresh, competition, loading });
   flex-wrap: wrap;
   align-items: center;
   gap: 10px;
+}
+.cresults__pdf {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+}
+.cresults__paper {
+  max-width: 380px;
+}
+.cresults__charts {
+  position: fixed;
+  top: 0;
+  left: -3000px;
+  width: 1100px;
 }
 .cresults__banner {
   display: flex;

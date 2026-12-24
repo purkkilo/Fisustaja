@@ -205,7 +205,7 @@ function tableDefaults(headRow = []) {
     alternateRowStyles,
     showHead: "everyPage",
     margin: {
-      top: PDF.headerH + 10,
+      top: 16, // of a continued page; the first one has its own startY
       left: PDF.marginX,
       right: PDF.marginX,
       bottom: 18,

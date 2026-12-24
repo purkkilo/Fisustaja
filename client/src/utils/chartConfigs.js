@@ -59,6 +59,40 @@ export function speciesChart(species, { palette, t, lang }) {
   };
 }
 
+/**
+ * "8. Pekka Pitkäniemi-Hartikainen (34)" cut from the end of the name until
+ * it fits; the placement and the boat number always stay.
+ * @param {string} label
+ * @param {(text: string) => boolean} fits
+ */
+export function shortenBoatLabel(label, fits) {
+  if (fits(label)) return label;
+  const [, name, boat] = label.match(/^(.*?)( \([^()]*\))?$/s);
+  const letters = [...name];
+  let short = label;
+  while (letters.length > 1 && !fits(short)) {
+    letters.pop();
+    short = `${letters.join("").trimEnd()}…${boat ?? ""}`;
+  }
+  return short;
+}
+
+/** Tick text of a boat axis. Chart.js gives the names at most half of the
+ *  chart's width and cuts the start off longer ones. */
+function boatTick(value) {
+  const { ctx, chart, options } = this;
+  const { size = 12, family = "sans-serif" } = options.ticks.font ?? {};
+  const room = chart.width / 2 - 18; // tick mark and paddings
+  ctx.save();
+  ctx.font = `${size}px ${family}`;
+  const text = shortenBoatLabel(
+    this.getLabelForValue(value),
+    (label) => ctx.measureText(label).width <= room,
+  );
+  ctx.restore();
+  return text;
+}
+
 /** Top boats as horizontal stacked bars: points by species. */
 export function topBoatsChart({ boats, species }, { palette, t, lang }) {
   return {
@@ -79,7 +113,11 @@ export function topBoatsChart({ boats, species }, { palette, t, lang }) {
           beginAtZero: true,
           title: { display: true, text: t("points") },
         },
-        y: { stacked: true, grid: { display: false } },
+        y: {
+          stacked: true,
+          grid: { display: false },
+          ticks: { callback: boatTick },
+        },
       },
       plugins: {
         legend: { position: "top", labels: { boxWidth: 12, boxHeight: 12 } },

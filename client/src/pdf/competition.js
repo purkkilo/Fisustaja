@@ -20,9 +20,11 @@ import {
   rowsBiggestFishes,
   columnsBiggestAmounts,
   rowsBiggestAmounts,
-  renderTableSection,
+  columnsOneSpecies,
+  rowsOneSpecies,
+  tableWriter,
   renderStatsSection,
-  computeBiggest,
+  biggestOfSpecies,
   optionLabel,
 } from "./sections";
 
@@ -98,18 +100,8 @@ export async function saveAsPDF(
       columns = columnsBiggestFishes(selected_biggest_fish);
       rows = rowsBiggestFishes(biggest_fishes_results, selected_biggest_fish);
     } else {
-      columns = [
-        t("placement"),
-        t("boat-number"),
-        t("captain-name"),
-        `${t("weight")} (g)`,
-      ];
-      rows = biggest_fishes_results.map((f) => [
-        `${f.placement}.`,
-        `(${f.boat_number})`,
-        f.captain_name,
-        f.weight.toLocaleString(),
-      ]);
+      columns = columnsOneSpecies();
+      rows = rowsOneSpecies(biggest_fishes_results);
     }
   } else if (table_id === "#biggest-amounts-table") {
     pdf_competition_type = `${replaceAll(t("biggest-amounts"), " ", "")}${optionLabel(selected_biggest_amount)}`;
@@ -120,18 +112,8 @@ export async function saveAsPDF(
       columns = columnsBiggestAmounts(selected_biggest_amount);
       rows = rowsBiggestAmounts(biggest_amounts_results);
     } else {
-      columns = [
-        t("placement"),
-        t("boat-number"),
-        t("captain-name"),
-        `${t("weight")} (g)`,
-      ];
-      rows = biggest_amounts_results.map((f) => [
-        `${f.placement}.`,
-        `(${f.boat_number})`,
-        f.captain_name,
-        f.weight.toLocaleString(),
-      ]);
+      columns = columnsOneSpecies();
+      rows = rowsOneSpecies(biggest_amounts_results);
     }
   }
 
@@ -145,7 +127,6 @@ export async function saveAsPDF(
 }
 
 export async function saveStatsAsPDF(
-  _competition_type,
   orientation = "portrait",
   competition,
   signees,
@@ -153,7 +134,7 @@ export async function saveStatsAsPDF(
 ) {
   const doc = await createPdfDoc(orientation);
   const { title, time, year } = competitionHeading(competition);
-  renderStatsSection(doc, {
+  const chartsLoaded = renderStatsSection(doc, {
     title,
     cup: competition.cup_name,
     time,
@@ -166,262 +147,86 @@ export async function saveStatsAsPDF(
     title,
     `${year}_${replaceAll(competition.name, " ", "")}_${replaceAll(t("statistics"), " ", "")}.pdf`,
   );
+  return { chartsLoaded };
 }
 
+/**
+ * All the results in one PDF, each thing once: points, catches, teams, the
+ * biggest fish and catches of every species, and the statistics.
+ */
 export async function saveAllAsPDF(
-  tab,
   orientation = "portrait",
-  selected_fish,
-  selected_amount,
-  selected_print,
-  competition,
-  signees,
-  hasGottenFishCount,
-  biggest_fishes,
-  biggest_amounts,
-  normal_points,
-  normal_weights,
-  team_results,
-  fish_names,
+  {
+    competition,
+    signees,
+    hasGottenFishCount,
+    biggest_fishes,
+    biggest_amounts,
+    normal_points,
+    normal_weights,
+    team_results,
+    fish_names,
+    stats = true,
+  },
 ) {
   const doc = await createPdfDoc(orientation);
   const { title, time, year } = competitionHeading(competition);
-  const cup = competition.cup_name;
-  let pageStarted = false;
+  const head = { title, cup: competition.cup_name, time };
+  const writer = tableWriter(doc, head);
+
+  writer.table({
+    heading: `${t("normal-results")} (${t("points")})`,
+    columns: columnsNormalPoints(competition),
+    rows: rowsNormalPoints(normal_points, competition),
+  });
+  writer.table({
+    heading: `${t("normal-results")} (${t("fishes")})`,
+    columns: columnsNormalFishes(fish_names),
+    rows: rowsNormalFishes(normal_weights, competition),
+  });
+  writer.table({
+    heading: t("team-results"),
+    columns: columnsTeam(),
+    rows: rowsTeam(team_results),
+  });
+
+  const species = fish_names.map((name) => ({
+    name,
+    ...biggestOfSpecies(biggest_fishes, biggest_amounts, fish_names, name),
+  }));
+  for (const [key, label] of [
+    ["fishes", "biggest-fishes"],
+    ["amounts", "biggest-amounts"],
+  ]) {
+    species
+      .filter((s) => s[key].length)
+      .forEach((s, i) =>
+        writer.table({
+          heading: `${t(label)} (${s.name})`,
+          columns: columnsOneSpecies(),
+          rows: rowsOneSpecies(s[key]),
+          continues: i > 0,
+        }),
+      );
+  }
+
   let chartsLoaded = true;
-
-  const needPage = () => {
-    const was = pageStarted;
-    pageStarted = true;
-    return was;
-  };
-
-  if (selected_print.includes("normal")) {
-    renderTableSection(doc, {
-      title,
-      cup,
-      time,
-      heading: `${t("normal-results")} (${t("fishes")})`,
-      columns: columnsNormalFishes(fish_names),
-      rows: rowsNormalFishes(normal_weights, competition),
-      newPage: needPage(),
-    });
-    renderTableSection(doc, {
-      title,
-      cup,
-      time,
-      heading: `${t("normal-results")} (${t("points")})`,
-      columns: columnsNormalPoints(competition),
-      rows: rowsNormalPoints(normal_points, competition),
-      newPage: true,
-    });
-  }
-
-  if (competition.isTeamCompetition && selected_print.includes("team")) {
-    renderTableSection(doc, {
-      title,
-      cup,
-      time,
-      heading: t("team-results"),
-      columns: columnsTeam(),
-      rows: rowsTeam(team_results),
-      newPage: needPage(),
-    });
-  }
-
-  if (selected_print.includes("all_biggest")) {
-    const { fishes, amounts, label } = computeBiggest(
-      biggest_fishes,
-      biggest_amounts,
-      fish_names,
-      "all",
-      "all",
-    );
-    let y = null;
-    if (fishes.length) {
-      y = renderTableSection(doc, {
-        title,
-        cup,
-        time,
-        heading: `${t("biggest-fishes")} (${label})`,
-        columns: columnsBiggestFishes("all"),
-        rows: rowsBiggestFishes(fishes, "all"),
-        newPage: needPage(),
-      });
-    }
-    if (amounts.length) {
-      if (y == null) {
-        renderTableSection(doc, {
-          title,
-          cup,
-          time,
-          heading: `${t("biggest-amounts")} (${label})`,
-          columns: columnsBiggestAmounts("all"),
-          rows: rowsBiggestAmounts(amounts),
-          newPage: needPage(),
-        });
-      } else {
-        addSectionTitle(doc, `${t("biggest-amounts")} (${label})`, y + 16);
-        addAutoTable(doc, {
-          head: [columnsBiggestAmounts("all")],
-          body: rowsBiggestAmounts(amounts),
-          startY: y + 22,
-        });
-      }
-    }
-  }
-
-  if (selected_print.includes("biggest_fishes")) {
-    let first = true;
-    for (const fish of ["winners", ...fish_names]) {
-      const { fishes } = computeBiggest(
-        biggest_fishes,
-        biggest_amounts,
-        fish_names,
-        fish,
-        selected_amount,
-      );
-      if (!fishes.length) continue;
-      const winnerMode = fish === "winners";
-      renderTableSection(doc, {
-        title,
-        cup,
-        time,
-        heading: `${t("biggest-fishes")} (${optionLabel(fish)})`,
-        columns: winnerMode
-          ? columnsBiggestFishes("winners")
-          : [
-              t("placement"),
-              t("boat-number"),
-              t("captain-name"),
-              `${t("weight")} (g)`,
-            ],
-        rows: winnerMode
-          ? rowsBiggestFishes(fishes, "winners")
-          : fishes.map((f) => [
-              `${f.placement}.`,
-              `(${f.boat_number})`,
-              f.captain_name,
-              f.weight.toLocaleString(),
-            ]),
-        newPage: first ? needPage() : true,
-      });
-      first = false;
-    }
-  }
-
-  if (selected_print.includes("biggest_amounts")) {
-    let first = true;
-    for (const fish of ["winners", ...fish_names]) {
-      const { amounts } = computeBiggest(
-        biggest_fishes,
-        biggest_amounts,
-        fish_names,
-        selected_fish,
-        fish,
-      );
-      if (!amounts.length) continue;
-      const cols =
-        fish === "winners"
-          ? columnsBiggestAmounts("winners")
-          : [
-              t("placement"),
-              t("boat-number"),
-              t("captain-name"),
-              `${t("weight")} (g)`,
-            ];
-      const body =
-        fish === "winners" || fish === "all"
-          ? rowsBiggestAmounts(amounts)
-          : amounts.map((f) => [
-              `${f.placement}.`,
-              `(${f.boat_number})`,
-              f.captain_name,
-              f.weight.toLocaleString(),
-            ]);
-      renderTableSection(doc, {
-        title,
-        cup,
-        time,
-        heading: `${t("biggest-amounts")} (${optionLabel(fish)})`,
-        columns: cols,
-        rows: body,
-        newPage: first ? needPage() : true,
-      });
-      first = false;
-    }
-  }
-
-  if (selected_print.includes("biggest_winners")) {
-    const { fishes, amounts } = computeBiggest(
-      biggest_fishes,
-      biggest_amounts,
-      fish_names,
-      "winners",
-      "winners",
-    );
-    let y = null;
-    if (fishes.length) {
-      y = renderTableSection(doc, {
-        title,
-        cup,
-        time,
-        heading: `${t("biggest-fishes")} (${t("winners")})`,
-        columns: columnsBiggestFishes("winners"),
-        rows: rowsBiggestFishes(fishes, "winners"),
-        newPage: needPage(),
-      });
-    }
-    if (amounts.length) {
-      if (y == null) {
-        renderTableSection(doc, {
-          title,
-          cup,
-          time,
-          heading: `${t("biggest-amounts")} (${t("winners")})`,
-          columns: columnsBiggestAmounts("winners"),
-          rows: rowsBiggestAmounts(amounts),
-          newPage: needPage(),
-        });
-      } else {
-        addSectionTitle(
-          doc,
-          `${t("biggest-amounts")} (${t("winners")})`,
-          y + 16,
-        );
-        addAutoTable(doc, {
-          head: [columnsBiggestAmounts("winners")],
-          body: rowsBiggestAmounts(amounts),
-          startY: y + 22,
-        });
-      }
-    }
-  }
-
-  if (selected_print.includes("stats")) {
+  if (stats) {
     chartsLoaded = renderStatsSection(doc, {
-      title,
-      cup,
-      time,
+      ...head,
       competition,
       signees,
       hasGottenFishCount,
-      newPage: needPage(),
+      newPage: writer.started,
     });
-  }
-
-  if (!pageStarted) {
-    addTitle(doc, title, cup, time);
+  } else if (!writer.started) {
+    addTitle(doc, title, head.cup, time);
   }
 
   finish(
     doc,
     title,
-    `${year}_${replaceAll(competition.name, " ", "")}${t("results")}.pdf`,
+    `${year}_${replaceAll(competition.name, " ", "")}_${t("results")}.pdf`,
   );
-
-  return {
-    tab,
-    chartsLoaded,
-  };
+  return { chartsLoaded };
 }

@@ -9,13 +9,18 @@ function readPreferences() {
   }
 }
 
-/** Ink saver: black-and-white PDFs for printing. */
-export function getPdfInkSaver() {
-  return !!readPreferences().pdfInkSaver;
+function savePreference(key, value) {
+  localStorage.setItem(
+    "preferences",
+    JSON.stringify({ ...readPreferences(), [key]: value }),
+  );
 }
 
-export function setPdfInkSaver(value) {
-  const p = readPreferences();
-  p.pdfInkSaver = !!value;
-  localStorage.setItem("preferences", JSON.stringify(p));
-}
+/** Ink saver: black-and-white PDFs for printing. */
+export const getPdfInkSaver = () => !!readPreferences().pdfInkSaver;
+export const setPdfInkSaver = (value) => savePreference("pdfInkSaver", !!value);
+
+/** Pages on their side: room for wide tables. */
+export const getPdfLandscape = () => !!readPreferences().pdfLandscape;
+export const setPdfLandscape = (value) =>
+  savePreference("pdfLandscape", !!value);

@@ -20,6 +20,7 @@ function setChartColors(chart, dark) {
   for (const axis of Object.values(chart.options.scales || {})) {
     (axis.ticks ??= {}).color = c.text;
     (axis.grid ??= {}).color = c.grid;
+    if (axis.title) axis.title.color = c.text;
   }
 }
 
@@ -62,11 +63,16 @@ export function captureChartsForPDF(charts) {
     const previousRatio = chart.options.devicePixelRatio;
     chart.options.devicePixelRatio = 3;
     setChartColors(chart, false);
+    // the thin gaps between bars and round points: white on paper
+    const gaps = chart.config.type === "line" ? [] : chart.data.datasets;
+    const previousGaps = gaps.map((dataset) => dataset.borderColor);
+    for (const dataset of gaps) dataset.borderColor = "#ffffff";
     chart.resize(Math.round(width), Math.round(height));
     chart.update("none");
     chart.draw();
     out[id] = chart.toBase64Image("image/png", 1);
     chart.options.devicePixelRatio = previousRatio;
+    gaps.forEach((dataset, i) => (dataset.borderColor = previousGaps[i]));
   }
   return out;
 }
