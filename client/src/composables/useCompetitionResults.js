@@ -25,11 +25,16 @@ const NORMAL_HEADERS = [
   { title: "temp-captain-name", key: "temp_captain_name" },
   { title: "locality", key: "locality" },
   { title: "points", key: "total_points" },
-  { title: "results-page.behind", key: "points_behind", align: "end" },
+  {
+    title: "results-page.behind",
+    unit: "p",
+    key: "points_behind",
+    align: "end",
+  },
 ];
 const CUP_HEADERS = [
   ...NORMAL_HEADERS,
-  { title: "cup.normal", key: "cup_points_total" },
+  { title: "cup.normal", unit: "p", key: "cup_points_total" },
 ];
 const TEAM_HEADERS = [
   { title: "placement", key: "placement" },
@@ -129,7 +134,11 @@ export function useCompetitionResults({ publicOnly = false } = {}) {
       { title: "placement", key: "placement" },
       { title: "boat-number", key: "boat_number" },
       { title: "captain-name", key: "captain_name" },
-      ...fishes.map((fish) => ({ title: fish.name, key: String(fish.id) })),
+      ...fishes.map((fish) => ({
+        title: fish.name,
+        unit: "g",
+        key: String(fish.id),
+      })),
       { title: "points", key: "total_points" },
     ];
   }

@@ -455,7 +455,7 @@
     "stay": "Jatka muokkausta"
   },
   "weighing-page": {
-    "min-size": "alamitta {size}",
+    "min-size": "alamitta {size} cm",
     "weight-of": "{fish}: paino grammoina",
     "add-part": "Lisää osapunnitus: {fish}",
     "part-weight": "Osapunnitus (g)",

@@ -92,7 +92,7 @@ const columns = computed(() => [
   { key: "name", title: t("name") },
   { key: "status", title: t("ended"), width: 110 },
   { key: "isPublic", title: t("public"), width: 110 },
-  { key: "cup_points_multiplier", title: t("multiplier") },
+  { key: "cup_points_multiplier", title: t("overview-page.cup-multiplier") },
   { key: "choose", title: "", sortable: false, align: "end" },
 ]);
 </script>

@@ -455,7 +455,7 @@
     "stay": "Keep editing"
   },
   "weighing-page": {
-    "min-size": "min. size {size}",
+    "min-size": "min. size {size} cm",
     "weight-of": "{fish}: weight in grams",
     "add-part": "Add a part weighing: {fish}",
     "part-weight": "Part weighing (g)",

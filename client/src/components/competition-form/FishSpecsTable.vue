@@ -33,7 +33,7 @@
       />
       <v-text-field
         v-model="fish.minsize"
-        :label="`${fish.name}: ${$t('min-size')}`"
+        :label="`${fish.name}: ${$t('min-size')} (cm)`"
         :maxlength="40"
         :rules="rules.text"
         :disabled="disabled"

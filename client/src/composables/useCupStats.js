@@ -5,16 +5,16 @@ import { sortBy } from "@/utils/format";
 
 const HEADERS_FISHES_TOTAL = [
   { title: "fish", key: "name" },
-  { title: "amount", key: "weights" },
+  { title: "total-weights", key: "weights" },
 ];
 const HEADERS_FISHES_COMPETITION = [
   { title: "fish", key: "name" },
   { title: "comp.normal", key: "competition_name" },
-  { title: "amount", key: "weights" },
+  { title: "total-weights", key: "weights" },
 ];
 const HEADERS_SIGNEES = [
   { title: "comp.normal", key: "competition_name" },
-  { title: "amount", key: "signees" },
+  { title: "signees-signed", key: "signees" },
 ];
 const HEADERS_BIGGEST_FISHES = [
   { title: "boat-number", key: "boat_number" },
@@ -31,7 +31,7 @@ const HEADERS_BIGGEST_AMOUNTS = [
   { title: "weight", key: "weight" },
 ];
 
-function weightChart(labels, data, label = "Weights") {
+function barChart(labels, data, label) {
   return {
     labels,
     datasets: [
@@ -169,9 +169,10 @@ export function useCupStats(props) {
     });
 
     cup_fishes_total.value = all_fishes.sort(sortBy("weights", false));
-    total_fishes_chart_data.value = weightChart(
+    total_fishes_chart_data.value = barChart(
       cup_fishes_total.value.map((f) => f.name),
       cup_fishes_total.value.map((f) => f.weights),
+      t("weight"),
     );
 
     cup_fishes_competition.value = fishesByCompetition.sort(
@@ -185,38 +186,41 @@ export function useCupStats(props) {
         competition_data.push(fish.weights);
       }
     });
-    competition_fishes_chart_data.value = weightChart(
+    competition_fishes_chart_data.value = barChart(
       competition_labels,
       competition_data,
+      t("weight"),
     );
 
     cup_biggest_fishes.value = all_biggest_fishes.sort(sortBy("weight", false));
-    cup_biggest_fishes_chart_data.value = weightChart(
+    cup_biggest_fishes_chart_data.value = barChart(
       cup_biggest_fishes.value.map(
         (item) =>
           `${item.fish_name} (${item.boat_number}), ${item.competition_name}`,
       ),
       cup_biggest_fishes.value.map((item) => item.weight),
+      t("weight"),
     );
 
     cup_biggest_amounts.value = all_biggest_amounts.sort(
       sortBy("weight", false),
     );
-    cup_biggest_amounts_chart_data.value = weightChart(
+    cup_biggest_amounts_chart_data.value = barChart(
       cup_biggest_amounts.value.map(
         (item) =>
           `${item.fish_name} (${item.boat_number}), ${item.competition_name}`,
       ),
       cup_biggest_amounts.value.map((item) => item.weight),
+      t("weight"),
     );
 
     cup_signees.value = competition_signees_count.sort(
       sortBy("signees", false),
     );
-    cup_signees_chart_data.value = weightChart(
+    cup_signees_chart_data.value = barChart(
       cup_signees.value.map((item) => item.competition_name),
       cup_signees.value.map((item) => item.signees),
-      t("amount"),
+      t("signees-signed"),
     );
   }
 

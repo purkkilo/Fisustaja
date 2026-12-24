@@ -70,7 +70,7 @@ const headers = computed(() => [
   { key: "name", title: t("name") },
   { key: "username", title: t("user") },
   { key: "cup_name", title: t("cup.normal") },
-  { key: "cup_points_multiplier", title: t("multiplier") },
+  { key: "cup_points_multiplier", title: t("overview-page.cup-multiplier") },
   { key: "actions", title: "", sortable: false, align: "end" },
 ]);
 </script>

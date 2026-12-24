@@ -136,7 +136,7 @@
                 item.cup_results[comp.key_name].points !==
                 comp.cup_participation_points,
             }"
-            >{{ item.cup_results[comp.key_name].points }}
+            >{{ item.cup_results[comp.key_name].points }} p
             <span class="fs-muted"
               >({{ item.cup_results[comp.key_name].placement }}.)</span
             ></span

@@ -102,7 +102,7 @@
             <th>{{ $t("fish") }}</th>
             <th class="text-end">{{ $t("multiplier") }}</th>
             <th class="text-end">{{ $t("min-size") }}</th>
-            <th class="text-end">{{ $t("amount") }}</th>
+            <th class="text-end">{{ $t("total-weights") }}</th>
           </tr>
         </thead>
         <tbody>

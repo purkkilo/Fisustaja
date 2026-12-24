@@ -216,6 +216,7 @@
           <bar-chart
             :chart-data="cup_signees_chart_data"
             chart-id="cup_signees_chart"
+            boats
             :title="$t('total-signees') + ' (' + $t('comp.by') + ')'"
             :height="320"
           />

@@ -17,6 +17,15 @@
     <template #[`item.captain_name`]="{ item }">
       <span class="font-weight-bold">{{ item.captain_name }}</span>
     </template>
+    <template
+      v-for="column in weightColumns"
+      :key="column.key"
+      #[`item.${column.key}`]="{ value }"
+    >
+      <span class="fs-num">{{
+        value > 0 ? Number(value).toLocaleString("fi-FI") : value
+      }}</span>
+    </template>
     <template #[`item.total_points`]="{ item }">
       <span class="font-weight-bold fs-num">{{
         Number(item.total_points).toLocaleString("fi-FI")
@@ -68,12 +77,19 @@ const props = defineProps({
 });
 const { t } = useI18n();
 
+// a column per species, in grams
+const weightColumns = computed(() =>
+  props.headers.filter((h) => h.unit === "g"),
+);
 const columns = computed(() =>
-  props.headers.map((h) => ({
-    ...h,
-    title: props.fish_names.includes(h.title) ? h.title : t(h.title),
-    align: h.key === "placement" ? "start" : h.align,
-  })),
+  props.headers.map(({ unit, ...h }) => {
+    const title = props.fish_names.includes(h.title) ? h.title : t(h.title);
+    return {
+      ...h,
+      title: unit ? `${title} (${unit})` : title,
+      align: h.key === "placement" ? "start" : h.align,
+    };
+  }),
 );
 </script>
 

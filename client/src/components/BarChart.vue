@@ -42,6 +42,8 @@ const props = defineProps({
     type: String,
     default: "bar-chart",
   },
+  // the bars are weights in grams, or numbers of boats
+  boats: Boolean,
   datasetIdKey: {
     type: String,
     default: "label",
@@ -92,7 +94,7 @@ const options = ref({
           let percentage = (context.parsed.y / sum) * 100;
           percentage = Math.round((percentage + Number.EPSILON) * 100) / 100;
 
-          if (context.dataset.label === "Amount") {
+          if (props.boats) {
             return `${t("total-signees")}: ${context.parsed.y.toLocaleString()}`;
           }
           return `${context.dataset.label}: ${(
@@ -113,8 +115,8 @@ const options = ref({
       beginAtZero: true,
       ticks: {
         callback(value) {
-          let output = value < 1000 ? value : value / 1000 + "kg";
-          return output;
+          if (props.boats || !value) return value;
+          return value < 1000 ? `${value} g` : `${value / 1000} kg`;
         },
       },
     },
