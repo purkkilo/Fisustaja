@@ -53,7 +53,8 @@ export function useCupStandings({
             )
           : cupOrId;
       cup.value = found;
-      store.refreshCup(found);
+      // the sidebar links to this cup's own page: not for someone else's cup
+      if (store.canManage(found)) store.refreshCup(found);
 
       const query = {
         cup_id: found._id,

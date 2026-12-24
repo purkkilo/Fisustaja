@@ -8,7 +8,6 @@ import CupService from "@/services/CupService";
 import { copyText } from "@/utils/clipboard";
 import { showToast as notify } from "@/composables/useToast";
 import { toast } from "@/composables/useToast";
-import { competitionPath } from "@/utils/routes";
 
 export function useAdmin() {
   const store = useMainStore();
@@ -80,10 +79,6 @@ export function useAdmin() {
     }
   }
 
-  function openCompetition(competition) {
-    router.push(competitionPath(competition._id));
-  }
-
   async function deleteCompetition(competition) {
     deleting.value = true;
     notify("notification.deleting");
@@ -118,7 +113,6 @@ export function useAdmin() {
     loadingCompetitions,
     deleting,
     load,
-    openCompetition,
     deleteCompetition,
     copy,
   };

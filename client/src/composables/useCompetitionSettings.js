@@ -7,6 +7,7 @@ import {
   competitionFieldErrors,
   cupFields,
   editableFishes,
+  newestCupsFirst,
   nextFishId,
 } from "@/utils/competition";
 import constants from "@/data/constants";
@@ -105,7 +106,7 @@ export function useCompetitionSettings() {
       const list = await CupService.list({ user_id: store.user?._id });
       for (const c of list) c.select = `${c.name} (${c.year})`;
       const untouched = !hasUnsaved.value;
-      cups.value = list.sort((a, b) => String(a.name).localeCompare(b.name));
+      cups.value = newestCupsFirst(list);
       cup.value =
         list.find((c) => c._id === competition.value?.cup_id) ?? cup.value;
       // the cup filled in late is not the user's change

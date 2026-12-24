@@ -18,7 +18,13 @@
     >
       <template #[`item.name`]="{ item }">
         <div class="py-2">
-          <div class="font-weight-bold">{{ item.name }}</div>
+          <!-- a real link: keyboard, new tab; the rest of the row is for the mouse -->
+          <router-link
+            :to="competitionPath(item._id)"
+            class="comps__link"
+            @click.stop
+            >{{ item.name }}</router-link
+          >
           <div class="fs-muted text-body-small">{{ item.locality }}</div>
         </div>
       </template>
@@ -44,6 +50,7 @@ import { computed } from "vue";
 import { useI18n } from "vue-i18n";
 import StatusChip from "../StatusChip.vue";
 import { competitionStatus } from "@/utils/competitionStatus";
+import { competitionPath } from "@/utils/routes";
 
 defineProps({
   competitions: { type: Array, default: () => [] },
@@ -77,5 +84,18 @@ const formatDate = (d) =>
 }
 .comps :deep(tbody tr) {
   cursor: pointer;
+}
+.comps__link {
+  color: inherit;
+  font-weight: 700;
+  text-decoration: none;
+}
+.comps__link:hover {
+  text-decoration: underline;
+}
+.comps__link:focus-visible {
+  outline: 3px solid rgb(var(--v-theme-primary));
+  outline-offset: 2px;
+  border-radius: 4px;
 }
 </style>

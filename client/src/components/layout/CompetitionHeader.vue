@@ -45,13 +45,20 @@
           class="fs-comp-header__btn"
           prepend-icon="mdi-television"
           :title="$t('screen.open-help')"
-          >{{ $t("screen.open") }}</v-btn
+          :aria-label="$t('screen.open')"
+          ><span class="fs-comp-header__btn-text">{{
+            $t("screen.open")
+          }}</span></v-btn
         >
         <PublishMenu :competition="competition" />
       </div>
     </div>
 
-    <nav :aria-label="$t('shell.steps')" class="fs-comp-header__tabs">
+    <nav
+      ref="tabsNav"
+      :aria-label="$t('shell.steps')"
+      class="fs-comp-header__tabs"
+    >
       <router-link
         v-for="tab in tabs"
         :key="tab.to"
@@ -84,7 +91,7 @@
 </template>
 
 <script setup>
-import { computed, toRef } from "vue";
+import { computed, nextTick, onMounted, ref, toRef, watch } from "vue";
 import { useI18n } from "vue-i18n";
 import { useRoute } from "vue-router";
 import { useCompetitionClock } from "@/composables/useCompetitionClock";
@@ -175,6 +182,18 @@ const tabs = computed(() =>
     return { ...tab, to, active: route.path === to };
   }),
 );
+
+// On phones the tabs are one row that scrolls sideways: show the open one
+const tabsNav = ref(null);
+async function showActiveTab() {
+  await nextTick();
+  const nav = tabsNav.value;
+  const tab = nav?.querySelector("[aria-current]");
+  if (!tab) return;
+  nav.scrollLeft = tab.offsetLeft - (nav.clientWidth - tab.offsetWidth) / 2;
+}
+onMounted(showActiveTab);
+watch(() => route.path, showActiveTab);
 </script>
 
 <style scoped>
@@ -185,11 +204,6 @@ const tabs = computed(() =>
   display: flex;
   flex-direction: column;
   gap: 14px;
-}
-@media (max-width: 700px) {
-  .fs-comp-header {
-    padding: 16px 16px 0;
-  }
 }
 .fs-comp-header__crumbs {
   display: flex;
@@ -335,5 +349,60 @@ const tabs = computed(() =>
 .fs-comp-header__tab--active .fs-comp-header__count--plain {
   background: rgb(var(--v-theme-signing-soft));
   color: rgb(var(--v-theme-on-background));
+}
+
+/* phones: a low header, so the page itself starts on the first screen
+   (the menu has the links of the breadcrumb) */
+@media (max-width: 700px) {
+  .fs-comp-header {
+    padding: 12px 16px 0;
+    gap: 10px;
+  }
+  .fs-comp-header__crumbs {
+    display: none;
+  }
+  .fs-comp-header__row {
+    gap: 10px;
+  }
+  .fs-comp-header__title {
+    flex-basis: 100%;
+  }
+  .fs-comp-header__title h1 {
+    font-size: 22px;
+  }
+  .fs-comp-header__clock {
+    flex-direction: row;
+    align-items: baseline;
+    gap: 8px;
+    margin-right: auto;
+  }
+  .fs-comp-header__time {
+    font-size: 24px;
+  }
+  .fs-comp-header__btn-text {
+    display: none;
+  }
+  .fs-comp-header__btn {
+    min-width: 0;
+  }
+  .fs-comp-header__btn :deep(.v-btn__prepend) {
+    margin-inline: 0;
+  }
+  .fs-comp-header__tabs {
+    position: relative;
+    flex-wrap: nowrap;
+    margin: 0 -16px;
+    padding: 0 16px;
+    overflow-x: auto;
+    scrollbar-width: none;
+  }
+  .fs-comp-header__tab,
+  .fs-comp-header__tab--active,
+  .fs-comp-header__tab--active:hover {
+    flex: none;
+    gap: 6px;
+    height: 44px;
+    padding: 0 12px;
+  }
 }
 </style>

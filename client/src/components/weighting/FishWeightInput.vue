@@ -123,13 +123,14 @@ function cancelPart() {
 <style scoped>
 .fish-row {
   display: grid;
-  grid-template-columns: minmax(110px, 1.2fr) 70px minmax(200px, 2fr) 90px;
+  /* set in Weighting.vue, shared with the column labels */
+  grid-template-columns: var(--weight-columns);
   align-items: start;
   gap: 12px;
   padding: 14px 0;
   border-top: 1px solid rgba(var(--v-border-color), var(--v-border-opacity));
 }
-@media (max-width: 700px) {
+@container weights (max-width: 469px) {
   .fish-row {
     grid-template-columns: 1fr auto;
   }

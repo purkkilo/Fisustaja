@@ -93,6 +93,7 @@
         >{{ $t(next.label) }}</v-btn
       >
       <v-btn
+        v-if="next.page !== 'results'"
         variant="outlined"
         color="results"
         size="large"
@@ -143,6 +144,9 @@ const progress = computed(() =>
 /** The step that needs attention now. */
 const step = computed(() => activeStep(status.value.key));
 
+// every boat is in: nothing left to weigh, the results are next
+const allWeighed = computed(() => status.value.key === "all-returned");
+
 const next = computed(
   () =>
     ({
@@ -161,7 +165,7 @@ const next = computed(
         label: "dashboard.open-results",
         color: "results",
       },
-    })[step.value],
+    })[allWeighed.value ? "results" : step.value],
 );
 
 const meta = computed(() => {

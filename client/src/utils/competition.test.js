@@ -1,5 +1,6 @@
 import { describe, expect, it } from "vitest";
 import {
+  newestCupsFirst,
   combineDateTime,
   competitionFieldErrors,
   cupFields,
@@ -149,5 +150,22 @@ describe("settingsFrom", () => {
       ],
       fishes: [{ name: "Hauki", multiplier: 1, minsize: "40", color: "#f00" }],
     });
+  });
+});
+
+describe("newestCupsFirst", () => {
+  it("orders by year, then by when the cup was made", () => {
+    const cups = [
+      { name: "Vanha", year: "2019", createdAt: "2026-05-01" },
+      { name: "B", year: "2026", createdAt: "2026-01-01" },
+      { name: "A", year: "2026", createdAt: "2026-02-01" },
+      { name: "C", year: 2026 },
+    ];
+    expect(newestCupsFirst(cups).map((c) => c.name)).toEqual([
+      "A",
+      "B",
+      "C",
+      "Vanha",
+    ]);
   });
 });

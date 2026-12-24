@@ -12,27 +12,20 @@ import { useRoute, useRouter } from "vue-router";
 export function useQueryTab(tab, { allowed, fallback }) {
   const route = useRoute();
   const router = useRouter();
-  let fromQuery = false;
+  /** The tab the address asks for. */
+  const wanted = () =>
+    toValue(allowed).includes(route.query.tab) ? route.query.tab : fallback;
 
   watch(
     () => [route.query.tab, toValue(allowed).join("|")],
-    ([value]) => {
-      const wanted = toValue(allowed).includes(value) ? value : fallback;
-      if (tab.value === wanted) return;
-      fromQuery = true;
-      tab.value = wanted;
-    },
+    () => (tab.value = wanted()),
     { immediate: true },
   );
 
   watch(tab, (value) => {
     // a change made from the address is not written back to it
-    if (fromQuery) {
-      fromQuery = false;
-      return;
-    }
+    if (value === wanted()) return;
     const inQuery = value === fallback ? undefined : value;
-    if ((route.query.tab ?? undefined) === inQuery) return;
     const query = { ...route.query, tab: inQuery };
     if (!inQuery) delete query.tab;
     router.replace({ query });

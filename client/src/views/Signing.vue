@@ -11,12 +11,13 @@
         :is-team-competition="isTeamCompetition"
         :selected-id="selectedId"
         :clash-number="clashState.clash?.boat_number ?? null"
-        @select="selectSignee"
+        @select="openSignee"
         @export="exportCsv"
         @import="importOpen = true"
         @refresh="refresh"
       />
       <SigneeForm
+        id="signee-form"
         v-model:form="form"
         class="signing__form"
         :editing="editing"
@@ -35,7 +36,7 @@
         @search-cup="searchCup"
         @use-next="form.boat_number = nextNumber()"
         @replace="replaceTarget = clashState.clash"
-        @edit-existing="fillForm(clashState.clash, null)"
+        @edit-existing="openSignee(clashState.clash)"
       />
     </div>
     <ImportSigneesDialog
@@ -55,10 +56,12 @@ import { t } from "@/i18n";
 import { useRoute } from "vue-router";
 import { useSigning } from "@/composables/useSigning";
 import { useLivePolling } from "@/composables/useLivePolling";
+import { useUnsavedChanges } from "@/composables/useUnsavedChanges";
 import {
   boatNumberClash,
   emptySigneeForm,
   normalizeSignee,
+  signeeFormChanged,
   signeeToForm,
 } from "@/utils/signees";
 import { downloadCsv, toCsv } from "@/utils/csv";
@@ -94,6 +97,8 @@ const {
 const form = ref(emptySigneeForm());
 // _id of the signee being edited, null when adding a new one
 const selectedId = ref(null);
+// the boat as it is saved (empty when adding), to notice unsaved changes
+const savedForm = ref(emptySigneeForm());
 // set when the user chose to overwrite the boat that has the typed number
 const replaceTarget = ref(null);
 const errors = ref([]);
@@ -101,6 +106,9 @@ const notification = ref(null);
 
 const editing = computed(() =>
   selectedId.value ? findById(selectedId.value) : null,
+);
+const { confirmDiscard } = useUnsavedChanges(() =>
+  signeeFormChanged(form.value, savedForm.value, !!selectedId.value),
 );
 const clashState = computed(() =>
   boatNumberClash(signees.value, form.value.boat_number, selectedId.value),
@@ -135,6 +143,7 @@ function focusNumber() {
 
 function resetForm() {
   form.value = { ...emptySigneeForm(), boat_number: nextNumber() };
+  savedForm.value = emptySigneeForm();
   selectedId.value = null;
   replaceTarget.value = null;
   errors.value = [];
@@ -143,6 +152,8 @@ function resetForm() {
 }
 
 function fillForm(signee, message) {
+  const saved = signee._id ? (findById(signee._id) ?? signee) : null;
+  savedForm.value = saved ? signeeToForm(saved) : emptySigneeForm();
   form.value = signeeToForm(signee);
   selectedId.value = signee._id ?? null;
   replaceTarget.value = null;
@@ -168,9 +179,23 @@ function searchCup() {
   );
 }
 
-function selectSignee(signee) {
-  fillForm(signee, null);
-  window.scrollTo({ top: 0, behavior: "smooth" });
+/** Opens a boat in the form, unless the user stays with unsaved changes. */
+async function openSignee(signee) {
+  if (signee._id !== selectedId.value) {
+    if (!(await confirmDiscard())) return;
+    fillForm(signee, null);
+  }
+  showForm();
+}
+
+// From far down the list the form is off the screen: bring it into view
+async function showForm() {
+  await nextTick();
+  const el = document.getElementById("signee-form");
+  const { top } = el?.getBoundingClientRect() ?? {};
+  if (top < 0 || top > window.innerHeight / 2) {
+    el.scrollIntoView({ behavior: "smooth", block: "start" });
+  }
 }
 
 async function save() {
@@ -264,6 +289,9 @@ onMounted(async () => {
 </script>
 
 <style scoped>
+.fs-page {
+  container: signing / inline-size;
+}
 .signing {
   display: flex;
   flex-wrap: wrap;
@@ -277,5 +305,14 @@ onMounted(async () => {
 .signing__form {
   flex: 1 1 360px;
   min-width: 0;
+  /* below the phone's top bar when scrolled to */
+  scroll-margin-top: calc(var(--v-layout-top, 0px) + 12px);
+}
+/* no room side by side: the form first, not under a long list of boats */
+@container signing (max-width: 943px) {
+  .signing__form {
+    order: -1;
+    flex-basis: 100%;
+  }
 }
 </style>

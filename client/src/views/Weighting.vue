@@ -327,15 +327,20 @@ useLivePolling(refresh, {
   flex-direction: column;
   gap: 18px;
 }
+/* the columns of the labels and of every FishWeightInput row */
+.boat__rows {
+  container: weights / inline-size;
+  --weight-columns: minmax(80px, 1.2fr) 92px minmax(206px, 2fr) 56px;
+}
 .boat__labels {
   display: grid;
-  grid-template-columns: minmax(110px, 1.2fr) 70px minmax(200px, 2fr) 90px;
+  grid-template-columns: var(--weight-columns);
   gap: 12px;
   padding: 12px 0 8px;
   font-size: 14px;
   font-weight: 700;
 }
-@media (max-width: 700px) {
+@container weights (max-width: 469px) {
   .boat__labels {
     display: none;
   }

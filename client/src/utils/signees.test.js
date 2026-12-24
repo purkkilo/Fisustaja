@@ -1,12 +1,14 @@
 import { describe, expect, it } from "vitest";
 import {
+  signeeToForm,
+  emptySigneeForm,
+  signeeFormChanged,
   boatNumberClash,
   nextBoatNumber,
   normalizeSignee,
   signeeSaveError,
   signeesFromCsv,
   mergeCupSignees,
-  signeeToForm,
   TEAM_MAX_LENGTH,
 } from "./signees";
 
@@ -201,6 +203,39 @@ describe("mergeCupSignees", () => {
   it("returns null when nothing changes", () => {
     expect(mergeCupSignees([boat(2, "x", "c0")], [boat(2, "y")], "c1")).toBe(
       null,
+    );
+  });
+});
+
+describe("signeeFormChanged", () => {
+  const empty = emptySigneeForm();
+  const saved = signeeToForm({
+    boat_number: 4,
+    captain_name: "Matti",
+    temp_captain_name: "-",
+    locality: "Lahti",
+    starting_place: "-",
+  });
+
+  it("ignores the number the page fills in for a new boat", () => {
+    expect(signeeFormChanged({ ...empty, boat_number: 7 }, empty, false)).toBe(
+      false,
+    );
+    expect(
+      signeeFormChanged({ ...empty, captain_name: "M" }, empty, false),
+    ).toBe(true);
+  });
+
+  it("notices any change to a saved boat, but not an emptied '-'", () => {
+    expect(signeeFormChanged({ ...saved }, saved, true)).toBe(false);
+    expect(
+      signeeFormChanged({ ...saved, temp_captain_name: null }, saved, true),
+    ).toBe(false);
+    expect(signeeFormChanged({ ...saved, boat_number: 5 }, saved, true)).toBe(
+      true,
+    );
+    expect(signeeFormChanged({ ...saved, locality: "" }, saved, true)).toBe(
+      true,
     );
   });
 });

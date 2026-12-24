@@ -61,6 +61,9 @@ export const useMainStore = defineStore("main", {
     isTeamCompetition: (state) => !!state.competition?.isTeamCompetition,
     isLoggedIn: (state) => state.logged_in,
     isAdmin: (state) => state.is_admin,
+    /** Can the user open this cup's or competition's own pages? */
+    canManage: (state) => (item) =>
+      state.is_admin || (!!state.user?._id && item?.user_id === state.user._id),
   },
 
   actions: {

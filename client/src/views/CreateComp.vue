@@ -269,6 +269,8 @@ import { useRoute, useRouter } from "vue-router";
 import { usePreviousRoute } from "@/composables/usePreviousRoute";
 import { useCompetitionForm } from "@/composables/useCompetitionForm";
 import { useRules } from "@/composables/useRules";
+import { useUnsavedChanges } from "@/composables/useUnsavedChanges";
+import { competitionPath } from "@/utils/routes";
 import { toast } from "@/composables/useToast";
 import CreateCupDialog from "../components/dashboard/CreateCupDialog.vue";
 import ErrorList from "../components/ErrorList.vue";
@@ -318,6 +320,7 @@ const {
   fishSpecs,
   completedFishSpecs,
   canSubmit,
+  hasUnsaved,
   loadCups,
   savingCup,
   createCup,
@@ -327,6 +330,7 @@ const {
   validateSpecs,
   submit,
 } = useCompetitionForm();
+useUnsavedChanges(hasUnsaved);
 
 // a step opens once the step before it has been checked
 const steps = computed(() => [
@@ -364,7 +368,8 @@ async function saveCup(form) {
 }
 
 async function save() {
-  if (await submit()) router.push({ path: "/dashboard" });
+  const created = await submit();
+  if (created) router.push(competitionPath(created._id));
 }
 
 // ?cup=<id> preselects a cup (links from the dashboard)

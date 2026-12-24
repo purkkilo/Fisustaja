@@ -104,6 +104,17 @@ export function nextFishId(fishes, results = []) {
   return Math.max(-1, ...ids.filter(Number.isFinite)) + 1;
 }
 
+/** Cups for a list, the newest first: by year, then by when they were made. */
+export function newestCupsFirst(cups) {
+  const made = (cup) => new Date(cup.createdAt ?? 0).getTime() || 0;
+  return [...(cups || [])].sort(
+    (a, b) =>
+      (Number(b.year) || 0) - (Number(a.year) || 0) ||
+      made(b) - made(a) ||
+      String(a.name).localeCompare(String(b.name)),
+  );
+}
+
 /** The competition of a cup that started last (before `exceptId`), or null. */
 export function latestCompetition(competitions, exceptId = null) {
   return (

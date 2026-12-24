@@ -10,7 +10,8 @@ import {
   nextCompetition,
   pickTodaysCompetition,
 } from "@/utils/competitionStatus";
-import { competitionPath, cupPath } from "@/utils/routes";
+import { newestCupsFirst } from "@/utils/competition";
+import { competitionPath } from "@/utils/routes";
 
 export function useDashboard() {
   const store = useMainStore();
@@ -53,7 +54,7 @@ export function useDashboard() {
           end_date: new Date(c.end_date),
         }))
         .sort((a, b) => b.start_date - a.start_date);
-      cups.value = cupList.sort((a, b) => Number(b.year) - Number(a.year));
+      cups.value = newestCupsFirst(cupList);
       if (today.value) {
         todaySignees.value = await ResultService.list({
           competition_id: today.value._id,
@@ -71,10 +72,6 @@ export function useDashboard() {
     router.push(competitionPath(competition._id));
   }
 
-  function openCup(cup) {
-    router.push(cupPath(cup._id));
-  }
-
   /**
    * @param form { name, year, limit } where limit is the number of
    *   counted competitions, or null for all of them
@@ -83,9 +80,7 @@ export function useDashboard() {
     savingCup.value = true;
     try {
       const created = await CupService.createFromForm(form);
-      cups.value = [created, ...cups.value].sort(
-        (a, b) => Number(b.year) - Number(a.year),
-      );
+      cups.value = newestCupsFirst([created, ...cups.value]);
       return created;
     } catch (err) {
       console.error(err);
@@ -108,7 +103,6 @@ export function useDashboard() {
     cupProgress,
     load,
     openCompetition,
-    openCup,
     createCup,
   };
 }

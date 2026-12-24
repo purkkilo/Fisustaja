@@ -9,6 +9,7 @@ import {
   competitionFieldErrors,
   cupFields,
   latestCompetition,
+  newestCupsFirst,
   settingsFrom,
 } from "@/utils/competition";
 import { toast } from "@/composables/useToast";
@@ -54,6 +55,27 @@ export function useCompetitionForm() {
   const fishSpecs = ref([]); // [{ name, multiplier, minsize }]
   const completedFishSpecs = ref([]);
 
+  // ---- unsaved changes: the form compared to what it was filled with ----
+  const formState = () =>
+    JSON.stringify([
+      name.value || "",
+      locality.value || "",
+      isTeamCompetition.value,
+      isCupCompetition.value,
+      cup.value?._id,
+      participationPoints.value,
+      pointsMultiplier.value,
+      placementPoints.value,
+      startDate.value,
+      endDate.value,
+      startTime.value || "",
+      endTime.value || "",
+      species.value,
+      fishSpecs.value,
+    ]);
+  const filledWith = ref(formState());
+  const hasUnsaved = computed(() => formState() !== filledWith.value);
+
   const canSubmit = computed(
     () => locked.value.basic && locked.value.species && locked.value.specs,
   );
@@ -68,11 +90,16 @@ export function useCompetitionForm() {
     try {
       const list = await CupService.list({ user_id: store.user?._id });
       for (const c of list) c.select = `${c.name} (${c.year})`;
-      cups.value = list.sort((a, b) => String(a.name).localeCompare(b.name));
+      const untouched = !hasUnsaved.value;
+      cups.value = newestCupsFirst(list);
       cup.value =
-        list.find((c) => c._id === preferredCupId) ?? list.at(-1) ?? null;
+        cups.value.find((c) => c._id === preferredCupId) ??
+        cups.value[0] ??
+        null;
       // nothing to choose from: default to a competition outside cups
       if (!list.length) isCupCompetition.value = false;
+      // what the page filled in is not the user's change
+      if (untouched) filledWith.value = formState();
     } catch (err) {
       showError(err.message);
     } finally {
@@ -87,9 +114,7 @@ export function useCompetitionForm() {
     try {
       const created = await CupService.createFromForm(cupForm);
       created.select = `${created.name} (${created.year})`;
-      cups.value = [...cups.value, created].sort((a, b) =>
-        String(a.name).localeCompare(b.name),
-      );
+      cups.value = newestCupsFirst([...cups.value, created]);
       cup.value = created;
       return true;
     } catch (err) {
@@ -243,21 +268,23 @@ export function useCompetitionForm() {
   }
 
   // ---- submit ----
+  /** @returns {Promise<object | null>} the created competition */
   async function submit() {
-    if (!canSubmit.value) return false;
+    if (!canSubmit.value) return null;
     saving.value = true;
     try {
-      await CompetitionService.insertCompetitions([
+      const created = await CompetitionService.insertCompetitions([
         {
           user_id: store.user?._id,
           ...basicInfo.value,
           fishes: completedFishSpecs.value,
         },
       ]);
-      return true;
+      filledWith.value = formState();
+      return created;
     } catch (err) {
       errors.value.push(err.message);
-      return false;
+      return null;
     } finally {
       saving.value = false;
     }
@@ -289,6 +316,7 @@ export function useCompetitionForm() {
     fishSpecs,
     completedFishSpecs,
     canSubmit,
+    hasUnsaved,
     loadCups,
     savingCup,
     createCup,

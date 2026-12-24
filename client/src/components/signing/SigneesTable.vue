@@ -50,7 +50,19 @@
       @click:row="(event, { item }) => emit('select', item)"
     >
       <template #[`item.boat_number`]="{ item }">
-        <span class="signed__number fs-num">{{ item.boat_number }}</span>
+        <!-- the row works by mouse, this button by keyboard too -->
+        <button
+          type="button"
+          class="signed__number fs-num"
+          :aria-label="
+            $t('signing-page.open-boat', { n: item.boat_number }) +
+            ': ' +
+            item.captain_name
+          "
+          @click.stop="emit('select', item)"
+        >
+          {{ item.boat_number }}
+        </button>
       </template>
       <template #[`item.captain_name`]="{ item }">
         <span class="font-weight-bold">{{ item.captain_name }}</span>
@@ -147,8 +159,15 @@ function rowProps({ item }) {
   min-width: 38px;
   height: 30px;
   border-radius: 8px;
+  border: 0;
   background: rgb(var(--v-theme-signing-soft));
+  color: inherit;
+  font: inherit;
   font-weight: 700;
+  cursor: pointer;
+}
+.signed__number:focus-visible {
+  outline: 3px solid rgb(var(--v-theme-primary));
 }
 .signed :deep(tbody tr) {
   cursor: pointer;

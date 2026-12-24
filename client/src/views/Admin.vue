@@ -87,7 +87,6 @@
           :search="compSearch || ''"
           :loading="loadingCompetitions"
           :deleting="deleting"
-          @open="openCompetition"
           @delete="confirmDelete"
         />
       </FsSection>
@@ -119,7 +118,6 @@ const {
   loadingCompetitions,
   deleting,
   load,
-  openCompetition,
   deleteCompetition,
   copy,
 } = useAdmin();

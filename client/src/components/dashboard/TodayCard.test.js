@@ -50,4 +50,12 @@ describe("TodayCard", () => {
     ]);
     expect(found.every((l) => l.route === "competition")).toBe(true);
   });
+
+  it("goes on to the results once every boat is weighed", async () => {
+    const found = await links("all-in");
+    expect(found.map((l) => l.href)).toEqual([
+      "/c/abc/results",
+      "/c/abc/signing",
+    ]);
+  });
 });

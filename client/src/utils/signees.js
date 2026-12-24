@@ -57,6 +57,21 @@ export function signeeToForm(signee) {
 }
 
 /**
+ * Does the form have something typed that isn't saved? A new boat's number
+ * is filled in by the page, so on its own it doesn't count.
+ * @param {object} saved the form as saved, or empty for a new boat
+ */
+export function signeeFormChanged(form, saved, editing) {
+  // "-" is saved for an empty field
+  const text = (v) => (clean(v) === "-" ? "" : clean(v));
+  return Object.keys(emptySigneeForm()).some(
+    (key) =>
+      (editing || key !== "boat_number") &&
+      text(form[key]) !== text(saved[key]),
+  );
+}
+
+/**
  * What saving `boatNumber` means when `editingId` is the signee being edited
  * (null when adding a new boat):
  * - "free": no other boat has the number

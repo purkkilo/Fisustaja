@@ -29,7 +29,7 @@
           color="weighing"
           :aria-label="`${$t('go-to-competition')}: ${item.name}`"
           :title="$t('go-to-competition')"
-          @click="emit('open', item)"
+          :to="competitionPath(item._id)"
         />
         <v-btn
           icon="mdi-delete-outline"
@@ -50,6 +50,7 @@
 import { computed } from "vue";
 import { t } from "@/i18n";
 import { formatDateToLocaleDateString } from "@/utils/format";
+import { competitionPath } from "@/utils/routes";
 
 defineProps({
   competitions: { type: Array, default: () => [] },
@@ -57,7 +58,7 @@ defineProps({
   loading: Boolean,
   deleting: Boolean,
 });
-const emit = defineEmits(["open", "delete"]);
+const emit = defineEmits(["delete"]);
 
 const headers = computed(() => [
   { key: "start_date", title: t("date") },

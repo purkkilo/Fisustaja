@@ -245,6 +245,7 @@ const canSave = computed(
 }
 .boat-form__head {
   display: flex;
+  flex-wrap: wrap;
   align-items: center;
   justify-content: space-between;
   gap: 12px;
@@ -295,7 +296,8 @@ const canSave = computed(
 }
 .boat-form__pair {
   display: grid;
-  grid-template-columns: repeat(2, minmax(0, 1fr));
+  /* under each other when the labels would not fit */
+  grid-template-columns: repeat(auto-fit, minmax(190px, 1fr));
   gap: 12px;
 }
 .boat-form__kbd {

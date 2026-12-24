@@ -1,6 +1,6 @@
 <template>
   <!-- One cup: visibility, how many of its competitions are done -->
-  <button type="button" class="cup" @click="emit('open', cup)">
+  <router-link :to="cupPath(cup._id)" class="cup">
     <span class="cup__head">
       <span class="font-weight-bold">{{ cup.name }} {{ cup.year }}</span>
       <span class="fs-eyebrow cup__visibility">{{
@@ -21,18 +21,18 @@
       </span>
       <span class="fs-muted text-body-small">{{ countedText }}</span>
     </span>
-  </button>
+  </router-link>
 </template>
 
 <script setup>
 import { computed } from "vue";
 import { useI18n } from "vue-i18n";
+import { cupPath } from "@/utils/routes";
 
 const props = defineProps({
   cup: { type: Object, required: true },
   progress: { type: Object, default: () => ({ total: 0, finished: 0 }) },
 });
-const emit = defineEmits(["open"]);
 const { t } = useI18n();
 
 const percent = computed(() =>
@@ -59,8 +59,7 @@ const countedText = computed(() =>
   background: rgb(var(--v-theme-surface));
   color: inherit;
   font: inherit;
-  text-align: left;
-  cursor: pointer;
+  text-decoration: none;
 }
 .cup:hover,
 .cup:focus-visible {

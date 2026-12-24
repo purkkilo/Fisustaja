@@ -46,7 +46,7 @@
         v-if="upcoming"
         color="weighing"
         variant="outlined"
-        @click="openCompetition(upcoming)"
+        :to="competitionPath(upcoming._id)"
         >{{ $t("dashboard.open") }}</v-btn
       >
     </section>
@@ -57,7 +57,7 @@
         :competitions="competitions"
         :search="search || ''"
         :loading="loading"
-        @open="(c) => openCompetition(c)"
+        @open="openCompetition"
       />
 
       <section aria-labelledby="cups-title" class="dash__cups">
@@ -76,7 +76,6 @@
           :key="cup._id"
           :cup="cup"
           :progress="cupProgress[cup._id]"
-          @open="openCup"
         />
         <p v-if="!loading && !cups.length" class="fs-muted">
           {{ $t("dashboard.no-cups") }}
@@ -98,6 +97,7 @@ import CompetitionsTable from "../components/dashboard/CompetitionsTable.vue";
 import CupCard from "../components/dashboard/CupCard.vue";
 import CreateCupDialog from "../components/dashboard/CreateCupDialog.vue";
 import { toast } from "@/composables/useToast";
+import { competitionPath } from "@/utils/routes";
 
 defineOptions({ name: "Dashboard" });
 const store = useMainStore();
@@ -115,7 +115,6 @@ const {
   cupProgress,
   load,
   openCompetition,
-  openCup,
   createCup,
 } = useDashboard();
 
