@@ -20,20 +20,48 @@ export function undoWeighing(boat) {
     : { returned: false };
 }
 
-/**
- * Boats matching what is typed in the boat number field: numbers that
- * start with it, or captains whose name contains it. Empty: all boats.
- */
-export function filterBoats(boats, typed) {
-  const text = String(typed ?? "")
+const searchText = (value) =>
+  String(value ?? "")
     .trim()
     .toLowerCase();
+
+/** The replacement captain's name, or "" ("-" is saved for none). */
+export const tempCaptain = (boat) =>
+  boat?.temp_captain_name && boat.temp_captain_name !== "-"
+    ? boat.temp_captain_name
+    : "";
+
+/**
+ * Boats matching what is typed in the search field: numbers that start with
+ * it, or captains and replacement captains whose name contains it. Empty:
+ * all boats.
+ */
+export function filterBoats(boats, typed) {
+  const text = searchText(typed);
   if (!text) return boats;
   return boats.filter(
     (b) =>
       String(b.boat_number).startsWith(text) ||
-      String(b.captain_name ?? "")
-        .toLowerCase()
-        .includes(text),
+      searchText(b.captain_name).includes(text) ||
+      searchText(tempCaptain(b)).includes(text),
   );
+}
+
+/**
+ * The boat Enter opens. A number has to be the whole boat number (1 is not
+ * boat 12); a name has to match one boat only.
+ * @returns {{ boat: object | null, several: boolean }}
+ */
+export function boatToOpen(boats, typed) {
+  const text = searchText(typed);
+  if (!text) return { boat: null, several: false };
+  if (/^\d+$/.test(text)) {
+    const boat = boats.find((b) => Number(b.boat_number) === Number(text));
+    return { boat: boat ?? null, several: false };
+  }
+  const found = filterBoats(boats, text);
+  return {
+    boat: found.length === 1 ? found[0] : null,
+    several: found.length > 1,
+  };
 }

@@ -1,22 +1,22 @@
 <template>
-  <!-- Pick the boat to weigh: type its number, or click one on the water -->
+  <!-- Pick the boat to weigh: search by number or name, or click one on the water -->
   <section aria-labelledby="queue-title" class="fs-panel queue">
-    <form class="d-flex flex-column ga-2" @submit.prevent="submitNumber">
+    <form class="d-flex flex-column ga-2" @submit.prevent="submitSearch">
       <label for="weigh-number" class="font-weight-bold">{{
-        $t("boat-number")
+        $t("weighing-page.search-boat")
       }}</label>
       <input
         id="weigh-number"
-        v-model="number"
-        inputmode="numeric"
+        v-model="typed"
         autocomplete="off"
-        :placeholder="$t('weighing-page.type-number')"
+        enterkeyhint="go"
+        :placeholder="$t('weighing-page.number-or-name')"
         class="queue__input fs-display fs-num"
       />
-      <span v-if="notFound" class="text-error text-body-small">{{
-        $t("errors.no-boat-found")
+      <span v-if="problem" role="alert" class="text-error text-body-small">{{
+        $t(problem)
       }}</span>
-      <span v-else-if="number" class="fs-muted text-body-small">{{
+      <span v-else-if="typed" class="fs-muted text-body-small">{{
         $t("weighing-page.filtered", { n: shownOnWater.length })
       }}</span>
     </form>
@@ -32,10 +32,15 @@
         type="button"
         class="queue__boat"
         :class="{ 'queue__boat--active': boat._id === selectedId }"
-        @click="emit('select', boat)"
+        @click="open(boat)"
       >
         <span class="queue__badge fs-num">{{ boat.boat_number }}</span>
-        <span>{{ boat.captain_name }}</span>
+        <span class="queue__names">
+          <span>{{ boat.captain_name }}</span>
+          <span v-if="tempCaptain(boat)" class="queue__temp">{{
+            tempCaptain(boat)
+          }}</span>
+        </span>
       </button>
       <p v-if="!onWater.length" class="fs-muted">{{ $t("all-finished") }}</p>
       <p v-else-if="!shownOnWater.length" class="fs-muted">
@@ -53,28 +58,33 @@
     <button
       type="button"
       class="queue__toggle"
-      :aria-expanded="showReturned"
+      :aria-expanded="returnedOpen"
       @click="showReturned = !showReturned"
     >
       {{ $t("weighing-page.weighed", { n: returned.length }) }}
       <v-icon
-        :icon="showReturned ? 'mdi-chevron-up' : 'mdi-chevron-down'"
+        :icon="returnedOpen ? 'mdi-chevron-up' : 'mdi-chevron-down'"
         size="18"
       />
     </button>
-    <div v-if="showReturned" class="queue__list">
+    <div v-if="returnedOpen" class="queue__list">
       <button
         v-for="boat in shownReturned"
         :key="boat._id"
         type="button"
         class="queue__boat"
         :class="{ 'queue__boat--active': boat._id === selectedId }"
-        @click="emit('select', boat)"
+        @click="open(boat)"
       >
         <span class="queue__badge queue__badge--done fs-num">{{
           boat.boat_number
         }}</span>
-        <span>{{ boat.captain_name }}</span>
+        <span class="queue__names">
+          <span>{{ boat.captain_name }}</span>
+          <span v-if="tempCaptain(boat)" class="queue__temp">{{
+            tempCaptain(boat)
+          }}</span>
+        </span>
       </button>
     </div>
   </section>
@@ -82,7 +92,7 @@
 
 <script setup>
 import { computed, ref, watch } from "vue";
-import { filterBoats } from "@/utils/weighing";
+import { boatToOpen, filterBoats, tempCaptain } from "@/utils/weighing";
 
 const props = defineProps({
   onWater: { type: Array, default: () => [] },
@@ -90,23 +100,43 @@ const props = defineProps({
   selectedId: { type: String, default: null },
   saving: Boolean,
 });
-const emit = defineEmits(["select", "select-number", "all-returned"]);
+const emit = defineEmits(["select", "all-returned"]);
 
-const number = ref("");
-const notFound = ref(false);
+const SEVERAL = "weighing-page.several-found";
+
+const typed = ref("");
+const problem = ref(""); // translation key: why Enter opened nothing
 const showReturned = ref(false);
 
-// the lists narrow down as the number is typed
-const shownOnWater = computed(() => filterBoats(props.onWater, number.value));
-const shownReturned = computed(() => filterBoats(props.returned, number.value));
-watch(number, () => (notFound.value = false));
+// the lists narrow down as the number or name is typed
+const shownOnWater = computed(() => filterBoats(props.onWater, typed.value));
+const shownReturned = computed(() => filterBoats(props.returned, typed.value));
+// boats already weighed are shown too when a search finds only them, or
+// when Enter left the user to pick from all the matches
+const returnedOpen = computed(
+  () =>
+    showReturned.value ||
+    problem.value === SEVERAL ||
+    (!!typed.value.trim() &&
+      !shownOnWater.value.length &&
+      !!shownReturned.value.length),
+);
+watch(typed, () => (problem.value = ""));
 
-function submitNumber() {
-  if (!number.value) return;
-  emit("select-number", number.value, (found) => {
-    notFound.value = !found;
-    if (found) number.value = "";
-  });
+// The search is emptied once the boat is open, so the next one starts
+// clean. It stays if the user went back to an unsaved boat.
+function open(boat) {
+  emit("select", boat, () => (typed.value = ""));
+}
+
+function submitSearch() {
+  if (!typed.value.trim()) return;
+  const { boat, several } = boatToOpen(
+    [...props.onWater, ...props.returned],
+    typed.value,
+  );
+  if (boat) return open(boat);
+  problem.value = several ? SEVERAL : "weighing-page.not-found";
 }
 </script>
 
@@ -122,6 +152,7 @@ function submitNumber() {
   font-size: 18px;
 }
 .queue__input {
+  width: 100%;
   height: 56px;
   box-sizing: border-box;
   padding: 0 16px;
@@ -131,6 +162,9 @@ function submitNumber() {
   color: inherit;
   font-size: 24px;
   font-weight: 700;
+}
+.queue__input::placeholder {
+  font-size: 18px;
 }
 .queue__input:focus {
   outline: 3px solid rgba(var(--v-theme-weighing), 0.35);
@@ -169,6 +203,16 @@ function submitNumber() {
   background: rgb(var(--v-theme-weighing));
   color: #ffffff;
   font-weight: 700;
+}
+.queue__names {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+}
+.queue__temp {
+  font-size: 13px;
+  font-weight: 400;
+  opacity: 0.75;
 }
 .queue__badge {
   display: inline-flex;

@@ -27,13 +27,22 @@ export function useWeighting() {
   // the boat being weighed and the weights typed in for it
   const selectedBoat = ref(null);
   const searched = ref(false);
-  const weights = ref([]); // [{ id, name, multiplier, value }]
+  const weights = ref([]); // [{ id, name, multiplier, value, parts }]
 
   // biggest single fish of the boat
   const biggestFishName = ref(null);
   const biggestFishWeight = ref(null);
   // biggest single fishes saved so far in this competition
   const biggestFishes = ref([]);
+
+  // ---- unsaved changes: the catch compared to when the boat was opened ----
+  const openedWith = ref("");
+  const catchState = () => JSON.stringify(typedCatch(weights.value));
+  const hasUnsaved = computed(
+    () =>
+      !!selectedBoat.value &&
+      (catchState() !== openedWith.value || !!biggestFishWeight.value),
+  );
 
   // ---- derived ----
   const boatsByNumber = computed(() =>
@@ -108,6 +117,7 @@ export function useWeighting() {
       multiplier: fish.multiplier,
       minsize: fish.minsize,
       value: null,
+      parts: [], // part weighings typed for this boat
     }));
   }
 
@@ -178,10 +188,9 @@ export function useWeighting() {
 
   // ---- selecting a boat ----
   function selectBoat(boat) {
-    if (!boat || boat.boat_number === -1) {
-      clear();
-      return;
-    }
+    // nothing typed for the previous boat may stay in the form
+    clear();
+    if (!boat || boat.boat_number === -1) return;
     searched.value = true;
     notification.value = null;
     // always work on the boat object from the list, not a copy
@@ -191,10 +200,14 @@ export function useWeighting() {
       const caught = selectedBoat.value?.fishes.find((f) => f.id === w.id);
       w.value = caught ? caught.weights : null;
     }
+    openedWith.value = catchState();
   }
 
   function clear() {
-    for (const w of weights.value) w.value = null;
+    for (const w of weights.value) {
+      w.value = null;
+      w.parts = [];
+    }
     selectedBoat.value = null;
     biggestFishName.value = null;
     biggestFishWeight.value = null;
@@ -322,14 +335,6 @@ export function useWeighting() {
     }
   }
 
-  function selectBoatByNumber(number) {
-    const boat = signees.value.find(
-      (s) => Number(s.boat_number) === Number(number),
-    );
-    if (boat) selectBoat(boat);
-    return !!boat;
-  }
-
   // The boat came back without fish: returned, no catch
   function returnWithoutCatch() {
     return saveCatch({ noCatch: true });
@@ -367,6 +372,7 @@ export function useWeighting() {
     savingFish,
     notification,
     selectedBoat,
+    hasUnsaved,
     searched,
     weights,
     biggestFishName,
@@ -388,7 +394,6 @@ export function useWeighting() {
     start,
     refresh,
     selectBoat,
-    selectBoatByNumber,
     returnWithoutCatch,
     clear,
     saveBiggestFish,

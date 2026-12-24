@@ -79,11 +79,11 @@ const props = defineProps({
   disabled: Boolean,
 });
 const emit = defineEmits(["update:modelValue"]);
+// part weighings of the boat on the scale (only their sum is saved)
+const parts = defineModel("parts", { type: Array, default: () => [] });
 
 const adding = ref(false);
 const part = ref("");
-// part weighings of this session (only their sum is saved)
-const parts = ref([]);
 
 const grams = computed(() => parseInt(props.modelValue) || 0);
 const points = computed(() => Math.round(grams.value * props.multiplier));
@@ -105,10 +105,11 @@ function addPart() {
     : grams.value
       ? [grams.value]
       : [];
-  parts.value = [...list, addition];
+  const added = [...list, addition];
+  parts.value = added;
   emit(
     "update:modelValue",
-    parts.value.reduce((sum, g) => sum + g, 0),
+    added.reduce((sum, g) => sum + g, 0),
   );
   cancelPart();
 }

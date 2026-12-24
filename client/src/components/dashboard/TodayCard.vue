@@ -89,14 +89,14 @@
         :color="next.color"
         size="large"
         append-icon="mdi-arrow-right"
-        @click="emit('open', next.path)"
+        :to="competitionPath(competition._id, next.page)"
         >{{ $t(next.label) }}</v-btn
       >
       <v-btn
         variant="outlined"
         color="results"
         size="large"
-        @click="emit('open', '/results')"
+        :to="competitionPath(competition._id, 'results')"
         >{{ $t("dashboard.leaderboard") }}</v-btn
       >
       <v-btn
@@ -104,7 +104,7 @@
         variant="text"
         color="signing"
         size="large"
-        @click="emit('open', '/signing')"
+        :to="competitionPath(competition._id, 'signing')"
         >{{ $t("dashboard.late-signing") }}</v-btn
       >
     </div>
@@ -117,13 +117,13 @@ import { useI18n } from "vue-i18n";
 import StatusChip from "../StatusChip.vue";
 import { useCompetitionClock } from "@/composables/useCompetitionClock";
 import { activeStep, competitionStatus } from "@/utils/competitionStatus";
+import { competitionPath } from "@/utils/routes";
 
 const props = defineProps({
   competition: { type: Object, required: true },
   // results of the competition, null while loading
   signees: { type: Array, default: null },
 });
-const emit = defineEmits(["open"]);
 const { locale } = useI18n();
 
 const { now, clock } = useCompetitionClock(() => props.competition);
@@ -147,17 +147,17 @@ const next = computed(
   () =>
     ({
       signing: {
-        path: "signing",
+        page: "signing",
         label: "dashboard.continue-signing",
         color: "signing",
       },
       weighing: {
-        path: "weighing",
+        page: "weighing",
         label: "dashboard.continue-weighing",
         color: "weighing",
       },
       results: {
-        path: "results",
+        page: "results",
         label: "dashboard.open-results",
         color: "results",
       },

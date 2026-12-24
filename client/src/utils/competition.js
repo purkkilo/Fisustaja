@@ -72,6 +72,38 @@ export function cupFields(f) {
   };
 }
 
+/**
+ * Fish species as rows of the settings form. A species keeps its id: the
+ * saved catches refer to it, whatever the order or number of species.
+ */
+export function editableFishes(fishes) {
+  const used = new Set();
+  let next = nextFishId(fishes);
+  return (fishes || []).map((fish) => {
+    // a missing or repeated id can't be referred to: give it a new one
+    const id = fish.id == null || used.has(fish.id) ? next++ : fish.id;
+    used.add(id);
+    return {
+      id,
+      name: fish.name,
+      multiplier: Number(fish.multiplier),
+      minsize: fish.minsize,
+      weights: Number(fish.weights) || 0,
+      color: fish.color,
+    };
+  });
+}
+
+/**
+ * An id for a new species: above every species and every catch, so the
+ * catches of a deleted species never become the new one's.
+ */
+export function nextFishId(fishes, results = []) {
+  const caught = (results || []).flatMap((r) => r.fishes || []);
+  const ids = [...(fishes || []), ...caught].map((f) => Number(f.id));
+  return Math.max(-1, ...ids.filter(Number.isFinite)) + 1;
+}
+
 /** The competition of a cup that started last (before `exceptId`), or null. */
 export function latestCompetition(competitions, exceptId = null) {
   return (

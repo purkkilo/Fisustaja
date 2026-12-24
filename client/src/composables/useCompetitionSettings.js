@@ -1,4 +1,4 @@
-import { nextTick, ref } from "vue";
+import { computed, nextTick, ref } from "vue";
 import CompetitionService from "@/services/CompetitionService";
 import CupService from "@/services/CupService";
 import { useMainStore } from "@/store";
@@ -6,6 +6,8 @@ import {
   combineDateTime,
   competitionFieldErrors,
   cupFields,
+  editableFishes,
+  nextFishId,
 } from "@/utils/competition";
 import constants from "@/data/constants";
 import { forgetCompetition } from "@/utils/routes";
@@ -48,6 +50,32 @@ export function useCompetitionSettings() {
   const endTime = ref(null);
   const fishes = ref([]); // [{ id, name, multiplier, minsize, weights, color }]
 
+  // ---- unsaved changes: the form compared to what it was filled with ----
+  const filledWith = ref("");
+  const formState = () =>
+    JSON.stringify([
+      name.value,
+      locality.value,
+      isTeamCompetition.value,
+      isCupCompetition.value,
+      isCupCompetition.value
+        ? [
+            cup.value?._id,
+            participationPoints.value,
+            pointsMultiplier.value,
+            placementPoints.value,
+          ]
+        : null,
+      startDate.value,
+      endDate.value,
+      startTime.value,
+      endTime.value,
+      fishes.value,
+    ]);
+  const hasUnsaved = computed(
+    () => editing.value && formState() !== filledWith.value,
+  );
+
   function showError(error) {
     errors.value.push(error);
     nextTick(() => document.getElementById("error-list")?.scrollIntoView());
@@ -76,9 +104,12 @@ export function useCompetitionSettings() {
     try {
       const list = await CupService.list({ user_id: store.user?._id });
       for (const c of list) c.select = `${c.name} (${c.year})`;
+      const untouched = !hasUnsaved.value;
       cups.value = list.sort((a, b) => String(a.name).localeCompare(b.name));
       cup.value =
         list.find((c) => c._id === competition.value?.cup_id) ?? cup.value;
+      // the cup filled in late is not the user's change
+      if (untouched) filledWith.value = formState();
     } catch (err) {
       toast.failed(err, "errors.load-failed");
     }
@@ -92,14 +123,7 @@ export function useCompetitionSettings() {
     locality.value = c.locality;
     isCupCompetition.value = !!c.isCupCompetition;
     isTeamCompetition.value = !!c.isTeamCompetition;
-    fishes.value = (c.fishes || []).map((fish, index) => ({
-      id: index,
-      name: fish.name,
-      multiplier: Number(fish.multiplier),
-      minsize: fish.minsize,
-      weights: Number(fish.weights) || 0,
-      color: fish.color,
-    }));
+    fishes.value = editableFishes(c.fishes);
     if (c.isCupCompetition) {
       const multiplier = Number(c.cup_points_multiplier) || 1;
       // saved points include the multiplier; the editor shows base points
@@ -120,6 +144,7 @@ export function useCompetitionSettings() {
     endDate.value = new Date(c.end_date);
     startTime.value = c.start_time;
     endTime.value = c.end_time;
+    filledWith.value = formState();
   }
 
   function startEditing() {
@@ -134,8 +159,11 @@ export function useCompetitionSettings() {
 
   function addFish() {
     fishes.value.push({
-      // unique even after deleting rows (draggable uses it as the row key)
-      id: Math.max(-1, ...fishes.value.map((f) => f.id)) + 1,
+      // not reused after deleting rows, saved or not
+      id: nextFishId(
+        [...(competition.value.fishes || []), ...fishes.value],
+        competition.value.signees,
+      ),
       name: "",
       multiplier: 1,
       minsize: "0",
@@ -242,6 +270,7 @@ export function useCompetitionSettings() {
     loading,
     updating,
     editing,
+    hasUnsaved,
     errors,
     cups,
     name,

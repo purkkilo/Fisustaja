@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { filterBoats, typedCatch, undoWeighing } from "./weighing";
+import { boatToOpen, filterBoats, typedCatch, undoWeighing } from "./weighing";
 
 describe("typedCatch", () => {
   it("sends whole grams and leaves empty species out", () => {
@@ -35,8 +35,8 @@ describe("undoWeighing", () => {
 
 describe("filterBoats", () => {
   const boats = [
-    { boat_number: 1, captain_name: "Matti" },
-    { boat_number: 12, captain_name: "Liisa" },
+    { boat_number: 1, captain_name: "Matti", temp_captain_name: "-" },
+    { boat_number: 12, captain_name: "Liisa", temp_captain_name: "Päivi" },
     { boat_number: 21, captain_name: "Pekka" },
   ];
   const numbers = (list) => list.map((b) => b.boat_number);
@@ -50,7 +50,41 @@ describe("filterBoats", () => {
     expect(numbers(filterBoats(boats, "lii"))).toEqual([12]);
   });
 
+  it("finds replacement captains by name", () => {
+    expect(numbers(filterBoats(boats, "PÄIV"))).toEqual([12]);
+    // "-" means there is none
+    expect(filterBoats(boats, "-")).toEqual([]);
+  });
+
   it("shows every boat when nothing is typed", () => {
     expect(filterBoats(boats, " ")).toBe(boats);
+  });
+});
+
+describe("boatToOpen", () => {
+  const boats = [
+    { boat_number: 12, captain_name: "Matti Virtanen", temp_captain_name: "-" },
+    {
+      boat_number: 7,
+      captain_name: "Liisa Aho",
+      temp_captain_name: "Pekka Virta",
+    },
+    { boat_number: 8, captain_name: "Kaisa", temp_captain_name: "Olli" },
+  ];
+
+  it("opens a boat by its whole number only", () => {
+    expect(boatToOpen(boats, " 12 ").boat).toBe(boats[0]);
+    expect(boatToOpen(boats, "1")).toEqual({ boat: null, several: false });
+  });
+
+  it("opens the only boat with a matching captain or replacement", () => {
+    expect(boatToOpen(boats, "aho").boat).toBe(boats[1]);
+    expect(boatToOpen(boats, "olli").boat).toBe(boats[2]);
+  });
+
+  it("lets the user choose when several boats match", () => {
+    expect(boatToOpen(boats, "virta")).toEqual({ boat: null, several: true });
+    expect(boatToOpen(boats, "nobody")).toEqual({ boat: null, several: false });
+    expect(boatToOpen(boats, "")).toEqual({ boat: null, several: false });
   });
 });

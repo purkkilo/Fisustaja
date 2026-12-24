@@ -13,7 +13,6 @@
         :selected-id="selectedBoat?._id ?? null"
         :saving="saving"
         @select="pick"
-        @select-number="pickNumber"
         @all-returned="allReturnedClicked"
       />
 
@@ -52,8 +51,9 @@
               </div>
               <FishWeightInput
                 v-for="(w, i) in weights"
-                :key="w.id"
+                :key="`${selectedBoat._id}-${w.id}`"
                 v-model="w.value"
+                v-model:parts="w.parts"
                 :name="w.name"
                 :multiplier="w.multiplier"
                 :minsize="w.minsize"
@@ -131,6 +131,7 @@ import { confirm } from "@/plugins/alerts";
 import { t } from "@/i18n";
 import { useRoute } from "vue-router";
 import { useWeighting } from "@/composables/useWeighting";
+import { useUnsavedChanges } from "@/composables/useUnsavedChanges";
 import { useLivePolling } from "@/composables/useLivePolling";
 import WeighQueue from "../components/weighting/WeighQueue.vue";
 import BiggestFishForm from "../components/weighting/BiggestFishForm.vue";
@@ -149,6 +150,7 @@ const {
   savingFish,
   notification,
   selectedBoat,
+  hasUnsaved,
   weights,
   biggestFishName,
   biggestFishWeight,
@@ -161,19 +163,23 @@ const {
   start,
   refresh,
   selectBoat,
-  selectBoatByNumber,
   returnWithoutCatch,
   clear,
   saveCatch,
   restoreCatch,
   markAllReturned,
 } = useWeighting();
+const { confirmDiscard } = useUnsavedChanges(hasUnsaved);
 
 const byNumber = (a, b) => Number(a.boat_number) - Number(b.boat_number);
 const onWaterSorted = computed(() => [...stillOnWater.value].sort(byNumber));
 const returnedSorted = computed(() => [...returned.value].sort(byNumber));
 const boatMeta = computed(() =>
-  [selectedBoat.value?.locality, selectedBoat.value?.starting_place]
+  [
+    selectedBoat.value?.temp_captain_name,
+    selectedBoat.value?.locality,
+    selectedBoat.value?.starting_place,
+  ]
     .filter((v) => v && v !== "-")
     .join(" · "),
 );
@@ -183,15 +189,14 @@ function focus(id) {
   nextTick(() => document.getElementById(id)?.focus());
 }
 
-function pick(boat) {
-  selectBoat(boat);
+/** Puts a boat on the scale, unless the user stays with an unsaved one. */
+async function pick(boat, opened) {
+  if (boat._id !== selectedBoat.value?._id) {
+    if (!(await confirmDiscard())) return;
+    selectBoat(boat);
+  }
+  opened?.();
   focus("first-weight");
-}
-
-function pickNumber(number, done) {
-  const found = selectBoatByNumber(number);
-  done?.(found);
-  if (found) focus("first-weight");
 }
 
 // A saved boat's toast has "Undo": the boat goes back as it was

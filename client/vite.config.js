@@ -31,9 +31,11 @@ export default defineConfig({
     chunkSizeWarningLimit: 1500,
   },
   test: {
-    // Unit tests for the pure helpers (npm test); no browser needed
+    // Unit tests (npm test); no browser needed
     include: ["src/**/*.test.js"],
     environment: "node",
+    // Vuetify's components import .css files, which Node can't load itself
+    server: { deps: { inline: ["vuetify"] } },
   },
   optimizeDeps: {
     // Vuetify 4 upgrade guide: keeps overlay stacking working in dev mode
