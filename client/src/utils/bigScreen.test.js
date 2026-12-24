@@ -1,12 +1,15 @@
 import { describe, expect, it } from "vitest";
 import {
   COLUMN_GAP,
-  SCREEN_VIEWS,
   availableViews,
   biggestBySpecies,
+  catchBySpecies,
+  catchColumns,
+  caughtSpecies,
   columnsOf,
   fitColumns,
   nextView,
+  numberWidth,
   screenSettings,
   topFishesBySpecies,
   latestWeighed,
@@ -106,7 +109,7 @@ describe("screen views", () => {
 
   it("checks saved settings and falls back to the defaults", () => {
     expect(screenSettings(null)).toEqual({
-      views: ["overview", "all", "standings", "biggest"],
+      views: ["overview", "standings", "biggest"],
       seconds: 30,
       cycle: true,
     });
@@ -114,7 +117,6 @@ describe("screen views", () => {
     expect(
       screenSettings(
         {
-          known: SCREEN_VIEWS,
           views: ["cup", "catch", "nope", "overview"],
           seconds: 60,
           cycle: false,
@@ -123,25 +125,19 @@ describe("screen views", () => {
       ),
     ).toEqual({ views: ["overview", "catch"], seconds: 60, cycle: false });
     // nothing left to show: the first available view
-    expect(
-      screenSettings(
-        { known: SCREEN_VIEWS, views: ["cup"], seconds: 7 },
-        available,
-      ),
-    ).toEqual({
+    expect(screenSettings({ views: ["cup"], seconds: 7 }, available)).toEqual({
       views: ["overview"],
       seconds: 30,
       cycle: true,
     });
   });
 
-  it("adds a new view to settings saved before it existed, but only once", () => {
-    const old = { views: ["overview", "cup"], seconds: 60, cycle: true };
-    expect(screenSettings(old).views).toEqual(["overview", "all", "cup"]);
-    // turned off after that: stays off
-    expect(screenSettings({ ...old, known: SCREEN_VIEWS }).views).toEqual([
+  it("shows every placement only when it is turned on", () => {
+    expect(availableViews({})).toContain("all");
+    expect(screenSettings(null).views).not.toContain("all");
+    expect(screenSettings({ views: ["all", "overview"] }).views).toEqual([
       "overview",
-      "cup",
+      "all",
     ]);
   });
 
@@ -180,14 +176,36 @@ describe("every placement at once", () => {
         const fit = fitColumns(count, room);
         expect(fit.pages).toBe(1);
         expect(fit.columns * fit.rows).toBeGreaterThanOrEqual(count);
+        // the columns are even, not full ones and a short last one
+        expect(fit.rows).toBe(Math.ceil(count / fit.columns));
         // the rows and their labels stay inside the area
-        expect((fit.rows + 1) * 1.5 * fit.text).toBeLessThanOrEqual(
+        expect((fit.rows + 1) * 1.4 * fit.text).toBeLessThanOrEqual(
           room.height,
         );
         const gaps = (fit.columns - 1) * COLUMN_GAP;
         const column = (room.width / fit.text - gaps) / fit.columns;
         expect(column).toBeGreaterThanOrEqual(20);
       }
+    }
+  });
+
+  it("shows a normal field with its fish on one page", () => {
+    for (const room of [laptop, tv]) {
+      for (const species of [1, 3, 5]) {
+        const fit = fitColumns(54, room, species * 4);
+        expect(fit.pages).toBe(1);
+        expect(fit.rows).toBe(Math.ceil(54 / fit.columns));
+        const gaps = (fit.columns - 1) * COLUMN_GAP;
+        const column = (room.width / fit.text - gaps) / fit.columns;
+        expect(column - species * 4).toBeGreaterThanOrEqual(17.5);
+      }
+    }
+  });
+
+  it("tightens the columns of a large field before turning pages", () => {
+    for (const room of [laptop, tv]) {
+      expect(fitColumns(120, room).pages).toBe(1);
+      expect(fitColumns(200, room).pages).toBe(2);
     }
   });
 
@@ -208,6 +226,54 @@ describe("every placement at once", () => {
     const fit = fitColumns(64, { width: 0, height: 0, text: 16 });
     expect(fit.rows).toBeGreaterThan(0);
     expect(fit.columns).toBeGreaterThan(0);
+  });
+
+  it("lists a boat's catch in the columns of the species caught", () => {
+    const species = [
+      { id: 0, name: "Hauki" },
+      { id: 1, name: "Kuha" },
+      { id: 2, name: "Ahven" },
+    ];
+    const boats = [
+      { fishes: [{ id: "2", weights: 300 }] },
+      {
+        fishes: [
+          { id: 2, weights: 150 },
+          { id: 0, weights: 4100 },
+          { id: 1, weights: 0 },
+        ],
+      },
+      { fishes: [] },
+      {},
+    ];
+    const caught = caughtSpecies(boats, species);
+    expect(caught.map((s) => s.name)).toEqual(["Hauki", "Ahven"]);
+    expect(boats.map((b) => catchBySpecies(b, caught))).toEqual([
+      [0, 300],
+      [4100, 150],
+      [0, 0],
+      [0, 0],
+    ]);
+    expect(caughtSpecies([], species)).toEqual([]);
+  });
+
+  it("sizes the catch columns by their longest number or label", () => {
+    const species = [
+      { id: 0, name: "Hauki", color: "#227722" },
+      { id: 1, name: "Kuha" },
+      { id: 2, name: "Harmaanieriä" },
+    ];
+    const boat = (...weights) => ({
+      fishes: weights.map((w, id) => ({ id, weights: w })),
+    });
+    const small = catchColumns([boat(900, 5, 10), boat(80, 0, 0)], species);
+    const large = catchColumns([boat(412340, 5, 10)], species);
+    expect(small[0]).toMatchObject({ name: "Hauki", color: "#227722" });
+    expect(large[0].width).toBeGreaterThan(small[0].width);
+    expect(large[0].width).toBeGreaterThan(numberWidth(412340));
+    expect(large[1].width).toBe(small[1].width);
+    expect(small[2].width).toBe(6); // a long name is cut
+    expect(catchColumns([], species)).toEqual([]);
   });
 
   it("fills the columns from top to bottom", () => {

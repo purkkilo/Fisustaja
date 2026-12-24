@@ -1,0 +1,205 @@
+// Server-Sent Events for the big screen, over a real HTTP connection.
+const { test, before, beforeEach, after, afterEach } = require("node:test");
+const assert = require("node:assert/strict");
+const express = require("express");
+const cookieParser = require("cookie-parser");
+const {
+  models,
+  resetDb,
+  loadRouter,
+  call,
+  addUser,
+  login,
+} = require("./helpers");
+const {
+  MAX_LISTENERS,
+  listen,
+  listenerCount,
+} = require("../utils/liveUpdates");
+
+const competitions = loadRouter("competitions");
+const results = loadRouter("results");
+const fishes = loadRouter("fishes");
+
+let server, base;
+let matti, liisa;
+let own, open, boat;
+let streams = [];
+
+before(async () => {
+  const app = express();
+  app.use(cookieParser());
+  app.use("/api/competitions", competitions);
+  await new Promise((resolve) => {
+    server = app.listen(0, "127.0.0.1", resolve);
+  });
+  base = `http://127.0.0.1:${server.address().port}/api/competitions`;
+});
+after(() => {
+  server.closeAllConnections();
+  server.close();
+});
+
+beforeEach(async () => {
+  resetDb();
+  const m = await addUser({ name: "matti" });
+  await addUser({ name: "liisa" });
+  matti = await login("matti");
+  liisa = await login("liisa");
+  const make = (name, isPublic) =>
+    models.Competition.add({
+      user_id: String(m._id),
+      name,
+      isPublic,
+      status: "weighing",
+      fishes: [{ id: 1, name: "Hauki", multiplier: 1 }],
+    });
+  own = make("private", false);
+  open = make("public", true);
+  boat = models.Result.add({
+    competition_id: String(open._id),
+    boat_number: 1,
+    captain_name: "Matti",
+    returned: false,
+    fishes: [],
+  });
+});
+afterEach(async () => {
+  streams.forEach((s) => s.close());
+  streams = [];
+  await until(() => listenerCount() === 0);
+});
+
+async function until(condition) {
+  const end = Date.now() + 2000;
+  while (!condition()) {
+    if (Date.now() > end) assert.fail("waited too long");
+    await new Promise((resolve) => setTimeout(resolve, 5));
+  }
+}
+
+/** Open the event stream of a competition as a user, or without a login. */
+async function connect(id, cookies = {}) {
+  const abort = new AbortController();
+  const response = await fetch(`${base}/${id}/events`, {
+    signal: abort.signal,
+    headers: {
+      cookie: Object.entries(cookies)
+        .map(([name, value]) => `${name}=${value}`)
+        .join("; "),
+    },
+  });
+  const stream = {
+    status: response.status,
+    type: response.headers.get("content-type"),
+    text: "",
+    ended: false,
+    changes: () => stream.text.split("event: change").length - 1,
+    close: () => abort.abort(),
+  };
+  streams.push(stream);
+  (async () => {
+    const decoder = new TextDecoder();
+    for await (const chunk of response.body) {
+      stream.text += decoder.decode(chunk);
+    }
+  })()
+    .catch(() => {}) // closed by the test
+    .finally(() => (stream.ended = true));
+  return stream;
+}
+
+const weigh = (cookies = matti) =>
+  call(results, "PUT", "/:id/weigh", {
+    params: { id: boat._id },
+    cookies,
+    body: { fishes: [{ id: 1, weights: 1200 }] },
+  });
+
+test("a weighing reaches the competition's listeners, without its data", async () => {
+  const screen = await connect(open._id);
+  const other = await connect(own._id, matti);
+  assert.equal(screen.status, 200);
+  assert.match(screen.type, /^text\/event-stream/);
+
+  assert.equal((await weigh()).statusCode, 200);
+  await until(() => screen.changes() === 1);
+  assert.doesNotMatch(screen.text, /Matti|1200/);
+  assert.equal(other.changes(), 0);
+});
+
+test("fish, finishing and settings count as changes too", async () => {
+  const screen = await connect(open._id);
+  const params = { id: open._id };
+  const fish = await call(fishes, "POST", "/", {
+    cookies: matti,
+    body: [{ competition_id: String(open._id), name: "Hauki", weight: 900 }],
+  });
+  assert.equal(fish.statusCode, 201);
+  await until(() => screen.changes() === 1);
+  await call(competitions, "PUT", "/:id/finish", {
+    params,
+    cookies: matti,
+    body: { final: true },
+  });
+  await until(() => screen.changes() === 2);
+  await call(competitions, "PUT", "/:id/update", {
+    params,
+    cookies: matti,
+    body: { $set: { name: "New name" } },
+  });
+  await until(() => screen.changes() === 3);
+});
+
+test("a refused change tells nobody", async () => {
+  const screen = await connect(open._id);
+  assert.equal((await weigh(liisa)).statusCode, 403);
+  assert.equal((await weigh()).statusCode, 200);
+  await until(() => screen.changes() > 0);
+  assert.equal(screen.changes(), 1);
+});
+
+test("only the organizer can listen to a private competition", async () => {
+  assert.equal((await connect(own._id)).status, 404);
+  assert.equal((await connect(own._id, liisa)).status, 404);
+  assert.equal((await connect("0".repeat(24))).status, 404);
+  assert.equal((await connect("nonsense")).status, 400);
+  assert.equal(listenerCount(), 0);
+  assert.equal((await connect(own._id, matti)).status, 200);
+});
+
+test("making a competition private ends the public connections", async () => {
+  const visitor = await connect(open._id);
+  const organizer = await connect(open._id, matti);
+  await call(competitions, "PUT", "/:id/update", {
+    params: { id: open._id },
+    cookies: matti,
+    body: { $set: { isPublic: false } },
+  });
+  await until(() => visitor.ended);
+  await until(() => organizer.changes() === 1);
+  assert.equal(organizer.ended, false);
+  assert.equal(listenerCount(), 1);
+});
+
+test("closed screens are forgotten, and there is a limit", async () => {
+  const screen = await connect(open._id);
+  assert.equal(listenerCount(), 1);
+  screen.close();
+  await until(() => listenerCount() === 0);
+
+  const closers = [];
+  const fake = () => ({
+    on: (event, close) => closers.push(close),
+    writeHead() {},
+    write() {},
+    end() {},
+  });
+  for (let i = 0; i < MAX_LISTENERS; i++) {
+    assert.equal(listen("x", fake(), { publicOnly: true }), true);
+  }
+  assert.equal((await connect(open._id)).status, 503);
+  closers.forEach((close) => close());
+  assert.equal(listenerCount(), 0);
+  assert.equal((await connect(open._id)).status, 200);
+});

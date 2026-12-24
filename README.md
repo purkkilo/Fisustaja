@@ -101,6 +101,7 @@ client/          Vue app (Vite)
 server/          Express API
   routes/api/      competitions, cups, results, fishes, users
   utils/scoring.js points, placements, cup points and status (the only place they are calculated)
+  utils/liveUpdates.js  tells the big screen about changes right away (Server-Sent Events)
   models/          Mongoose models
   test/            API tests
 ```

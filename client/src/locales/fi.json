@@ -676,8 +676,6 @@
     "col-points": "Kilpailupisteet",
     "col-points-short": "Pisteet",
     "col-weight": "Paino",
-    "col-placement-points": "Sijoitus-p.",
-    "col-participation": "Osallistumis-p.",
     "no-fish": "Ei kaloja vielä.",
     "catch": "Saalis lajeittain",
     "catch-total": "Yhteensä {kg} kg · saalista {n}/{total} veneellä",

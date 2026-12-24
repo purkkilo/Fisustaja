@@ -58,6 +58,7 @@
       <main v-if="view === 'overview'" key="overview" class="screen__main">
         <section
           class="screen__board"
+          :style="pointsStyle"
           data-fit-area
           aria-labelledby="screen-board"
         >
@@ -75,10 +76,10 @@
               <span class="screen__place">#</span>
               <span class="screen__boat">{{ $t("screen.col-boat") }}</span>
               <span class="screen__name">{{ $t("screen.col-captain") }}</span>
-              <span v-if="isCup" class="screen__cup">{{
-                $t("screen.col-cup")
+              <CatchCells v-if="overviewCatch" :species="catchSpecies" />
+              <span class="screen__points">{{
+                $t("screen.col-points-short")
               }}</span>
-              <span class="screen__points">{{ $t("screen.col-points") }}</span>
             </div>
             <TransitionGroup
               :key="`${fit}-${page % pages}`"
@@ -103,11 +104,12 @@
                 <span class="fs-num screen__boat">{{ row.boat_number }}</span>
                 <span class="screen__name">
                   <strong>{{ row.captain_name }}</strong>
-                  <span v-if="shown(row.locality)">{{ row.locality }}</span>
                 </span>
-                <span v-if="isCup" class="fs-num screen__cup">{{
-                  row.cup_points_total
-                }}</span>
+                <CatchCells
+                  v-if="overviewCatch"
+                  :species="catchSpecies"
+                  :result="row"
+                />
                 <span class="fs-num screen__points">{{
                   format(row.total_points)
                 }}</span>
@@ -175,12 +177,14 @@
         </aside>
       </main>
 
-      <!-- all and cup: every placement at once, so each boat finds its own.
-           The cup's standings include today's competition. -->
+      <!-- all, standings and cup: every placement at once, so each boat finds
+           its own. Standings adds each boat's catch by species; the cup's
+           standings include today's competition. -->
       <section
         v-else-if="board"
         :key="view"
         class="screen__full screen__all"
+        :class="{ 'screen__all--fish': board.species }"
         aria-labelledby="screen-all"
       >
         <div class="screen__section-head">
@@ -206,6 +210,7 @@
                 <span class="screen__place">#</span>
                 <span class="screen__boat">{{ $t("screen.col-boat") }}</span>
                 <span class="screen__name">{{ $t("screen.col-captain") }}</span>
+                <CatchCells v-if="board.species" :species="board.species" />
                 <span class="screen__points">{{ board.pointsLabel }}</span>
               </div>
               <ol>
@@ -227,6 +232,11 @@
                       row.locality
                     }}</span>
                   </span>
+                  <CatchCells
+                    v-if="board.species"
+                    :species="board.species"
+                    :result="row.result"
+                  />
                   <span class="fs-num screen__points">{{
                     format(row.points)
                   }}</span>
@@ -236,86 +246,6 @@
           </div>
           <p v-if="board.note" class="screen__note">{{ board.note }}</p>
         </template>
-      </section>
-
-      <!-- standings: the whole width, with the cup points broken down -->
-      <section
-        v-else-if="view === 'standings'"
-        key="standings"
-        class="screen__full"
-        data-fit-area
-        aria-labelledby="screen-standings"
-      >
-        <div class="screen__section-head">
-          <h2 id="screen-standings">{{ boardTitle }}</h2>
-          <span v-if="widePages > 1" class="fs-num screen__page"
-            >{{ (page % widePages) + 1 }} / {{ widePages }}</span
-          >
-        </div>
-        <p v-if="!leaderboard.length" class="screen__none">
-          {{ $t("screen.no-results") }}
-        </p>
-        <table v-else class="screen__table" data-fit-list>
-          <thead>
-            <tr>
-              <th class="screen__cell--center">#</th>
-              <th class="screen__cell--center">{{ $t("screen.col-boat") }}</th>
-              <th class="text-left">{{ $t("screen.col-captain") }}</th>
-              <th class="text-left screen__cell--extra">
-                {{ $t("locality") }}
-              </th>
-              <template v-if="isCup">
-                <th class="screen__cell--extra">
-                  {{ $t("screen.col-placement-points") }}
-                </th>
-                <th class="screen__cell--extra">
-                  {{ $t("screen.col-participation") }}
-                </th>
-                <th class="screen__cell--extra">{{ $t("screen.col-cup") }}</th>
-              </template>
-              <th>{{ $t("screen.col-points") }}</th>
-            </tr>
-          </thead>
-          <tbody :key="`${fit}-${page % widePages}`">
-            <tr
-              v-for="(row, i) in wideRows"
-              :key="row._id"
-              data-fit-row
-              :style="{ '--i': i }"
-              :class="{ 'screen__row--fresh': fresh.has(String(row._id)) }"
-            >
-              <td class="fs-num font-weight-bold screen__cell--center">
-                <span :class="medal(row.placement)">{{ row.placement }}</span>
-              </td>
-              <td class="fs-num screen__muted screen__cell--center">
-                {{ row.boat_number }}
-              </td>
-              <td class="text-left">
-                <strong>{{ row.captain_name }}</strong>
-              </td>
-              <td class="text-left screen__muted screen__cell--extra">
-                {{ shown(row.locality) ? row.locality : "" }}
-              </td>
-              <template v-if="isCup">
-                <td class="fs-num screen__muted screen__cell--extra">
-                  {{ row.cup_placement_points }}
-                </td>
-                <td class="fs-num screen__muted screen__cell--extra">
-                  {{ row.cup_participation_points }}
-                </td>
-                <td class="fs-num screen__cell--extra">
-                  {{ row.cup_points_total }}
-                </td>
-              </template>
-              <td class="fs-num screen__points">
-                {{ format(row.total_points) }}
-              </td>
-            </tr>
-          </tbody>
-        </table>
-        <p class="screen__note" data-fit-after>
-          {{ $t("results-page.points-help") }}
-        </p>
       </section>
 
       <!-- biggest fish: the top three of each species -->
@@ -549,34 +479,41 @@ import {
 import { useI18n } from "vue-i18n";
 import { useRoute, useRouter } from "vue-router";
 import { useMainStore } from "@/store";
+import CatchCells from "@/components/screen/CatchCells.vue";
 import { useBigScreen } from "@/composables/useBigScreen";
 import { useCupStandings } from "@/composables/useCupStandings";
 import { useCompetitionClock } from "@/composables/useCompetitionClock";
+import { useLiveEvents } from "@/composables/useLiveEvents";
 import { useLivePolling } from "@/composables/useLivePolling";
 import { usePageTitle } from "@/composables/usePageTitle";
+import CompetitionService from "@/services/CompetitionService";
 import { competitionStatus } from "@/utils/competitionStatus";
 import {
   COLUMN_GAP,
   SCREEN_INTERVALS,
-  SCREEN_VIEWS,
   availableViews,
+  catchColumns,
   columnsOf,
   fitColumns,
   nextView,
+  numberWidth,
   pageCount,
   pageRows,
   latestWeighed,
   screenSettings,
   topFishesBySpecies,
 } from "@/utils/bigScreen";
+import { oneAtATime } from "@/utils/oneAtATime";
 import { competitionSummary, formatKg } from "@/utils/overview";
 import { competitionPath } from "@/utils/routes";
 import { absoluteUrl } from "@/utils/share";
 
 defineOptions({ name: "BigScreen" });
 
+// The server tells about changes right away; the timed refresh is the
+// backup, and more frequent while there is no connection to listen to.
 const REFRESH_MS = 15000;
-const CUP_REFRESH_MS = 60000;
+const BACKUP_REFRESH_MS = 60000;
 const PAGE_MS = 12000;
 const PAGE_SIZE = 10; // until the screen has been measured
 const SETTINGS_KEY = "screen-settings";
@@ -683,7 +620,7 @@ const intervals = computed(() =>
 const settingsOpen = ref(false);
 
 function update(changes) {
-  saved.value = { ...settings.value, ...changes, known: SCREEN_VIEWS };
+  saved.value = { ...settings.value, ...changes };
   localStorage.setItem(SETTINGS_KEY, JSON.stringify(saved.value));
 }
 function toggleView(v, on) {
@@ -730,15 +667,8 @@ function measureFit() {
     }
     return;
   }
-  const after = area.querySelector("[data-fit-after]");
-  const space =
-    area.getBoundingClientRect().bottom -
-    rowTop(row) -
-    (after
-      ? after.getBoundingClientRect().height +
-        (parseFloat(getComputedStyle(after).marginTop) || 0)
-      : 0) -
-    4; // breathing room above the footer
+  // with breathing room above the footer
+  const space = area.getBoundingClientRect().bottom - rowTop(row) - 4;
   const rows = Math.max(3, rowsThatFit(list, "[data-fit-row]", space));
   if (rows !== fit.value) {
     fit.value = rows;
@@ -776,8 +706,18 @@ function measureAllRoom() {
   };
 }
 
+// the overview's list: its width in ems of its own text (0.9em)
+const listWidth = ref(0);
+function measureList() {
+  const area = root.value?.querySelector("[data-fit-area]");
+  if (!area) return;
+  const text = parseFloat(getComputedStyle(root.value).fontSize) * 0.9;
+  listWidth.value = area.clientWidth / text;
+}
+
 // again after a new view has faded in (out-in transition)
 const measureAll = () => {
+  measureList();
   measureFit();
   measureSide();
   measureAllRoom();
@@ -809,17 +749,39 @@ const pages = computed(() => pageCount(leaderboard.value, fit.value));
 const shownRows = computed(() =>
   pageRows(leaderboard.value, page.value, fit.value),
 );
-const widePages = computed(() => pageCount(leaderboard.value, fit.value));
-const wideRows = computed(() =>
-  pageRows(leaderboard.value, page.value, fit.value),
+// ---- each boat's catch, in columns as wide as their numbers need ----
+const catchSpecies = computed(() =>
+  catchColumns(leaderboard.value, competition.value?.fishes ?? []),
+);
+const pointsWidth = computed(() =>
+  Math.max(
+    3.5, // the label
+    ...leaderboard.value.map((r) => numberWidth(r.total_points)),
+  ),
+);
+const pointsStyle = computed(() => ({ "--points": pointsWidth.value }));
+const catchWidth = computed(() =>
+  catchSpecies.value.reduce((sum, s) => sum + s.width, 0),
+);
+// in the overview only when the names have room next to it (7.4: place,
+// boat and gaps), not on phones or with very many species
+const overviewCatch = computed(
+  () =>
+    catchSpecies.value.length > 0 &&
+    listWidth.value - 7.4 - pointsWidth.value - catchWidth.value >= 10,
 );
 // the views with every placement on one page, when the boats fit
 const board = computed(() => {
-  if (view.value === "all") {
+  if (view.value === "all" || view.value === "standings") {
+    const species = view.value === "standings" ? catchSpecies.value : null;
     return {
       title: boardTitle.value,
       empty: t("screen.no-results"),
       pointsLabel: t("screen.col-points-short"),
+      species,
+      // the catch with its gaps, and points longer than usual
+      extra: species ? catchWidth.value + pointsWidth.value - 2.75 : 0,
+      note: species && t("results-page.points-help"),
       rows: leaderboard.value.map((r) => ({
         key: String(r._id),
         placement: r.placement,
@@ -827,6 +789,7 @@ const board = computed(() => {
         name: r.captain_name,
         locality: r.locality,
         points: r.total_points,
+        result: r,
       })),
     };
   }
@@ -851,7 +814,7 @@ const board = computed(() => {
   return null;
 });
 const boardFit = computed(() =>
-  fitColumns(board.value?.rows.length ?? 0, allRoom.value),
+  fitColumns(board.value?.rows.length ?? 0, allRoom.value, board.value?.extra),
 );
 const boardColumns = computed(() => {
   const { columns, rows } = boardFit.value;
@@ -864,13 +827,14 @@ const boardStyle = computed(() => ({
   fontSize: `${boardFit.value.text}px`,
   gridTemplateColumns: `repeat(${boardFit.value.columns}, minmax(0, 1fr))`,
   columnGap: `${COLUMN_GAP}em`,
+  ...pointsStyle.value,
 }));
 const pagesOfView = computed(
   () =>
     ({
       overview: pages.value,
       all: boardFit.value.pages,
-      standings: widePages.value,
+      standings: boardFit.value.pages,
       cup: boardFit.value.pages,
     })[view.value] ?? 1,
 );
@@ -900,9 +864,18 @@ function onKey(event) {
 
 // ---- refreshing ----
 load(id.value);
-useLivePolling(() => load(id.value, { quiet: true }), {
+const refresh = oneAtATime(() => load(id.value, { quiet: true }));
+const { connected } = useLiveEvents(
+  () =>
+    competition.value && CompetitionService.eventsUrl(competition.value._id),
+  () => {
+    refresh();
+    if (cupWanted.value) refreshCup();
+  },
+);
+useLivePolling(refresh, {
   active: () => !!competition.value,
-  intervalMs: REFRESH_MS,
+  intervalMs: () => (connected.value ? BACKUP_REFRESH_MS : REFRESH_MS),
 });
 
 // ---- cup standings, only while the cup view is in use ----
@@ -920,8 +893,12 @@ function loadCup() {
   if (competition.value?.cup_id) return cup.load(competition.value.cup_id);
   return Promise.resolve();
 }
-watch(cupWanted, (wanted) => wanted && loadCup(), { immediate: true });
-useLivePolling(loadCup, { active: cupWanted, intervalMs: CUP_REFRESH_MS });
+const refreshCup = oneAtATime(loadCup);
+watch(cupWanted, (wanted) => wanted && refreshCup(), { immediate: true });
+useLivePolling(refreshCup, {
+  active: cupWanted,
+  intervalMs: BACKUP_REFRESH_MS,
+});
 
 // ---- fullscreen; the controls hide when the mouse rests ----
 const root = ref(null);
@@ -1108,7 +1085,6 @@ onBeforeUnmount(() => {
 }
 .screen__page,
 .screen__none,
-.screen__muted,
 .screen__unit,
 .screen__note {
   color: var(--soft);
@@ -1137,18 +1113,27 @@ onBeforeUnmount(() => {
   padding: 0.3em 0;
   border-top: 1px solid var(--line);
 }
+/* the overview: a little smaller, so that more boats fit */
+.screen__board .screen__row {
+  box-sizing: border-box;
+  height: 1.75em;
+  padding: 0;
+  font-size: 0.9em;
+}
+.screen__row .screen__medal {
+  width: 1.45em;
+  height: 1.45em;
+}
 .screen__row--head {
   border-top: 0;
   padding-top: 0;
 }
 .screen__row--head,
-.screen__table th,
 .screen__all-head {
   font-weight: 500;
   color: var(--soft);
 }
 .screen__row--head > span,
-.screen__table th,
 .screen__all-head > span {
   font-size: 0.75em;
 }
@@ -1223,38 +1208,74 @@ onBeforeUnmount(() => {
 .screen__name--stacked > span {
   flex: 0 0 auto;
 }
-.screen__cup,
 .screen__points,
 .screen__item-points {
   flex: 0 0 auto;
   text-align: right;
 }
-.screen__cup {
-  width: 5em;
-  color: var(--soft);
-}
 .screen__points {
-  width: 5.5em;
-}
-.screen__row--head .screen__cup {
-  width: 6.67em;
+  width: calc(var(--points) * 1em);
 }
 .screen__row--head .screen__points {
-  width: 7.33em;
+  width: calc(var(--points) * 1em / 0.75);
 }
 .screen__row:not(.screen__row--head) .screen__points,
 .screen__item-points,
-.screen__table td.screen__points,
 .screen__all-row .screen__points {
   font-weight: 700;
 }
-.screen__row--fresh,
-.screen__item--fresh {
-  animation: screen-fresh 3s ease-out 2;
+/* a boat weighed just now: a gold line and a soft glow on the left, which
+   ease in once, stay for a while and fade away (0 = none, 1 = full) */
+@property --screen-fresh {
+  syntax: "<number>";
+  inherits: false;
+  initial-value: 0;
 }
-@keyframes screen-fresh {
-  from {
-    background: rgba(159, 211, 138, 0.5);
+.screen__rows > li,
+.screen__list > li,
+.screen__all-row {
+  --glow:
+    linear-gradient(
+        rgba(242, 196, 109, var(--screen-fresh)),
+        rgba(242, 196, 109, var(--screen-fresh))
+      )
+      left center / 3px calc(var(--screen-fresh) * 100%) no-repeat,
+    linear-gradient(
+        90deg,
+        rgba(242, 196, 109, calc(var(--screen-fresh) * 0.24)),
+        rgba(242, 196, 109, 0) 80%
+      )
+      no-repeat;
+  transition: --screen-fresh 2.5s ease-in-out;
+}
+.screen__rows > li,
+.screen__all-row {
+  background: var(--glow);
+}
+/* the side lists start with text: the glow begins a little outside it */
+.screen__list > li {
+  position: relative;
+  isolation: isolate;
+}
+.screen__list > li::before {
+  content: "";
+  position: absolute;
+  inset: 0 0 0 -0.5em;
+  z-index: -1;
+  background: var(--glow);
+}
+.screen__rows > .screen__row--fresh,
+.screen__list > .screen__item--fresh,
+.screen__all-row.screen__row--fresh {
+  --screen-fresh: 1;
+  transition-duration: 1s;
+}
+/* a boat new to the list starts without the glow */
+@starting-style {
+  .screen__rows > .screen__row--fresh,
+  .screen__list > .screen__item--fresh,
+  .screen__all-row.screen__row--fresh {
+    --screen-fresh: 0;
   }
 }
 .screen__swatch {
@@ -1290,15 +1311,15 @@ onBeforeUnmount(() => {
   align-items: center;
   gap: 0.5em;
   box-sizing: border-box;
-  height: 1.5em;
+  height: 1.4em;
   line-height: 1.2;
 }
 .screen__all-row {
   border-top: 1px solid var(--line);
 }
 .screen__all-row .screen__medal {
-  width: 1.4em;
-  height: 1.4em;
+  width: 1.35em;
+  height: 1.35em;
   font-size: 0.9em;
 }
 .screen__all .screen__points {
@@ -1308,29 +1329,15 @@ onBeforeUnmount(() => {
 .screen__all-head .screen__boat {
   width: 2.8em;
 }
-/* ---- leaderboard with the cup points ---- */
-.screen__table {
-  width: 100%;
-  border-collapse: collapse;
+/* with the catch: the points as wide on every row, so the columns line up */
+.screen__all--fish .screen__all-column {
+  max-width: none;
 }
-.screen__table th,
-.screen__table td {
-  padding: 0.3em 0.7em;
-  text-align: right;
-  white-space: nowrap;
+.screen__all--fish .screen__points {
+  width: calc(var(--points) * 1em + 0.25em);
 }
-.screen__table th {
-  padding-top: 0;
-}
-.screen__table td {
-  border-top: 1px solid var(--line);
-}
-.screen__table .screen__cell--center {
-  width: 2.1em;
-  text-align: center;
-}
-.screen__table .text-left {
-  text-align: left;
+.screen__all--fish .screen__all-head .screen__points {
+  width: calc((var(--points) * 1em + 0.25em) / 0.75);
 }
 /* ---- biggest fish: a column per species under its colour ---- */
 .screen__cards {
@@ -1509,23 +1516,11 @@ onBeforeUnmount(() => {
   }
   /* phones: the standings only, the other lists have their own views */
   .screen__side,
-  .screen__cup,
-  .screen__cell--extra,
   .screen__name:not(.screen__name--stacked) > span {
     display: none;
   }
   .screen__full {
     overflow-y: auto;
-  }
-  .screen__table td {
-    white-space: normal;
-  }
-  .screen__table th,
-  .screen__table td {
-    padding-inline: 0.3em;
-  }
-  .screen__row .screen__points {
-    width: auto;
   }
   .screen__figure {
     padding: 0 0.7em;
@@ -1562,12 +1557,6 @@ onBeforeUnmount(() => {
   animation: screen-rise 0.6s cubic-bezier(0.2, 0.7, 0.2, 1) both;
   animation-delay: calc(var(--i, 0) * 40ms + 80ms);
 }
-/* both at once: a second `animation` alone would leave the row hidden */
-[data-fit-row].screen__row--fresh {
-  animation:
-    screen-rise 0.6s cubic-bezier(0.2, 0.7, 0.2, 1) both,
-    screen-fresh 3s ease-out 2;
-}
 @keyframes screen-rise {
   from {
     opacity: 0;
@@ -1588,15 +1577,18 @@ onBeforeUnmount(() => {
 .screen__rows {
   position: relative;
 }
-.screen-row-move {
-  transition: transform 0.8s cubic-bezier(0.2, 0.7, 0.2, 1);
+.screen__rows > .screen-row-move {
+  transition:
+    transform 0.8s cubic-bezier(0.2, 0.7, 0.2, 1),
+    --screen-fresh 1s ease-in-out;
 }
-.screen-row-enter-active {
+.screen__rows > .screen-row-enter-active {
   transition:
     opacity 0.6s ease-out,
-    transform 0.6s ease-out;
+    transform 0.6s ease-out,
+    --screen-fresh 1s ease-in-out;
 }
-.screen-row-leave-active {
+.screen__rows > .screen-row-leave-active {
   position: absolute;
   left: 0;
   right: 0;
@@ -1625,9 +1617,12 @@ onBeforeUnmount(() => {
   transform: translateY(0.3em);
 }
 @media (prefers-reduced-motion: reduce) {
-  .screen-row-move,
-  .screen-row-enter-active,
-  .screen-row-leave-active,
+  .screen__rows > li,
+  .screen__list > li,
+  .screen__all-row,
+  .screen__rows > .screen-row-move,
+  .screen__rows > .screen-row-enter-active,
+  .screen__rows > .screen-row-leave-active,
   .screen-num-enter-active,
   .screen-num-leave-active {
     transition: none;
@@ -1638,15 +1633,8 @@ onBeforeUnmount(() => {
   [data-fit-row],
   .screen__card,
   .screen__bars > li,
-  .screen__bar span,
-  .screen__row--fresh,
-  .screen__item--fresh {
+  .screen__bar span {
     animation: none !important;
-  }
-  .screen__row--fresh,
-  .screen__item--fresh {
-    outline: 3px solid #9fd38a;
-    outline-offset: -3px;
   }
 }
 .screen--measuring [data-fit-list] {

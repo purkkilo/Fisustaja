@@ -24,6 +24,11 @@ class CompetitionService {
     return mapDates(res.data);
   }
 
+  /** Address of the competition's change messages (useLiveEvents). */
+  static eventsUrl(id) {
+    return `${axios.defaults.baseURL}${url}${id}/events`;
+  }
+
   /** @deprecated Prefer list() or getById() */
   static async getCompetitions(query = {}) {
     if (query._id) {

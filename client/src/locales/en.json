@@ -676,8 +676,6 @@
     "col-points": "Competition points",
     "col-points-short": "Points",
     "col-weight": "Weight",
-    "col-placement-points": "Placement pts",
-    "col-participation": "Participation pts",
     "no-fish": "No fish yet.",
     "catch": "Catch by species",
     "catch-total": "Total {kg} kg · {n}/{total} boats caught fish",

@@ -1,4 +1,4 @@
-import { computed, ref } from "vue";
+import { computed, onScopeDispose, ref } from "vue";
 import CompetitionService from "@/services/CompetitionService";
 import ResultService from "@/services/ResultService";
 import FishService from "@/services/FishService";
@@ -11,6 +11,8 @@ import {
   screenLeaderboard,
   weighedIds,
 } from "@/utils/bigScreen";
+
+const FRESH_MS = 15000;
 
 /**
  * Data of the big screen. The organizer's own competition loads with their
@@ -26,8 +28,21 @@ export function useBigScreen() {
   const loading = ref(false);
   const error = ref("");
   const lastUpdated = ref(null);
-  const fresh = ref(new Set()); // boats weighed since the last refresh
+  const fresh = ref(new Set()); // boats weighed just now, highlighted
+  const freshTimers = new Set();
   let previous = null;
+
+  // for a set time, not until the next refresh: that can come right away
+  function highlight(ids) {
+    if (!ids.size) return;
+    fresh.value = new Set([...fresh.value, ...ids]);
+    const timer = setTimeout(() => {
+      freshTimers.delete(timer);
+      fresh.value = new Set([...fresh.value].filter((id) => !ids.has(id)));
+    }, FRESH_MS);
+    freshTimers.add(timer);
+  }
+  onScopeDispose(() => freshTimers.forEach(clearTimeout));
 
   async function fetchCompetition(id) {
     if (store.logged_in) {
@@ -55,7 +70,7 @@ export function useBigScreen() {
         ResultService.list(query),
         FishService.list(query),
       ]);
-      fresh.value = newlyWeighed(previous, resultList);
+      highlight(newlyWeighed(previous, resultList));
       previous = weighedIds(resultList);
       competition.value = found;
       results.value = resultList;

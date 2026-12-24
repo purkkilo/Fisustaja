@@ -3,6 +3,7 @@ const { pickQuery, parseObjectId } = require("../../utils/query");
 const { publicScope, userScope } = require("../../utils/publicScope");
 const { sanitizeUpdate } = require("../../utils/updates");
 const { ok, created, mutated, fail } = require("../../utils/responses");
+const { notifyChange } = require("../../utils/liveUpdates");
 const { requireParentCompetitionAccess } = require("../../utils/ownership");
 const router = express.Router();
 const Fish = require("../../models/Fish");
@@ -83,9 +84,11 @@ router.post("/", requireAuth, async (req, res, next) => {
 
     if (req.body.length === 1) {
       const saved = await new Fish(req.body[0]).save();
+      notifyChange(saved.competition_id);
       return created(res, saved);
     }
     const saved = await Fish.insertMany(req.body);
+    notifyChange(...req.body.map((f) => f.competition_id));
     return created(res, saved);
   } catch (err) {
     return next(err);
@@ -104,6 +107,7 @@ router.put("/:id/update", requireAuth, async (req, res, next) => {
 
     const result = await Fish.updateOne({ _id: fish._id }, update);
     if (result.matchedCount === 0) return fail(res, 404, "Not found");
+    notifyChange(fish.competition_id);
     return mutated(res);
   } catch (err) {
     return next(err);
@@ -129,6 +133,7 @@ router.put("/:id/replace", requireAuth, async (req, res, next) => {
 
     const result = await Fish.replaceOne({ _id: fish._id }, replacement);
     if (result.matchedCount === 0) return fail(res, 404, "Not found");
+    notifyChange(fish.competition_id, competitionId);
     return mutated(res);
   } catch (err) {
     return next(err);
@@ -142,6 +147,7 @@ router.delete("/:id", requireAuth, async (req, res, next) => {
 
     const result = await Fish.deleteOne({ _id: fish._id });
     if (result.deletedCount === 0) return fail(res, 404, "Not found");
+    notifyChange(fish.competition_id);
     return mutated(res);
   } catch (err) {
     return next(err);

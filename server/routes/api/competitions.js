@@ -4,6 +4,8 @@ const { ok, created, mutated, fail } = require("../../utils/responses");
 const { sanitizeUpdate, updatedValue } = require("../../utils/updates");
 const {
   isAdmin,
+  canAccess,
+  loadCompetition,
   scopeOwnerFilter,
   requireCompetitionAccess,
   checkCupLink,
@@ -14,9 +16,15 @@ const Competition = require("../../models/Competition");
 const Result = require("../../models/Result");
 const Fish = require("../../models/Fish");
 const { recomputeCompetition } = require("../../utils/recompute");
+const {
+  listen,
+  notifyChange,
+  dropPublicListeners,
+} = require("../../utils/liveUpdates");
 const { statusFromBoats } = require("../../utils/scoring");
 const {
   requireAuth,
+  optionalAuth,
   requireAuthUnlessPublic,
 } = require("../../middleware/auth");
 
@@ -52,6 +60,25 @@ router.get("/", requireAuthUnlessPublic, async (req, res, next) => {
       scopeOwnerFilter(req, filter);
     }
     return ok(res, await Competition.find(filter));
+  } catch (err) {
+    return next(err);
+  }
+});
+
+/**
+ * Server-Sent Events: "change" whenever the competition, its results or its
+ * fish change. For its organizer, and for everyone when it is public.
+ */
+router.get("/:id/events", optionalAuth, async (req, res, next) => {
+  try {
+    const { competition, error } = await loadCompetition(req.params.id);
+    if (error === "invalid") return fail(res, 400, "Invalid id");
+    const own = !!competition && canAccess(req.user, competition);
+    // someone else's private competition looks the same as a missing one
+    if (!own && !competition?.isPublic) return fail(res, 404, "Not found");
+    if (!listen(competition._id, res, { publicOnly: !own })) {
+      return fail(res, 503, "Too many listeners");
+    }
   } catch (err) {
     return next(err);
   }
@@ -101,6 +128,9 @@ router.put("/:id/update", requireAuth, async (req, res, next) => {
     if (result.matchedCount === 0) return fail(res, 404, "Not found");
     // fish multipliers or cup points may have changed
     await recomputeCompetition(competition._id);
+    if (updatedValue(req.body, "isPublic") === false) {
+      dropPublicListeners(competition._id);
+    }
     return mutated(res);
   } catch (err) {
     return next(err);
@@ -125,6 +155,7 @@ router.put("/:id/replace", requireAuth, async (req, res, next) => {
     );
     if (result.matchedCount === 0) return fail(res, 404, "Not found");
     await recomputeCompetition(competition._id);
+    if (!replacement.isPublic) dropPublicListeners(competition._id);
     return mutated(res);
   } catch (err) {
     return next(err);
@@ -155,7 +186,12 @@ router.put("/replace-many", requireAuth, async (req, res, next) => {
     }
 
     await Competition.bulkWrite(ops);
-    for (const op of ops) await recomputeCompetition(op.replaceOne.filter._id);
+    for (const { replaceOne } of ops) {
+      await recomputeCompetition(replaceOne.filter._id);
+      if (!replaceOne.replacement.isPublic) {
+        dropPublicListeners(replaceOne.filter._id);
+      }
+    }
     return mutated(res);
   } catch (err) {
     return next(err);
@@ -181,6 +217,7 @@ router.put("/:id/finish", requireAuth, async (req, res, next) => {
       { _id: competition._id },
       { $set: { status }, $unset: { state: "", isFinished: "" } },
     );
+    notifyChange(competition._id);
     return ok(res, { success: true, status });
   } catch (err) {
     return next(err);
@@ -199,6 +236,7 @@ router.delete("/:id", requireAuth, async (req, res, next) => {
     ]);
     const result = await Competition.deleteOne({ _id: competition._id });
     if (result.deletedCount === 0) return fail(res, 404, "Not found");
+    notifyChange(competitionId);
     return mutated(res);
   } catch (err) {
     return next(err);

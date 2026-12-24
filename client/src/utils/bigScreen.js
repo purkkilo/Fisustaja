@@ -60,49 +60,104 @@ export function pageRows(rows, page, size) {
 // Sizes of the view with every placement, in ems of its own text. The row
 // height is the one in BigScreen.vue (.screen__all-row).
 export const COLUMN_GAP = 2.2;
-const ROW_HEIGHT = 1.5;
+const ROW_HEIGHT = 1.4;
 const MIN_COLUMN = 20; // place, boat, a whole name and the points
-const WIDE_COLUMN = 30; // room for the locality too
+// narrower than that, step by step, if more boats fit: long names are cut
+const TIGHTER = [0, 1, 1.75, 2.5];
+const LOCALITY = 10; // more than that: room for the locality too
 const MAX_COLUMNS = 6;
 
 /**
  * Text size and columns that show `count` boats at once, with the text as
- * large as possible. When even the smallest readable text doesn't fit them
- * all, the rest go on further pages.
+ * large as possible. When they don't fit, the columns get tighter, and
+ * after that the rest go on further pages.
  * @param {{ width: number, height: number, text: number }} room in pixels;
  *   `text` is the screen's normal text size
+ * @param {number} extra width of the catch columns, in ems
  * @returns {{ text: number, columns: number, rows: number, pages: number,
  *   wide: boolean }} rows: per column, without the column labels
  */
-export function fitColumns(count, { width, height, text }) {
-  const smallest = Math.max(12, text * 0.62);
-  const layout = (size, columns) => {
+export function fitColumns(count, { width, height, text }, extra = 0) {
+  const smallest = Math.max(12, text * 0.6);
+  const whole = MIN_COLUMN + extra;
+  const tight = whole - TIGHTER.at(-1);
+  const sizes = [smallest];
+  for (let size = text * 1.4; size > smallest; size -= 0.5) {
+    sizes.splice(-1, 0, size); // from the largest to exactly the smallest
+  }
+  const layout = (size, columns, minColumn) => {
     const column = (width / size - (columns - 1) * COLUMN_GAP) / columns;
     return {
       text: size,
       columns,
       rows: Math.max(1, Math.floor(height / size / ROW_HEIGHT) - 1),
-      wide: column >= WIDE_COLUMN,
-      fits: column >= MIN_COLUMN,
+      wide: column >= whole + LOCALITY,
+      fits: column >= minColumn,
     };
   };
-  let best = layout(smallest, 1);
-  for (let size = text * 1.4; size >= smallest; size -= 0.5) {
-    for (let columns = 1; columns <= MAX_COLUMNS; columns++) {
-      const { fits, ...found } = layout(size, columns);
-      if (!fits) break;
-      if (columns * found.rows >= count) {
-        // even columns instead of a short last one
-        return { ...found, rows: Math.ceil(count / columns) || 1, pages: 1 };
+  for (const minColumn of TIGHTER.map((less) => whole - less)) {
+    for (const size of sizes) {
+      for (let columns = 1; columns <= MAX_COLUMNS; columns++) {
+        const { fits, ...found } = layout(size, columns, minColumn);
+        if (!fits) break;
+        if (columns * found.rows >= count) {
+          // even columns instead of a short last one
+          return { ...found, rows: Math.ceil(count / columns) || 1, pages: 1 };
+        }
       }
     }
   }
+  let best = layout(smallest, 1, tight);
   for (let columns = 2; columns <= MAX_COLUMNS; columns++) {
-    const next = layout(smallest, columns);
+    const next = layout(smallest, columns, tight);
     if (next.fits) best = next;
   }
   const { fits: _, ...found } = best;
   return { ...found, pages: Math.ceil(count / (found.columns * found.rows)) };
+}
+
+/** The competition's species that someone has caught, in its own order. */
+export function caughtSpecies(results, species = []) {
+  const caught = new Set(
+    results.flatMap((r) =>
+      (r.fishes ?? []).filter((f) => f.weights > 0).map((f) => String(f.id)),
+    ),
+  );
+  return species.filter((s) => caught.has(String(s.id)));
+}
+
+/** Width of a number (12 345) in ems of its text; the figures are bold. */
+export function numberWidth(value) {
+  const digits = String(Math.round(Number(value) || 0)).length;
+  return digits * 0.66 + Math.floor((digits - 1) / 3) * 0.3;
+}
+
+/**
+ * The caught species as columns, each as wide as its longest weight or its
+ * label ("Hauki (g)" in smaller text), with space before it.
+ * @returns {{ id, name: string, color: string, width: number }[]} in ems
+ */
+export function catchColumns(results, species) {
+  const caught = caughtSpecies(results, species);
+  const catches = results.map((r) => catchBySpecies(r, caught));
+  return caught.map((s, i) => {
+    const heaviest = Math.max(...catches.map((weights) => weights[i]));
+    const label = Math.min(6, (String(s.name).length + 4) * 0.39 + 0.6);
+    return {
+      id: s.id,
+      name: s.name,
+      color: s.color,
+      width: Math.max(numberWidth(heaviest) + 0.7, label),
+    };
+  });
+}
+
+/** A boat's catch in grams for each of `species`; 0 when it has none. */
+export function catchBySpecies(result, species) {
+  const weights = new Map(
+    (result?.fishes ?? []).map((f) => [String(f.id), Number(f.weights) || 0]),
+  );
+  return species.map((s) => weights.get(String(s.id)) ?? 0);
 }
 
 /** Rows split into columns of `size`, read from top to bottom. */
@@ -143,10 +198,9 @@ export const SCREEN_VIEWS = [
   "cup",
 ];
 export const SCREEN_INTERVALS = [15, 30, 60, 120]; // seconds
-// the views there were before settings remembered which ones they knew
-const FIRST_VIEWS = ["overview", "standings", "biggest", "catch", "cup"];
+// "all" is for large fields: larger text than in the standings, no catch
 const DEFAULT_SETTINGS = {
-  views: ["overview", "all", "standings", "biggest"],
+  views: ["overview", "standings", "biggest"],
   seconds: 30,
   cycle: true,
 };
@@ -165,12 +219,7 @@ export function availableViews(competition) {
  */
 export function screenSettings(saved, available = SCREEN_VIEWS) {
   const s = saved && typeof saved === "object" ? saved : {};
-  // settings saved before a view existed show it too, if it is on by default
-  const known = Array.isArray(s.known) ? s.known : FIRST_VIEWS;
-  const added = DEFAULT_SETTINGS.views.filter((v) => !known.includes(v));
-  const chosen = Array.isArray(s.views)
-    ? [...s.views, ...added]
-    : DEFAULT_SETTINGS.views;
+  const chosen = Array.isArray(s.views) ? s.views : DEFAULT_SETTINGS.views;
   let views = SCREEN_VIEWS.filter(
     (v) => chosen.includes(v) && available.includes(v),
   );

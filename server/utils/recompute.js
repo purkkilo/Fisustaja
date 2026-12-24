@@ -2,6 +2,7 @@
 // after every change to its results or scoring settings.
 const Competition = require("../models/Competition");
 const Result = require("../models/Result");
+const { notifyChange } = require("./liveUpdates");
 const { SCORE_FIELDS, scoreCompetition, currentStatus } = require("./scoring");
 
 const plain = (doc) =>
@@ -9,7 +10,8 @@ const plain = (doc) =>
 
 /**
  * Recalculate the points, placements and cup points of every result of a
- * competition and its status. Writes only what changed.
+ * competition and its status. Writes only what changed, and tells the open
+ * big screens that the competition changed.
  * @param {object|string} competitionOrId
  * @returns {Promise<{ status: string } | null>}
  */
@@ -43,6 +45,7 @@ async function recomputeCompetition(competitionOrId) {
     if (legacy) update.$unset = { state: "", isFinished: "" };
     await Competition.updateOne({ _id: competition._id }, update);
   }
+  notifyChange(competitionId);
   return { status };
 }
 
