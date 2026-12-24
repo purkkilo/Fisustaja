@@ -9,6 +9,7 @@ const {
   failTaken,
 } = require("../../utils/boatNumbers");
 const { ok, created, mutated, fail } = require("../../utils/responses");
+const { resultsFor } = require("../../utils/crew");
 const { requireParentCompetitionAccess } = require("../../utils/ownership");
 const router = express.Router();
 const Result = require("../../models/Result");
@@ -82,9 +83,9 @@ router.get("/", optionalAuth, async (req, res, next) => {
       if (!id) return fail(res, 400, "Invalid id");
       const doc = await Result.findOne({ ...filter, _id: id });
       if (!doc) return fail(res, 404, "Not found");
-      return ok(res, doc);
+      return ok(res, (await resultsFor(req.user, [doc]))[0]);
     }
-    return ok(res, await Result.find(filter));
+    return ok(res, await resultsFor(req.user, await Result.find(filter)));
   } catch (err) {
     return next(err);
   }

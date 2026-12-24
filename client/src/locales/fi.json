@@ -355,6 +355,8 @@
   "team-comp": "Tiimikilpailu",
   "team-results": "Tiimikilpailun tulokset",
   "temp-captain-name": "Varakapteeni",
+  "crew": "Miehistö",
+  "crew-help": "Paina Enter jokaisen nimen jälkeen.",
   "timer": {
     "at": "Klo.",
     "comp-ended": "Kilpailu on päättynyt!",
@@ -479,7 +481,7 @@
     "back-on-water": "Palauta vesille",
     "back-on-water-confirm": "Poistetaanko veneen {n} punnitus ja palautetaanko se vesille?",
     "pick-boat": "Valitse punnittava vene",
-    "pick-boat-help": "Hae numerolla, kipparin tai varakapteenin nimellä, tai valitse vene listasta.",
+    "pick-boat-help": "Hae numerolla, kipparin, varakapteenin tai miehistön nimellä, tai valitse vene listasta.",
     "save-failed": "Punnitusta ei tallennettu! Painot ovat yhä lomakkeella, yritä uudelleen.",
     "saved-boat": "Vene {n} punnittu.",
     "no-catch-saved": "Vene {n} palasi ilman saalista.",

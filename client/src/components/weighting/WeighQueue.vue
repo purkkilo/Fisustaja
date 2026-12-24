@@ -37,8 +37,8 @@
         <span class="queue__badge fs-num">{{ boat.boat_number }}</span>
         <span class="queue__names">
           <span>{{ boat.captain_name }}</span>
-          <span v-if="tempCaptain(boat)" class="queue__temp">{{
-            tempCaptain(boat)
+          <span v-if="others(boat)" class="queue__temp">{{
+            others(boat)
           }}</span>
         </span>
       </button>
@@ -81,8 +81,8 @@
         }}</span>
         <span class="queue__names">
           <span>{{ boat.captain_name }}</span>
-          <span v-if="tempCaptain(boat)" class="queue__temp">{{
-            tempCaptain(boat)
+          <span v-if="others(boat)" class="queue__temp">{{
+            others(boat)
           }}</span>
         </span>
       </button>
@@ -92,7 +92,12 @@
 
 <script setup>
 import { computed, ref, watch } from "vue";
-import { boatToOpen, filterBoats, tempCaptain } from "@/utils/weighing";
+import {
+  boatToOpen,
+  crewFound,
+  filterBoats,
+  tempCaptain,
+} from "@/utils/weighing";
 
 const props = defineProps({
   onWater: { type: Array, default: () => [] },
@@ -121,6 +126,9 @@ const returnedOpen = computed(
       !shownOnWater.value.length &&
       !!shownReturned.value.length),
 );
+// under the captain: the replacement, and the crew member who was searched
+const others = (boat) =>
+  [tempCaptain(boat), crewFound(boat, typed.value)].filter(Boolean).join(" · ");
 watch(typed, () => (problem.value = ""));
 
 // The search is emptied once the boat is open, so the next one starts

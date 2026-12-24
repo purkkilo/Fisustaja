@@ -94,6 +94,55 @@ test("logged-in users see their own and public results, admins see all", async (
   assert.equal(all.body.length, 2);
 });
 
+test("only the organizer and admins see the crew", async () => {
+  const boat = models.Result.all().find(
+    (r) => r.competition_id === String(mattiPublic._id),
+  );
+  boat.crew = ["Pekka"];
+  mattiCup.signees = [{ boat_number: 1, captain_name: "M", crew: ["Pekka"] }];
+  const competition_id = String(mattiPublic._id);
+
+  const seen = async (request) => {
+    const [list, one, cup, allCups] = [
+      await call(results, "GET", "/", request({ competition_id })),
+      await call(
+        results,
+        "GET",
+        "/",
+        request({ competition_id, _id: String(boat._id) }),
+      ),
+      await call(cups, "GET", "/", request({ _id: String(mattiCup._id) })),
+      await call(cups, "GET", "/", request({})),
+    ];
+    assert.equal(list.body[0].captain_name, "Public captain");
+    assert.equal(cup.body.signees[0].captain_name, "M");
+    return [
+      list.body[0].crew,
+      one.body.crew,
+      cup.body.signees[0].crew,
+      allCups.body[0].signees[0].crew,
+    ];
+  };
+  const publicAs = (cookies) => (query) => ({
+    cookies,
+    query: { ...query, isPublic: "true" },
+  });
+  const nothing = [undefined, undefined, undefined, undefined];
+  const crew = [["Pekka"], ["Pekka"], ["Pekka"], ["Pekka"]];
+
+  assert.deepEqual(await seen(publicAs({})), nothing);
+  assert.deepEqual(await seen(publicAs(liisa)), nothing);
+  assert.deepEqual(await seen(publicAs(matti)), crew);
+  assert.deepEqual(await seen(publicAs(admin)), crew);
+  assert.deepEqual(await seen((query) => ({ cookies: matti, query })), crew);
+
+  const loggedIn = await call(results, "GET", "/", { cookies: liisa });
+  assert.equal(loggedIn.body[0].crew, undefined);
+  // hidden, not removed
+  assert.deepEqual(boat.crew, ["Pekka"]);
+  assert.deepEqual(mattiCup.signees[0].crew, ["Pekka"]);
+});
+
 test("query operators in the URL are ignored", async () => {
   const res = await call(results, "GET", "/", {
     cookies: liisa,

@@ -1,6 +1,7 @@
 const express = require("express");
 const { pickQuery, parseObjectId, parseBoolean } = require("../../utils/query");
 const { ok, created, mutated, fail } = require("../../utils/responses");
+const { cupFor } = require("../../utils/crew");
 const { sanitizeUpdate } = require("../../utils/updates");
 const {
   isAdmin,
@@ -31,14 +32,18 @@ router.get("/", requireAuthUnlessPublic, async (req, res, next) => {
       }
       const doc = await Cup.findOne(filter);
       if (!doc) return fail(res, 404, "Not found");
-      return ok(res, doc);
+      return ok(res, cupFor(req.user, doc));
     }
 
     const filter = { ...pickQuery(req.query, FIELDS), ...visibility };
     if (isPublic !== true && req.user && !isAdmin(req.user)) {
       scopeOwnerFilter(req, filter);
     }
-    return ok(res, await Cup.find(filter));
+    const cups = await Cup.find(filter);
+    return ok(
+      res,
+      cups.map((cup) => cupFor(req.user, cup)),
+    );
   } catch (err) {
     return next(err);
   }

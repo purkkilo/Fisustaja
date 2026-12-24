@@ -9,6 +9,8 @@ import {
   signeeSaveError,
   signeesFromCsv,
   mergeCupSignees,
+  matesText,
+  normalizeCrew,
   TEAM_MAX_LENGTH,
 } from "./signees";
 
@@ -27,6 +29,7 @@ describe("normalizeSignee", () => {
       boat_number: 7,
       captain_name: "Matti Meikäläinen",
       temp_captain_name: "-",
+      crew: [],
       locality: "Lahti",
       starting_place: "-",
       team: "-",
@@ -50,6 +53,46 @@ describe("normalizeSignee", () => {
     });
     expect(errors).toEqual(["errors.team-too-long"]);
     expect(signee.team).toHaveLength(TEAM_MAX_LENGTH);
+  });
+});
+
+describe("crew", () => {
+  it("is tidied like the captain's name, without empty or repeated names", () => {
+    expect(
+      normalizeCrew([" liisa aho ", "", "-", "Liisa Aho", "pekka", null]),
+    ).toEqual(["Liisa Aho", "Pekka"]);
+    expect(normalizeCrew(undefined)).toEqual([]);
+    expect(normalizeCrew(["x".repeat(60)])[0]).toHaveLength(TEAM_MAX_LENGTH);
+  });
+
+  it("is searched together with the replacement captain", () => {
+    const boat = { temp_captain_name: "Olli", crew: ["Liisa", "Pekka"] };
+    expect(matesText(boat)).toBe("Olli Liisa Pekka");
+    expect(matesText({ temp_captain_name: "-" })).toBe("-");
+  });
+
+  it("counts as an unsaved change, and editing leaves the saved boat alone", () => {
+    const boat = { boat_number: 1, captain_name: "A", crew: ["Liisa"] };
+    const saved = signeeToForm(boat);
+    const form = signeeToForm(boat);
+    expect(signeeFormChanged(form, saved, true)).toBe(false);
+    form.crew.push("Pekka");
+    expect(signeeFormChanged(form, saved, true)).toBe(true);
+    expect(boat.crew).toEqual(["Liisa"]);
+    // a boat saved before there was a crew
+    const old = signeeToForm({ boat_number: 2, captain_name: "B" });
+    expect(signeeFormChanged({ ...old }, old, true)).toBe(false);
+  });
+
+  it("is kept in the cup, and fills in a boat that has none there", () => {
+    const boat = { boat_number: 1, captain_name: "A", crew: ["Liisa"] };
+    expect(mergeCupSignees([], [boat], "c1")[0].crew).toEqual(["Liisa"]);
+    const inCup = { boat_number: 1, captain_name: "Cup", competition_id: "c0" };
+    expect(mergeCupSignees([inCup], [boat], "c1")).toEqual([
+      { ...inCup, crew: ["Liisa"] },
+    ]);
+    const own = { ...inCup, crew: ["Olli"] };
+    expect(mergeCupSignees([own], [boat], "c1")).toBe(null);
   });
 });
 
@@ -103,6 +146,7 @@ describe("signeeToForm", () => {
       boat_number: 5,
       captain_name: "A",
       temp_captain_name: "",
+      crew: [],
       locality: "",
       starting_place: "",
       team: "",

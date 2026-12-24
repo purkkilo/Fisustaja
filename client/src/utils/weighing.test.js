@@ -1,5 +1,11 @@
 import { describe, expect, it } from "vitest";
-import { boatToOpen, filterBoats, typedCatch, undoWeighing } from "./weighing";
+import {
+  boatToOpen,
+  crewFound,
+  filterBoats,
+  typedCatch,
+  undoWeighing,
+} from "./weighing";
 
 describe("typedCatch", () => {
   it("sends whole grams and leaves empty species out", () => {
@@ -54,6 +60,18 @@ describe("filterBoats", () => {
     expect(numbers(filterBoats(boats, "PÄIV"))).toEqual([12]);
     // "-" means there is none
     expect(filterBoats(boats, "-")).toEqual([]);
+  });
+
+  it("finds the crew by name, and tells who was found", () => {
+    const crewed = {
+      boat_number: 5,
+      captain_name: "A",
+      crew: ["Olli", "Eeva"],
+    };
+    expect(numbers(filterBoats([...boats, crewed], "eev"))).toEqual([5]);
+    expect(crewFound(crewed, "eev")).toBe("Eeva");
+    expect(crewFound(crewed, "")).toBe("");
+    expect(crewFound(boats[0], "eev")).toBe("");
   });
 
   it("shows every boat when nothing is typed", () => {

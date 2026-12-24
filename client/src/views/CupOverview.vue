@@ -136,6 +136,9 @@
               <template #[`item.boat_number`]="{ item }">
                 <span class="cup__boat fs-num">{{ item.boat_number }}</span>
               </template>
+              <template #[`item.temp_captain_name`]="{ item }">
+                <MatesCell :boat="item" />
+              </template>
               <template #[`item.actions`]="{ item }">
                 <div class="d-flex justify-end ga-1">
                   <v-btn
@@ -270,6 +273,8 @@ import { useCupOverview } from "@/composables/useCupOverview";
 import PdfSettingsDialog from "../components/PdfSettingsDialog.vue";
 import CupPoints from "../components/CupPoints.vue";
 import CupCompetitionsTable from "../components/cup/CupCompetitionsTable.vue";
+import MatesCell from "../components/signing/MatesCell.vue";
+import { matesText } from "@/utils/signees";
 import SigneeDialog from "../components/cup/SigneeDialog.vue";
 import { useSkeletonCount } from "@/composables/useSkeletonCount";
 import SkeletonBar from "../components/skeleton/SkeletonBar.vue";
@@ -389,7 +394,11 @@ const subtitle = computed(() =>
 const signeeColumns = computed(() => [
   { key: "boat_number", title: t("boat-number-short"), width: 80 },
   { key: "captain_name", title: t("captain-name") },
-  { key: "temp_captain_name", title: t("temp-captain-name") },
+  {
+    key: "temp_captain_name",
+    title: t("temp-captain-name"),
+    value: matesText, // the search finds the crew too
+  },
   { key: "locality", title: t("locality-team") },
   { key: "actions", title: "", sortable: false, align: "end" },
 ]);

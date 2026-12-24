@@ -355,6 +355,8 @@
   "team-comp": "Team competition",
   "team-results": "Team competition results",
   "temp-captain-name": "Replacement captain's name",
+  "crew": "Crew",
+  "crew-help": "Press Enter after each name.",
   "timer": {
     "at": "at",
     "comp-ended": "Competition is over!",
@@ -479,7 +481,7 @@
     "back-on-water": "Put back on the water",
     "back-on-water-confirm": "Remove boat {n}'s weighing and put it back on the water?",
     "pick-boat": "Pick a boat to weigh",
-    "pick-boat-help": "Search by number, captain or replacement captain, or pick a boat from the list.",
+    "pick-boat-help": "Search by number, captain, replacement captain or crew, or pick a boat from the list.",
     "save-failed": "The weighing was not saved! The weights are still in the form, try again.",
     "saved-boat": "Boat {n} weighed.",
     "no-catch-saved": "Boat {n} returned without a catch.",

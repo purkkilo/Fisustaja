@@ -132,6 +132,7 @@ import { t } from "@/i18n";
 import { useRoute } from "vue-router";
 import { useWeighting } from "@/composables/useWeighting";
 import { useUnsavedChanges } from "@/composables/useUnsavedChanges";
+import { crewText } from "@/utils/signees";
 import { useLivePolling } from "@/composables/useLivePolling";
 import SkeletonPanel from "../components/skeleton/SkeletonPanel.vue";
 import WeighQueue from "../components/weighting/WeighQueue.vue";
@@ -178,6 +179,7 @@ const returnedSorted = computed(() => [...returned.value].sort(byNumber));
 const boatMeta = computed(() =>
   [
     selectedBoat.value?.temp_captain_name,
+    crewText(selectedBoat.value),
     selectedBoat.value?.locality,
     selectedBoat.value?.starting_place,
   ]

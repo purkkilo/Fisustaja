@@ -172,7 +172,12 @@ function searchCup() {
   // Already signed into this competition: edit that signee
   const signed = findByBoatNumber(form.value.boat_number);
   fillForm(
-    { ...fromCup, starting_place: signed?.starting_place, _id: signed?._id },
+    {
+      ...fromCup,
+      crew: fromCup.crew?.length ? fromCup.crew : signed?.crew,
+      starting_place: signed?.starting_place,
+      _id: signed?._id,
+    },
     "notification.found-from-cup",
   );
 }

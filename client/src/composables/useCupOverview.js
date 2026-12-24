@@ -2,6 +2,7 @@ import { ref } from "vue";
 import CupService from "@/services/CupService";
 import { useMainStore } from "@/store";
 import { capitalize_words } from "@/utils/format";
+import { normalizeCrew } from "@/utils/signees";
 import { useCupStandings } from "./useCupStandings";
 import { toast } from "@/composables/useToast";
 
@@ -92,6 +93,7 @@ export function useCupOverview() {
         temp_captain_name: form.temp_captain_name?.trim()
           ? capitalize_words(form.temp_captain_name.trim())
           : "-",
+        crew: normalizeCrew(form.crew),
         locality: form.locality?.trim()
           ? capitalize_words(form.locality.trim())
           : "-",
@@ -116,6 +118,7 @@ export function useCupOverview() {
       temp_captain_name: form.temp_captain_name?.trim()
         ? capitalize_words(form.temp_captain_name.trim())
         : "-",
+      crew: normalizeCrew(form.crew),
       locality: capitalize_words(form.locality.trim()),
     };
     const ok = await saveSignees(

@@ -8,12 +8,28 @@ export const emptySigneeForm = () => ({
   boat_number: null,
   captain_name: "",
   temp_captain_name: "",
+  crew: [],
   locality: "",
   starting_place: "",
   team: "",
 });
 
 const clean = (v) => String(v ?? "").trim();
+
+/** The crew's names tidied like the captain's; empty and repeated ones out. */
+export function normalizeCrew(crew) {
+  const names = (crew ?? [])
+    .map((name) => capitalize_words(clean(name).slice(0, TEAM_MAX_LENGTH)))
+    .filter((name) => name && name !== "-");
+  return [...new Set(names)];
+}
+
+/** Everyone but the captain, to search and sort by. */
+export const matesText = (boat) =>
+  [boat.temp_captain_name, ...(boat.crew ?? [])].join(" ");
+
+/** The crew on one line, for lists. */
+export const crewText = (boat) => (boat?.crew ?? []).join(", ");
 
 /**
  * Validate and normalise a signee form.
@@ -42,6 +58,7 @@ export function normalizeSignee(form) {
       boat_number: boatNumber,
       captain_name: capitalize_words(captain),
       temp_captain_name: capitalize_words(clean(form.temp_captain_name)) || "-",
+      crew: normalizeCrew(form.crew),
       locality: capitalize_words(locality),
       starting_place: clean(form.starting_place) || "-",
       team: team || "-",
@@ -53,6 +70,7 @@ export function normalizeSignee(form) {
 export function signeeToForm(signee) {
   const form = emptySigneeForm();
   for (const key of Object.keys(form)) form[key] = signee?.[key] ?? form[key];
+  form.crew = [...form.crew];
   return form;
 }
 
@@ -206,7 +224,8 @@ export function signeesFromCsv(text, existing = []) {
 /**
  * The cup's signee list with these boats in it. A new boat is added; a
  * boat's details are updated only from the competition where it first
- * signed. Returns null when nothing changes.
+ * signed, but a missing crew is filled in from any of them. Returns null
+ * when nothing changes.
  */
 export function mergeCupSignees(cupSignees, signees, competitionId) {
   const list = [...(cupSignees ?? [])];
@@ -219,11 +238,14 @@ export function mergeCupSignees(cupSignees, signees, competitionId) {
       boat_number: signee.boat_number,
       captain_name: signee.captain_name,
       temp_captain_name: signee.temp_captain_name,
+      crew: signee.crew ?? [],
       locality: signee.locality,
       competition_id: competitionId,
     };
     if (index === -1) list.push(entry);
     else if (list[index].competition_id === competitionId) list[index] = entry;
+    else if (entry.crew.length && !list[index].crew?.length)
+      list[index] = { ...list[index], crew: entry.crew };
     else continue;
     changed = true;
   }

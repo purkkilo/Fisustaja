@@ -67,6 +67,9 @@
       <template #[`item.captain_name`]="{ item }">
         <span class="font-weight-bold">{{ item.captain_name }}</span>
       </template>
+      <template #[`item.temp_captain_name`]="{ item }">
+        <MatesCell :boat="item" />
+      </template>
       <template #no-data>
         <span class="fs-muted">{{ $t("comp-overview.no-signees") }}</span>
       </template>
@@ -80,6 +83,8 @@
 <script setup>
 import { computed, ref } from "vue";
 import { useI18n } from "vue-i18n";
+import { matesText } from "@/utils/signees";
+import MatesCell from "./MatesCell.vue";
 
 const props = defineProps({
   signees: { type: Array, default: () => [] },
@@ -99,7 +104,11 @@ const headers = computed(() => {
   const list = [
     { key: "boat_number", title: t("signing-page.col-number"), width: 72 },
     { key: "captain_name", title: t("captain-name") },
-    { key: "temp_captain_name", title: t("temp-captain-name") },
+    {
+      key: "temp_captain_name",
+      title: t("temp-captain-name"),
+      value: matesText, // the search finds the crew too
+    },
     { key: "locality", title: t("locality-team") },
     { key: "starting_place", title: t("starting-place") },
   ];

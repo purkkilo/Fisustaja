@@ -2,7 +2,7 @@
   <!-- Add a cup signee, or edit one (pass `signee`) -->
   <v-dialog v-model="open" persistent max-width="560px">
     <v-card>
-      <form @submit.prevent="emit('save', { ...form })">
+      <form @submit.prevent="submit">
         <v-card-title class="signee-dialog__title">
           <span v-if="signee"
             >{{ $t("modify") }} · {{ $t("boat-number-short") }}
@@ -34,6 +34,7 @@
             maxlength="40"
             hide-details="auto"
           />
+          <CrewField v-model="form.crew" :label="$t('crew')" />
           <v-text-field
             v-model="form.locality"
             :label="$t('locality-team') + (signee ? ' *' : '')"
@@ -49,6 +50,7 @@
           }}</v-btn>
           <v-btn
             type="submit"
+            @mousedown.prevent
             color="signing"
             variant="flat"
             :loading="saving"
@@ -62,7 +64,9 @@
 
 <script setup>
 import { reactive, watch } from "vue";
+import { finishTyping } from "@/utils/finishTyping";
 import NumberStepper from "../competition-form/NumberStepper.vue";
+import CrewField from "../signing/CrewField.vue";
 
 const open = defineModel({ type: Boolean, default: false });
 const props = defineProps({
@@ -79,8 +83,15 @@ const form = reactive({
   boat_number: 1,
   captain_name: "",
   temp_captain_name: "",
+  crew: [],
   locality: "",
 });
+
+// the button takes no focus when pressed, as in SigneeForm
+async function submit() {
+  await finishTyping();
+  emit("save", { ...form });
+}
 
 // Fill the form each time the dialog opens
 watch(open, (isOpen) => {
@@ -90,6 +101,7 @@ watch(open, (isOpen) => {
   form.captain_name = s?.captain_name ?? "";
   form.temp_captain_name =
     s && s.temp_captain_name !== "-" ? s.temp_captain_name : "";
+  form.crew = [...(s?.crew ?? [])];
   form.locality = s && s.locality !== "-" ? s.locality : "";
 });
 </script>

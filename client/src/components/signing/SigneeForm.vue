@@ -20,7 +20,7 @@
       >
     </div>
 
-    <form class="boat-form__body" @submit.prevent="emit('save')">
+    <form class="boat-form__body" @submit.prevent="submit">
       <div class="boat-form__number">
         <label for="boat-number" class="font-weight-bold">{{
           $t("boat-number")
@@ -121,6 +121,10 @@
         :maxlength="TEAM_MAX_LENGTH"
         hide-details="auto"
       />
+      <CrewField
+        v-model="form.crew"
+        :label="$t('crew') + ' (' + $t('signing-page.optional') + ')'"
+      />
       <div class="boat-form__pair">
         <v-text-field
           v-model="form.locality"
@@ -149,6 +153,7 @@
       <div class="d-flex flex-wrap ga-2">
         <v-btn
           type="submit"
+          @mousedown.prevent
           color="signing"
           size="large"
           class="flex-grow-1"
@@ -198,7 +203,9 @@
 
 <script setup>
 import { computed } from "vue";
+import { finishTyping } from "@/utils/finishTyping";
 import { TEAM_MAX_LENGTH } from "@/utils/signees";
+import CrewField from "./CrewField.vue";
 
 const form = defineModel("form", { type: Object, required: true });
 const props = defineProps({
@@ -225,6 +232,13 @@ const emit = defineEmits([
   "replace",
   "edit-existing",
 ]);
+
+// The button takes no focus when pressed (mousedown.prevent): leaving the
+// crew field can add a name, and the button would move from under the mouse
+async function submit() {
+  await finishTyping();
+  if (canSave.value) emit("save");
+}
 
 // the temporary captain and starting place are optional
 const canSave = computed(

@@ -31,10 +31,17 @@ export const tempCaptain = (boat) =>
     ? boat.temp_captain_name
     : "";
 
+/** The first of the crew whose name contains what is typed, or "". */
+export function crewFound(boat, typed) {
+  const text = searchText(typed);
+  if (!text) return "";
+  return (boat?.crew ?? []).find((n) => searchText(n).includes(text)) ?? "";
+}
+
 /**
  * Boats matching what is typed in the search field: numbers that start with
- * it, or captains and replacement captains whose name contains it. Empty:
- * all boats.
+ * it, or captains, replacement captains and crew whose name contains it.
+ * Empty: all boats.
  */
 export function filterBoats(boats, typed) {
   const text = searchText(typed);
@@ -43,7 +50,8 @@ export function filterBoats(boats, typed) {
     (b) =>
       String(b.boat_number).startsWith(text) ||
       searchText(b.captain_name).includes(text) ||
-      searchText(tempCaptain(b)).includes(text),
+      searchText(tempCaptain(b)).includes(text) ||
+      !!crewFound(b, text),
   );
 }
 
