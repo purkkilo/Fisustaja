@@ -119,28 +119,41 @@
         </section>
 
         <aside class="screen__side" data-side>
-          <section aria-labelledby="screen-latest">
+          <section class="screen__latest" aria-labelledby="screen-latest">
             <div class="screen__section-head">
               <h2 id="screen-latest">{{ $t("screen.latest") }}</h2>
-              <span class="screen__unit">{{ $t("screen.col-points") }}</span>
             </div>
             <p v-if="!latest.length" class="screen__none">
               {{ $t("screen.no-weighings") }}
             </p>
+            <div
+              v-else
+              class="screen__row screen__row--head"
+              aria-hidden="true"
+            >
+              <span class="screen__time">{{ $t("screen.col-time") }}</span>
+              <span class="screen__boat">{{ $t("screen.col-boat") }}</span>
+              <span class="screen__name">{{ $t("screen.col-captain") }}</span>
+              <span class="screen__place">{{ $t("screen.col-place") }}</span>
+            </div>
             <ul class="screen__list" data-side-list>
               <li
                 v-for="row in latest"
                 :key="row._id"
                 :class="{ 'screen__item--fresh': fresh.has(String(row._id)) }"
               >
-                <span class="fs-num screen__boat">#{{ row.boat_number }}</span>
+                <span class="fs-num screen__time">{{
+                  time(row.weighed_at)
+                }}</span>
+                <span class="fs-num screen__boat">{{ row.boat_number }}</span>
                 <span class="screen__name">
                   <strong>{{ row.captain_name }}</strong>
-                  <span>{{ time(row.weighed_at) }}</span>
                 </span>
-                <span class="fs-num screen__item-points">{{
-                  format(row.total_points)
-                }}</span>
+                <span class="fs-num screen__place"
+                  ><span :class="medal(row.placement)">{{
+                    row.placement
+                  }}</span></span
+                >
               </li>
             </ul>
           </section>
@@ -1215,6 +1228,30 @@ onBeforeUnmount(() => {
 }
 .screen__points {
   width: calc(var(--points) * 1em);
+}
+/* the latest weighings: a little smaller, for whole names */
+.screen__latest .screen__row,
+.screen__latest .screen__list {
+  font-size: 0.9em;
+}
+.screen__latest .screen__row,
+.screen__latest .screen__list li {
+  gap: 0.6em;
+}
+/* a medal does not make its row taller */
+.screen__latest .screen__medal {
+  margin-block: -0.2em;
+}
+.screen__time {
+  flex: 0 0 auto;
+  width: 3em;
+  color: var(--soft);
+}
+.screen__row--head .screen__time {
+  width: calc(3em / 0.75);
+}
+.screen__latest .screen__row--head .screen__place {
+  font-weight: inherit;
 }
 .screen__row--head .screen__points {
   width: calc(var(--points) * 1em / 0.75);
