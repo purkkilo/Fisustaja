@@ -57,6 +57,63 @@ export function pageRows(rows, page, size) {
   return rows.slice(start, start + size);
 }
 
+// Sizes of the view with every placement, in ems of its own text. The row
+// height is the one in BigScreen.vue (.screen__all-row).
+export const COLUMN_GAP = 2.2;
+const ROW_HEIGHT = 1.5;
+const MIN_COLUMN = 20; // place, boat, a whole name and the points
+const WIDE_COLUMN = 30; // room for the locality too
+const MAX_COLUMNS = 6;
+
+/**
+ * Text size and columns that show `count` boats at once, with the text as
+ * large as possible. When even the smallest readable text doesn't fit them
+ * all, the rest go on further pages.
+ * @param {{ width: number, height: number, text: number }} room in pixels;
+ *   `text` is the screen's normal text size
+ * @returns {{ text: number, columns: number, rows: number, pages: number,
+ *   wide: boolean }} rows: per column, without the column labels
+ */
+export function fitColumns(count, { width, height, text }) {
+  const smallest = Math.max(12, text * 0.62);
+  const layout = (size, columns) => {
+    const column = (width / size - (columns - 1) * COLUMN_GAP) / columns;
+    return {
+      text: size,
+      columns,
+      rows: Math.max(1, Math.floor(height / size / ROW_HEIGHT) - 1),
+      wide: column >= WIDE_COLUMN,
+      fits: column >= MIN_COLUMN,
+    };
+  };
+  let best = layout(smallest, 1);
+  for (let size = text * 1.4; size >= smallest; size -= 0.5) {
+    for (let columns = 1; columns <= MAX_COLUMNS; columns++) {
+      const { fits, ...found } = layout(size, columns);
+      if (!fits) break;
+      if (columns * found.rows >= count) {
+        // even columns instead of a short last one
+        return { ...found, rows: Math.ceil(count / columns) || 1, pages: 1 };
+      }
+    }
+  }
+  for (let columns = 2; columns <= MAX_COLUMNS; columns++) {
+    const next = layout(smallest, columns);
+    if (next.fits) best = next;
+  }
+  const { fits: _, ...found } = best;
+  return { ...found, pages: Math.ceil(count / (found.columns * found.rows)) };
+}
+
+/** Rows split into columns of `size`, read from top to bottom. */
+export function columnsOf(rows, size) {
+  const columns = [];
+  for (let i = 0; i < rows.length; i += size) {
+    columns.push(rows.slice(i, i + size));
+  }
+  return columns;
+}
+
 /**
  * Boats whose weighing is new since the previous refresh: ids weighed now
  * that were not weighed then. Nothing is new on the first load.
@@ -79,14 +136,17 @@ export const weighedIds = (results) =>
 /** Every view, in the order they are shown. "cup" only for cup competitions. */
 export const SCREEN_VIEWS = [
   "overview",
+  "all",
   "standings",
   "biggest",
   "catch",
   "cup",
 ];
 export const SCREEN_INTERVALS = [15, 30, 60, 120]; // seconds
+// the views there were before settings remembered which ones they knew
+const FIRST_VIEWS = ["overview", "standings", "biggest", "catch", "cup"];
 const DEFAULT_SETTINGS = {
-  views: ["overview", "standings", "biggest"],
+  views: ["overview", "all", "standings", "biggest"],
   seconds: 30,
   cycle: true,
 };
@@ -105,9 +165,15 @@ export function availableViews(competition) {
  */
 export function screenSettings(saved, available = SCREEN_VIEWS) {
   const s = saved && typeof saved === "object" ? saved : {};
-  let views = Array.isArray(s.views)
-    ? SCREEN_VIEWS.filter((v) => s.views.includes(v) && available.includes(v))
-    : DEFAULT_SETTINGS.views.filter((v) => available.includes(v));
+  // settings saved before a view existed show it too, if it is on by default
+  const known = Array.isArray(s.known) ? s.known : FIRST_VIEWS;
+  const added = DEFAULT_SETTINGS.views.filter((v) => !known.includes(v));
+  const chosen = Array.isArray(s.views)
+    ? [...s.views, ...added]
+    : DEFAULT_SETTINGS.views;
+  let views = SCREEN_VIEWS.filter(
+    (v) => chosen.includes(v) && available.includes(v),
+  );
   if (!views.length) views = [available[0] ?? "overview"];
   return {
     views,

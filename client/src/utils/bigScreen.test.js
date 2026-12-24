@@ -1,7 +1,11 @@
 import { describe, expect, it } from "vitest";
 import {
+  COLUMN_GAP,
+  SCREEN_VIEWS,
   availableViews,
   biggestBySpecies,
+  columnsOf,
+  fitColumns,
   nextView,
   screenSettings,
   topFishesBySpecies,
@@ -102,7 +106,7 @@ describe("screen views", () => {
 
   it("checks saved settings and falls back to the defaults", () => {
     expect(screenSettings(null)).toEqual({
-      views: ["overview", "standings", "biggest"],
+      views: ["overview", "all", "standings", "biggest"],
       seconds: 30,
       cycle: true,
     });
@@ -110,6 +114,7 @@ describe("screen views", () => {
     expect(
       screenSettings(
         {
+          known: SCREEN_VIEWS,
           views: ["cup", "catch", "nope", "overview"],
           seconds: 60,
           cycle: false,
@@ -118,11 +123,26 @@ describe("screen views", () => {
       ),
     ).toEqual({ views: ["overview", "catch"], seconds: 60, cycle: false });
     // nothing left to show: the first available view
-    expect(screenSettings({ views: ["cup"], seconds: 7 }, available)).toEqual({
+    expect(
+      screenSettings(
+        { known: SCREEN_VIEWS, views: ["cup"], seconds: 7 },
+        available,
+      ),
+    ).toEqual({
       views: ["overview"],
       seconds: 30,
       cycle: true,
     });
+  });
+
+  it("adds a new view to settings saved before it existed, but only once", () => {
+    const old = { views: ["overview", "cup"], seconds: 60, cycle: true };
+    expect(screenSettings(old).views).toEqual(["overview", "all", "cup"]);
+    // turned off after that: stays off
+    expect(screenSettings({ ...old, known: SCREEN_VIEWS }).views).toEqual([
+      "overview",
+      "cup",
+    ]);
   });
 
   it("moves to the next or previous view, wrapping around", () => {
@@ -146,5 +166,52 @@ describe("screen views", () => {
     expect(rest).toEqual([]);
     expect(pike.color).toBe("#a00");
     expect(pike.fishes.map((f) => f.weight)).toEqual([3200, 2100, 1500]);
+  });
+});
+
+describe("every placement at once", () => {
+  const laptop = { width: 1204, height: 495, text: 20.5 };
+  const tv = { width: 1805, height: 770, text: 30.7 };
+  const phone = { width: 350, height: 500, text: 16 };
+
+  it("shows a normal field on one page, with room for the names", () => {
+    for (const room of [laptop, tv]) {
+      for (const count of [1, 9, 24, 40, 64]) {
+        const fit = fitColumns(count, room);
+        expect(fit.pages).toBe(1);
+        expect(fit.columns * fit.rows).toBeGreaterThanOrEqual(count);
+        // the rows and their labels stay inside the area
+        expect((fit.rows + 1) * 1.5 * fit.text).toBeLessThanOrEqual(
+          room.height,
+        );
+        const gaps = (fit.columns - 1) * COLUMN_GAP;
+        const column = (room.width / fit.text - gaps) / fit.columns;
+        expect(column).toBeGreaterThanOrEqual(20);
+      }
+    }
+  });
+
+  it("uses larger text for fewer boats", () => {
+    const sizes = [9, 24, 64].map((n) => fitColumns(n, tv).text);
+    expect(sizes[0]).toBeGreaterThan(sizes[1]);
+    expect(sizes[1]).toBeGreaterThan(sizes[2]);
+  });
+
+  it("turns pages instead of using unreadable text", () => {
+    const fit = fitColumns(64, phone);
+    expect(fit.columns).toBe(1);
+    expect(fit.text).toBeGreaterThanOrEqual(12);
+    expect(fit.pages).toBe(Math.ceil(64 / fit.rows));
+  });
+
+  it("gives a usable layout before the screen is measured", () => {
+    const fit = fitColumns(64, { width: 0, height: 0, text: 16 });
+    expect(fit.rows).toBeGreaterThan(0);
+    expect(fit.columns).toBeGreaterThan(0);
+  });
+
+  it("fills the columns from top to bottom", () => {
+    expect(columnsOf([1, 2, 3, 4, 5], 2)).toEqual([[1, 2], [3, 4], [5]]);
+    expect(columnsOf([], 2)).toEqual([]);
   });
 });
