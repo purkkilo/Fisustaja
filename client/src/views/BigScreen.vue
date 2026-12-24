@@ -373,9 +373,6 @@
       </section>
 
       <footer class="screen__foot">
-        <span v-if="publicUrl" class="screen__link"
-          >{{ $t("screen.on-phone") }} <strong>{{ publicUrl }}</strong></span
-        >
         <span
           v-if="settings.views.length > 1"
           class="screen__tabs"
@@ -490,7 +487,7 @@ import {
   watch,
 } from "vue";
 import { useI18n } from "vue-i18n";
-import { useRoute, useRouter } from "vue-router";
+import { useRoute } from "vue-router";
 import { useMainStore } from "@/store";
 import CatchCells from "@/components/screen/CatchCells.vue";
 import { useBigScreen } from "@/composables/useBigScreen";
@@ -519,7 +516,6 @@ import {
 import { oneAtATime } from "@/utils/oneAtATime";
 import { competitionSummary, formatKg } from "@/utils/overview";
 import { competitionPath } from "@/utils/routes";
-import { absoluteUrl } from "@/utils/share";
 
 defineOptions({ name: "BigScreen" });
 
@@ -532,7 +528,6 @@ const PAGE_SIZE = 10; // until the screen has been measured
 const SETTINGS_KEY = "screen-settings";
 
 const route = useRoute();
-const router = useRouter();
 const store = useMainStore();
 const { t, locale } = useI18n();
 const id = computed(() => String(route.params.id));
@@ -585,15 +580,6 @@ const meta = computed(() =>
 );
 const updatedAt = computed(() =>
   lastUpdated.value ? time(lastUpdated.value) : "",
-);
-// spectators can follow on their phones when the results are public
-const publicUrl = computed(() =>
-  competition.value?.isPublic
-    ? absoluteUrl(
-        router.resolve({ name: "PublicResults", params: { id: id.value } })
-          .href,
-      ).replace(/^https?:\/\//, "")
-    : "",
 );
 // the organizer gets back to the competition; a TV has nowhere to go
 const backTo = computed(() =>
@@ -794,7 +780,6 @@ const board = computed(() => {
       species,
       // the catch with its gaps, and points longer than usual
       extra: species ? catchWidth.value + pointsWidth.value - 2.75 : 0,
-      note: species && t("results-page.points-help"),
       rows: leaderboard.value.map((r) => ({
         key: String(r._id),
         placement: r.placement,
@@ -1066,16 +1051,30 @@ onBeforeUnmount(() => {
   margin: 2vh 3vw 1vh;
 }
 .screen__main {
+  /* padding instead of margin: the divider reaches through it */
+  margin-block: 0;
+  padding-block: 2vh 1vh;
   display: grid;
   grid-template-columns: minmax(0, 2fr) minmax(0, 1fr);
   grid-template-rows: minmax(0, 1fr);
   gap: 2.4vw;
 }
+/* the divider: from the header's line to the footer's */
+.screen__main::before {
+  content: "";
+  grid-area: 1 / 2;
+  justify-self: start;
+  width: 1px;
+  margin-block: -2vh -1vh;
+  background: var(--line);
+}
 .screen__board {
+  grid-area: 1 / 1;
   min-height: 0;
   overflow: hidden;
 }
 .screen__side {
+  grid-area: 1 / 2;
   display: flex;
   flex-direction: column;
   gap: 2.5vh;
@@ -1083,7 +1082,6 @@ onBeforeUnmount(() => {
   min-height: 0;
   overflow: hidden;
   padding-left: 2.4vw;
-  border-left: 1px solid var(--line);
 }
 .screen__section-head {
   display: flex;
@@ -1460,20 +1458,11 @@ onBeforeUnmount(() => {
   gap: 1.5em;
   min-width: 0;
   height: max(44px, 3.4em);
-  margin: 0 3vw 0.5vh;
+  padding: 0 3vw; /* the line runs from edge to edge */
   border-top: 1px solid var(--line);
   font-size: 0.75em;
   white-space: nowrap;
   color: var(--soft);
-}
-.screen__link {
-  flex: 0 1 auto;
-  min-width: 0;
-  overflow: hidden;
-  text-overflow: ellipsis;
-}
-.screen__link strong {
-  color: #ffffff;
 }
 .screen__updated {
   margin-left: auto;
@@ -1537,7 +1526,6 @@ onBeforeUnmount(() => {
     padding-left: 0;
     border-left: 0;
   }
-  .screen__link,
   .screen__updated {
     display: none;
   }
@@ -1553,6 +1541,7 @@ onBeforeUnmount(() => {
   }
   /* phones: the standings only, the other lists have their own views */
   .screen__side,
+  .screen__main::before,
   .screen__name:not(.screen__name--stacked) > span {
     display: none;
   }
@@ -1566,8 +1555,7 @@ onBeforeUnmount(() => {
     font-size: 1.5em;
   }
 }
-/* in fullscreen the controls hide while the mouse rests, which leaves
-   room for the whole address of the public results */
+/* in fullscreen the controls hide while the mouse rests */
 .screen--idle .screen__controls,
 .screen--idle .screen__tabs {
   display: none;
