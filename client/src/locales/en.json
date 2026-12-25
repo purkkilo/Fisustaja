@@ -592,6 +592,7 @@
     "cup-publish-first": "Make the cup public first so the link works for others."
   },
   "public-page": {
+    "manage": "Go to competition",
     "pick": "Pick a competition to see its results.",
     "not-found": "Competition not found, or its results aren't public.",
     "cup-not-found": "Cup not found, or it isn't public.",

@@ -10,23 +10,12 @@
         tone="results"
       />
       <div class="cresults__actions">
-        <span v-if="live && !lastUpdated && loading" class="cresults__live"
-          ><SkeletonBar width="150px"
-        /></span>
-        <span
-          v-else-if="lastUpdated && (liveActive || live)"
-          class="cresults__live"
-          :class="{ 'cresults__live--on': liveActive }"
-          role="status"
-        >
-          <span aria-hidden="true" class="cresults__dot"></span>
-          <span v-if="liveActive" class="font-weight-bold">{{
-            $t("results-page.live")
-          }}</span>
-          <span class="fs-muted">{{
-            $t("results-page.updated-at", { time: updatedAt })
-          }}</span>
-        </span>
+        <!-- the public page has it next to its title -->
+        <LiveStatus
+          v-if="!publicOnly && lastUpdated && (liveActive || live)"
+          :updated-at="updatedAt"
+          :active="liveActive"
+        />
         <slot name="actions" :competition="competition" :loading="loading" />
         <div class="cresults__pdf">
           <v-btn
@@ -94,6 +83,7 @@
         <ResultsPanel
           v-if="tab === 'normal-competition'"
           class="cresults__table"
+          :style="{ flexBasis: leaderboardWidth }"
           :title="$t('results-page.leaderboard')"
           :options="normalOptions"
           :selected="selected_normal"
@@ -265,6 +255,7 @@
 
 <script setup>
 import { computed, defineAsyncComponent, h, ref, watch } from "vue";
+import LiveStatus from "./LiveStatus.vue";
 import { useI18n } from "vue-i18n";
 import { useCompetitionResults } from "@/composables/useCompetitionResults";
 import { useLivePolling } from "@/composables/useLivePolling";
@@ -279,7 +270,6 @@ import PhoneLeaderboard from "./PhoneLeaderboard.vue";
 import { useDisplay } from "vuetify";
 import PillTabs from "@/components/ui/PillTabs.vue";
 import ResultsSkeleton from "@/components/skeleton/ResultsSkeleton.vue";
-import SkeletonBar from "@/components/skeleton/SkeletonBar.vue";
 import StatsSkeleton from "@/components/skeleton/StatsSkeleton.vue";
 import { useSkeletonCount } from "@/composables/useSkeletonCount";
 
@@ -417,6 +407,12 @@ useLivePolling(() => refresh({ quiet: true }), {
   active: liveActive,
   intervalMs: props.liveIntervalMs,
 });
+// The species each need a column: with many of them the biggest fishes go
+// under the table instead of next to it
+const leaderboardWidth = computed(
+  () =>
+    `${Math.max(640, 270 + 74 * (competition.value?.fishes?.length ?? 0))}px`,
+);
 const updatedAt = computed(() =>
   lastUpdated.value?.toLocaleTimeString(
     locale.value === "fi" ? "fi-FI" : "en-GB",
@@ -433,7 +429,7 @@ watch(
   { immediate: true },
 );
 
-defineExpose({ refresh, competition, loading });
+defineExpose({ refresh, competition, loading, updatedAt, liveActive });
 </script>
 
 <style scoped>
@@ -447,35 +443,6 @@ defineExpose({ refresh, competition, loading });
   flex-wrap: wrap;
   align-items: center;
   gap: 12px;
-}
-.cresults__live {
-  display: inline-flex;
-  align-items: center;
-  gap: 8px;
-  font-size: 14px;
-}
-.cresults__dot {
-  width: 9px;
-  height: 9px;
-  border-radius: 50%;
-  background: rgba(var(--v-border-color), 0.35);
-}
-.cresults__live--on .cresults__dot {
-  background: rgb(var(--v-theme-signing));
-  animation: cresults-pulse 2s ease-out infinite;
-}
-@keyframes cresults-pulse {
-  0% {
-    box-shadow: 0 0 0 0 rgba(var(--v-theme-signing), 0.55);
-  }
-  100% {
-    box-shadow: 0 0 0 10px rgba(var(--v-theme-signing), 0);
-  }
-}
-@media (prefers-reduced-motion: reduce) {
-  .cresults__live--on .cresults__dot {
-    animation: none;
-  }
 }
 .cresults__actions {
   margin-left: auto;
@@ -517,12 +484,18 @@ defineExpose({ refresh, competition, loading });
   flex: 3 1 640px;
   min-width: 0;
 }
+/* one column next to the table, more when it is under it */
 .cresults__biggest {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(220px, 1fr));
   flex: 1 1 260px;
   min-width: 0;
   overflow: hidden;
 }
 .cresults__biggest h2 {
+  position: relative;
+  z-index: 1;
+  grid-column: 1 / -1;
   margin: 0;
   padding: 14px 20px;
   font-size: 19px;
@@ -532,12 +505,9 @@ defineExpose({ refresh, competition, loading });
   display: flex;
   flex-direction: column;
   gap: 2px;
-  margin: 0 20px;
+  margin: -1px 20px 0; /* the first row's line goes under the heading */
   padding: 14px 0;
   border-top: 1px solid rgba(var(--v-border-color), var(--v-border-opacity));
-}
-.cresults__fish:first-of-type {
-  border-top: 0;
 }
 .cresults__species {
   color: rgb(var(--v-theme-results));

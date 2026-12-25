@@ -76,6 +76,20 @@ body {
   color: rgb(var(--v-theme-muted));
 }
 
+/* A table wider than its box: a shadow on the side that has more to see */
+.v-application .v-data-table > .v-table__wrapper {
+  background:
+    linear-gradient(to right, rgb(var(--v-theme-surface)) 40%, transparent) 0
+      0 / 40px 100% local,
+    linear-gradient(to left, rgb(var(--v-theme-surface)) 40%, transparent) 100%
+      0 / 40px 100% local,
+    linear-gradient(to right, rgba(var(--v-border-color), 0.3), transparent) 0
+      0 / 14px 100% scroll,
+    linear-gradient(to left, rgba(var(--v-border-color), 0.3), transparent) 100%
+      0 / 14px 100% scroll;
+  background-repeat: no-repeat;
+}
+
 /* Loading placeholders (components/skeleton). They hold the space of what is
    coming, so the page doesn't jump. They start faint, so a fast answer
    doesn't flash. */

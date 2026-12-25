@@ -7,6 +7,7 @@
     :loading="loading"
     :items-per-page="25"
     density="comfortable"
+    class="normal-comp"
   >
     <template #[`item.placement`]="{ item }">
       <PlacementBadge :placement="item.placement" />
@@ -83,7 +84,9 @@ const weightColumns = computed(() =>
 );
 const columns = computed(() =>
   props.headers.map(({ unit, ...h }) => {
-    const title = props.fish_names.includes(h.title) ? h.title : t(h.title);
+    // room for the species: "Nro." instead of "Veneen numero"
+    const key = h.key === "boat_number" ? "boat-number-short" : h.title;
+    const title = props.fish_names.includes(h.title) ? h.title : t(key);
     return {
       ...h,
       title: unit ? `${title} (${unit})` : title,
@@ -94,6 +97,20 @@ const columns = computed(() =>
 </script>
 
 <style scoped>
+/* many species: narrow gaps, so that all of them and the points fit */
+.normal-comp :deep(th),
+.normal-comp :deep(td) {
+  padding-inline: 7px;
+}
+/* the sort arrow shows in the gap, not in room of its own */
+.normal-comp :deep(.v-data-table-header__sort-icon) {
+  width: 14px;
+  margin-inline-end: -14px;
+  font-size: 14px;
+}
+.normal-comp :deep(th:last-child .v-data-table-header__sort-icon) {
+  margin-inline-end: -7px;
+}
 .cup-points {
   display: inline-block;
   min-width: 32px;

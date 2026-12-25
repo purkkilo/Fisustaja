@@ -592,6 +592,7 @@
     "cup-publish-first": "Tee cupista julkinen ensin, niin linkki toimii muillekin."
   },
   "public-page": {
+    "manage": "Siirry kilpailuun",
     "pick": "Valitse kilpailu nähdäksesi sen tulokset.",
     "not-found": "Kilpailua ei löytynyt, tai sen tulokset eivät ole julkisia.",
     "cup-not-found": "Cuppia ei löytynyt, tai se ei ole julkinen.",
