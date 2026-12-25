@@ -27,7 +27,7 @@
       <v-text-field
         v-if="searchable"
         v-model="search"
-        :label="$t('search-boat')"
+        :label="searchLabel || $t('search-boat')"
         prepend-inner-icon="mdi-magnify"
         density="compact"
         hide-details
@@ -58,6 +58,7 @@ defineProps({
   options: { type: Array, default: () => [] },
   selected: { type: [String, Number], default: null },
   searchable: Boolean,
+  searchLabel: { type: String, default: "" },
   pdf: Boolean,
 });
 const emit = defineEmits(["update:selected", "pdf"]);
@@ -97,6 +98,12 @@ const titleId = useId();
 }
 .rpanel__body {
   padding: 4px 24px 16px;
+}
+/* phones: the search has its own row */
+@media (max-width: 600px) {
+  .rpanel__search {
+    flex: 1 1 100%;
+  }
 }
 .rpanel :deep(.rpanel__chip--on) {
   background: rgb(var(--v-theme-results));

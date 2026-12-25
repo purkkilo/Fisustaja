@@ -109,6 +109,7 @@
           class="cresults__table"
           :title="$t('team-comp')"
           searchable
+          :search-label="$t('results-page.search-team')"
           :pdf="!!team_results.length"
           @pdf="tablePdf('#team-table')"
         >
@@ -139,11 +140,11 @@
           @pdf="tablePdf('#biggest-fishes-table')"
         >
           <template #default="{ search }">
-            <BiggestFishes
+            <CatchTable
               :loading="loading"
               :search="search"
               :headers="biggest_fishes_headers"
-              :biggest_fishes_results="biggest_fishes_results"
+              :rows="biggest_fishes_results"
             />
           </template>
         </ResultsPanel>
@@ -165,11 +166,11 @@
           @pdf="tablePdf('#biggest-amounts-table')"
         >
           <template #default="{ search }">
-            <BiggestAmounts
+            <CatchTable
               :loading="loading"
               :search="search"
               :headers="biggest_amounts_headers"
-              :biggest_amounts_results="biggest_amounts_results"
+              :rows="biggest_amounts_results"
             />
           </template>
         </ResultsPanel>
@@ -199,7 +200,7 @@
           >
             <span class="fs-eyebrow cresults__species">{{ fish.name }}</span>
             <span class="fs-display fs-num cresults__weight"
-              >{{ format(fish.weight) }} g</span
+              >{{ formatNumber(fish.weight) }} g</span
             >
             <span class="text-body-small"
               >{{ fish.captain_name }},
@@ -228,6 +229,7 @@
 </template>
 
 <script setup>
+import { formatNumber } from "@/utils/format";
 import { computed, defineAsyncComponent, h, provide, ref, watch } from "vue";
 import LiveStatus from "./LiveStatus.vue";
 import { useI18n } from "vue-i18n";
@@ -236,8 +238,7 @@ import { useLivePolling } from "@/composables/useLivePolling";
 import { useQueryTab } from "@/composables/useQueryTab";
 import NormalComp from "./NormalComp.vue";
 import TeamComp from "./TeamComp.vue";
-import BiggestFishes from "./BiggestFishes.vue";
-import BiggestAmounts from "./BiggestAmounts.vue";
+import CatchTable from "./CatchTable.vue";
 import ResultsPanel from "./ResultsPanel.vue";
 import ResultsPodium from "./ResultsPodium.vue";
 import PhoneLeaderboard from "./PhoneLeaderboard.vue";
@@ -368,7 +369,6 @@ const biggestPerSpecies = computed(() => {
   }
   return [...best.values()];
 });
-const format = (n) => Number(n).toLocaleString("fi-FI");
 
 async function refresh({ quiet = false } = {}) {
   await load(props.competitionId, { quiet });

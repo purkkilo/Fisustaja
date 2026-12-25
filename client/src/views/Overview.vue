@@ -81,8 +81,13 @@
               <div class="catch-list__name">
                 <strong>{{ fish.name }}</strong>
                 <span class="fs-muted">
-                  × {{ fish.multiplier }} ·
-                  {{ $t("overview-page.min-size", { cm: fish.minsize }) }}
+                  × {{ fish.multiplier
+                  }}<template v-if="Number(fish.minsize) > 0">
+                    ·
+                    {{
+                      $t("overview-page.min-size", { cm: fish.minsize })
+                    }}</template
+                  >
                 </span>
               </div>
               <div aria-hidden="true" class="catch-list__bar">

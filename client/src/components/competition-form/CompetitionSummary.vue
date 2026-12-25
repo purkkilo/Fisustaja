@@ -13,7 +13,8 @@
       <div>
         <dt>{{ $t("date") }}</dt>
         <dd>
-          {{ formatDate(info.start_date) }} – {{ formatDate(info.end_date) }}
+          {{ formatDateTime(info.start_date) }} –
+          {{ formatDateTime(info.end_date) }}
         </dd>
       </div>
       <div>
@@ -62,8 +63,10 @@
         ></span>
         <strong>{{ fish.name }}</strong>
         <span class="fs-muted"
-          >× {{ fish.multiplier }} · {{ $t("min-size") }}
-          {{ fish.minsize }} cm</span
+          >× {{ fish.multiplier
+          }}<template v-if="minSizeText(fish.minsize)">
+            · {{ $t("min-size") }} {{ minSizeText(fish.minsize) }}</template
+          ></span
         >
       </li>
     </ul>
@@ -71,7 +74,7 @@
 </template>
 
 <script setup>
-import { formatDate } from "@/utils/format";
+import { formatDateTime, minSizeText } from "@/utils/format";
 
 defineProps({
   // the competition's basic info as saved (or as it will be saved)

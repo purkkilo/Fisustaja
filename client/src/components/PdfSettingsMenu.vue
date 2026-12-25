@@ -25,6 +25,7 @@
           color="results"
           hide-details
         />
+        <slot />
         <p v-if="help" class="fs-muted text-body-small mt-2">{{ help }}</p>
       </v-card-text>
     </v-card>

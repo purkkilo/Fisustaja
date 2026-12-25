@@ -31,6 +31,7 @@ import CompetitionService from "@/services/CompetitionService";
 import ResultService from "@/services/ResultService";
 import CompetitionHeader from "@/components/layout/CompetitionHeader.vue";
 import CompetitionPageSkeleton from "@/components/skeleton/CompetitionPageSkeleton.vue";
+import { usePageTitle } from "@/composables/usePageTitle";
 import { rememberCompetition } from "@/utils/routes";
 
 defineOptions({ name: "CompetitionLayout" });
@@ -48,6 +49,8 @@ const competition = computed(() =>
     ? store.competition
     : null,
 );
+
+usePageTitle(() => competition.value?.name);
 
 async function load(competitionId) {
   error.value = "";

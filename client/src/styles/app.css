@@ -90,6 +90,53 @@ body {
   background-repeat: no-repeat;
 }
 
+/* Many columns: narrow gaps and titles on two lines, so that all fit */
+.v-application .fs-tight th,
+.v-application .fs-tight td {
+  padding-inline: 7px;
+}
+.v-application .fs-tight .v-data-table-header__content {
+  white-space: normal;
+}
+/* the sort arrow shows in the gap, not in room of its own */
+.v-application .fs-tight .v-data-table-header__sort-icon {
+  width: 14px;
+  margin-inline-end: -14px;
+  font-size: 14px;
+}
+.v-application
+  .fs-tight:not(.fs-tight--edge)
+  th:last-child
+  .v-data-table-header__sort-icon {
+  margin-inline-end: -7px;
+}
+/* numbers: the arrow is before the title */
+.v-application
+  .fs-tight
+  th.v-data-table-column--align-end
+  .v-data-table-header__sort-icon {
+  margin-inline: -14px 0;
+}
+/* a table that runs to the edges of its panel */
+.v-application .fs-tight--edge th:first-child,
+.v-application .fs-tight--edge td:first-child {
+  padding-inline-start: 24px;
+}
+.v-application .fs-tight--edge th:last-child,
+.v-application .fs-tight--edge td:last-child {
+  padding-inline-end: 24px;
+}
+@media (max-width: 600px) {
+  .v-application .fs-tight--edge th:first-child,
+  .v-application .fs-tight--edge td:first-child {
+    padding-inline-start: 16px;
+  }
+  .v-application .fs-tight--edge th:last-child,
+  .v-application .fs-tight--edge td:last-child {
+    padding-inline-end: 16px;
+  }
+}
+
 /* Loading placeholders (components/skeleton). They hold the space of what is
    coming, so the page doesn't jump. They start faint, so a fast answer
    doesn't flash. */

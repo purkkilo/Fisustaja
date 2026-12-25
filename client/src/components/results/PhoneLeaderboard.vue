@@ -13,7 +13,7 @@
         <span class="fs-muted text-body-small">{{ detailText(row) }}</span>
       </span>
       <span class="fs-num pboard__points">{{
-        $t("results-page.points-value", { n: format(row.points) })
+        $t("results-page.points-value", { n: formatNumber(row.points) })
       }}</span>
     </li>
   </ol>
@@ -23,6 +23,7 @@
 </template>
 
 <script setup>
+import { formatNumber } from "@/utils/format";
 import { computed } from "vue";
 import { useI18n } from "vue-i18n";
 import NameLink from "./NameLink.vue";
@@ -58,7 +59,6 @@ function detailText(row) {
     ...row.details.map((d) => d.text ?? t(d.key, d.params ?? {})),
   ].join(" · ");
 }
-const format = (n) => Number(n || 0).toLocaleString("fi-FI");
 </script>
 
 <style scoped>

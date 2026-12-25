@@ -13,8 +13,7 @@
 </template>
 
 <script setup>
-import { computed, onMounted, ref, watch } from "vue";
-import { useI18n } from "vue-i18n";
+import { computed, ref, watch } from "vue";
 import { Bar } from "vue-chartjs";
 import { useChartColors } from "@/composables/useChartColors";
 import {
@@ -27,6 +26,8 @@ import {
   LinearScale,
 } from "chart.js";
 import { t } from "../i18n";
+import { formatNumber } from "@/utils/format";
+import { language } from "@/utils/language";
 
 defineOptions({ name: "BarChart" });
 const props = defineProps({
@@ -69,7 +70,6 @@ const props = defineProps({
     default: () => [],
   },
 });
-const { locale } = useI18n();
 ChartJS.register(
   Title,
   Tooltip,
@@ -80,7 +80,7 @@ ChartJS.register(
 );
 
 const options = ref({
-  locale: "en-US",
+  locale: language.value,
   plugins: {
     tooltip: {
       callbacks: {
@@ -95,17 +95,16 @@ const options = ref({
           percentage = Math.round((percentage + Number.EPSILON) * 100) / 100;
 
           if (props.boats) {
-            return `${t("total-signees")}: ${context.parsed.y.toLocaleString()}`;
+            return `${t("total-signees")}: ${formatNumber(context.parsed.y)}`;
           }
-          return `${context.dataset.label}: ${(
-            context.parsed.y / 1000
-          ).toLocaleString()} kg ( ${percentage}% ${t("of-fishes")} )`;
+          return `${context.dataset.label}: ${formatNumber(
+            context.parsed.y / 1000,
+          )} kg ( ${formatNumber(percentage)} % ${t("of-fishes")} )`;
         },
       },
     },
-    legend: {
-      display: true,
-    },
+    // one series: the title tells what it is
+    legend: { display: false },
   },
   maintainAspectRatio: false,
   responsive: true,
@@ -130,19 +129,5 @@ const containerStyles = computed(() => {
   return { position: "relative", height: `${props.height}px`, ...props.styles };
 });
 
-watch(locale, (newValue) => {
-  if (newValue) {
-    newValue === "en"
-      ? (options.value.locale = "en-US")
-      : (options.value.locale = "fi-FI");
-  } else {
-    options.value.locale = "en-US";
-  }
-});
-
-onMounted(() => {
-  locale.value === "en"
-    ? (options.value.locale = "en-US")
-    : (options.value.locale = "fi-FI");
-});
+watch(language, (value) => (options.value.locale = value));
 </script>

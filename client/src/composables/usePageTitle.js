@@ -1,11 +1,37 @@
-import { onBeforeUnmount, toValue, watchEffect } from "vue";
+import {
+  computed,
+  onBeforeUnmount,
+  shallowReactive,
+  toValue,
+  watchEffect,
+} from "vue";
 
-/** Browser tab title "<name> · Fisustaja" while the page is open. */
+// names given by the open page (and a page that is about to close)
+const names = shallowReactive(new Map());
+
+/** The browser tab shows this name while the page is open. */
 export function usePageTitle(name) {
-  const original = document.title;
+  const key = Symbol("page");
+  watchEffect(() => names.set(key, toValue(name) || ""));
+  onBeforeUnmount(() => names.delete(key));
+}
+
+/**
+ * "Punnitus · Kallaveden uistelu · Fisustaja"
+ * @param {string} page what the page is
+ * @param {string} name what it is about (a competition, a cup, a person)
+ */
+export const tabTitle = (page, name) =>
+  [page, name, "Fisustaja"].filter(Boolean).join(" · ");
+
+/**
+ * Keeps the browser tab's title up to date; used once, in App.
+ * @param {(name: string) => string} page the open page's own title; empty
+ *   when the name alone tells enough
+ */
+export function useDocumentTitle(page) {
+  const name = computed(() => [...names.values()].filter(Boolean).at(-1) || "");
   watchEffect(() => {
-    const value = toValue(name);
-    document.title = value ? `${value} · Fisustaja` : original;
+    document.title = tabTitle(page(name.value), name.value);
   });
-  onBeforeUnmount(() => (document.title = original));
 }

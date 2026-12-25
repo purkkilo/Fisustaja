@@ -19,13 +19,14 @@
         class="fs-num catch__cell"
         :class="{ 'catch__cell--none': !weight }"
         :style="{ '--width': species[i].width }"
-        >{{ weight ? weight.toLocaleString("fi-FI") : "–" }}</span
+        >{{ weight ? formatNumber(weight) : "–" }}</span
       >
     </template>
   </span>
 </template>
 
 <script setup>
+import { formatNumber } from "@/utils/format";
 import { computed } from "vue";
 import { catchBySpecies } from "@/utils/bigScreen";
 

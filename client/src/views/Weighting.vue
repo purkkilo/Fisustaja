@@ -29,7 +29,7 @@
             <div class="boat__points">
               <span class="fs-eyebrow">{{ $t("points") }}</span>
               <span class="fs-display fs-num boat__total">{{
-                format(totalPoints)
+                formatNumber(totalPoints)
               }}</span>
             </div>
           </div>
@@ -126,6 +126,7 @@
 </template>
 
 <script setup>
+import { formatNumber } from "@/utils/format";
 import { computed, nextTick } from "vue";
 import { confirm } from "@/plugins/alerts";
 import { t } from "@/i18n";
@@ -186,7 +187,6 @@ const boatMeta = computed(() =>
     .filter((v) => v && v !== "-")
     .join(" · "),
 );
-const format = (n) => Number(n).toLocaleString("fi-FI");
 
 function focus(id) {
   nextTick(() => document.getElementById(id)?.focus());

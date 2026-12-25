@@ -109,7 +109,7 @@ export function sortDict(fishes, fish_names) {
               name: name,
               boat_number: temp_results[0].boat_number,
               captain_name: temp_results[0].captain_name,
-              weight: temp_results[0].weight.toLocaleString(),
+              weight: temp_results[0].weight,
             });
           }
         }

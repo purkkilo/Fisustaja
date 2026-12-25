@@ -96,11 +96,11 @@
           >PDF</v-btn
         >
       </template>
-      <v-table density="comfortable">
+      <v-table density="comfortable" class="fs-tight fs-tight--edge">
         <thead>
           <tr>
             <th>{{ $t("fish") }}</th>
-            <th class="text-end">{{ $t("multiplier") }}</th>
+            <th class="text-end">{{ $t("cup-page.multiplier") }}</th>
             <th class="text-end">{{ $t("min-size") }}</th>
             <th class="text-end">{{ $t("total-weights") }}</th>
           </tr>
@@ -118,7 +118,9 @@
               </span>
             </td>
             <td class="text-end fs-num">× {{ fish.multiplier }}</td>
-            <td class="text-end fs-num">{{ fish.minsize }} cm</td>
+            <td class="text-end fs-num">
+              {{ minSizeText(fish.minsize) || "–" }}
+            </td>
             <td class="text-end fs-num font-weight-bold">
               {{ kg(fish.weights) }} kg
             </td>
@@ -140,6 +142,7 @@
 <script setup>
 import { computed } from "vue";
 import { useI18n } from "vue-i18n";
+import { minSizeText } from "@/utils/format";
 import FsSection from "../ui/FsSection.vue";
 import StatTile from "../ui/StatTile.vue";
 import FsChart from "../charts/FsChart.vue";

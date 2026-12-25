@@ -13,9 +13,7 @@
       <SkeletonRows :rows="skeletonRows" :row-height="narrow ? 78 : 54" />
     </template>
     <template #[`item.start_date`]="{ item }">
-      <span class="fs-num">{{
-        formatDateToLocaleDateString(item.start_date)
-      }}</span>
+      <span class="fs-num">{{ formatDate(item.start_date) }}</span>
     </template>
     <template #[`item.name`]="{ item }">
       <span class="d-flex flex-column py-2">
@@ -25,7 +23,7 @@
         <span class="fs-muted text-body-small">{{ item.locality }}</span>
         <!-- phones: the columns that don't fit -->
         <span v-if="narrow" class="fs-muted text-body-small fs-num"
-          >{{ formatDateToLocaleDateString(item.start_date) }} · ×
+          >{{ formatDate(item.start_date) }} · ×
           {{ item.cup_points_multiplier }}</span
         >
       </span>
@@ -75,7 +73,7 @@ import { useI18n } from "vue-i18n";
 import { useDisplay } from "vuetify";
 import PublicChip from "./PublicChip.vue";
 import SkeletonRows from "../skeleton/SkeletonRows.vue";
-import { formatDateToLocaleDateString } from "@/utils/format";
+import { formatDate } from "@/utils/format";
 import { competitionPath } from "@/utils/routes";
 
 defineProps({

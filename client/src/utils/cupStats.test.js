@@ -87,3 +87,43 @@ describe("catchByCompetition", () => {
     ]);
   });
 });
+
+describe("standingsProgress: a cup where every competition counts", () => {
+  const competitions = [1, 2, 3].map((n) => ({
+    _id: `c${n}`,
+    name: `Kisa ${n}`,
+    locality: n === 2 ? "Joensuu" : "Kuopio",
+    key_name: n,
+    cup_participation_points: 5,
+  }));
+  const results = competitions.flatMap((c) =>
+    [50, 40].map((points, i) => ({
+      competition_id: c._id,
+      returned: true,
+      placement: i + 1,
+      boat_number: i + 1,
+      captain_name: `Kapteeni ${i + 1}`,
+      cup_placement_points: points,
+      cup_participation_points: 5,
+      cup_points_total: points + 5,
+    })),
+  );
+
+  it("counts the placement points too (the cup saves -1 for all)", () => {
+    for (const limit of [-1, 0, 3]) {
+      const { boats } = standingsProgress(competitions, results, [], limit);
+      expect(boats.map((b) => b.data)).toEqual([
+        [55, 110, 165],
+        [45, 90, 135],
+      ]);
+    }
+  });
+
+  it("names a repeated place as the standings do", () => {
+    expect(standingsProgress(competitions, results, [], 3).labels).toEqual([
+      "Kuopio",
+      "Joensuu",
+      "Kuopio #2",
+    ]);
+  });
+});

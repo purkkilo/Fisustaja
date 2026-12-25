@@ -1,6 +1,6 @@
 import { t } from "../i18n";
 import {
-  formatDateToLocaleDateString,
+  formatDate,
   capitalize_words,
   replaceAll,
   range,
@@ -48,7 +48,7 @@ export async function saveCupAsPDF(
     last_competition_string = `${last_competition.name} (${last_competition.locality})`;
     start_date = last_competition.start_date;
   }
-  const formatted_date = formatDateToLocaleDateString(start_date);
+  const formatted_date = formatDate(start_date);
 
   let unfinished_competitions = 0;
   competitions.forEach((competition) => {

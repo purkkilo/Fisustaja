@@ -36,3 +36,31 @@ export function browseGroups(
     upcoming: upcoming.sort(byStart).slice(0, upcomingCount),
   };
 }
+
+/** Competitions of each cup: { [cup_id]: { done, total } } */
+export function cupProgress(competitions) {
+  const progress = {};
+  for (const c of competitions || []) {
+    if (!c.cup_id) continue;
+    const entry = (progress[c.cup_id] ??= { total: 0, done: 0 });
+    entry.total++;
+    if (isFinal(c)) entry.done++;
+  }
+  return progress;
+}
+
+/** Cups grouped by year, the newest year first: [{ year, cups }] */
+export function cupsByYear(cups) {
+  const years = new Map();
+  for (const cup of cups || []) {
+    const year = String(cup.year ?? "");
+    if (!years.has(year)) years.set(year, []);
+    years.get(year).push(cup);
+  }
+  return [...years]
+    .map(([year, list]) => ({
+      year,
+      cups: list.sort((a, b) => a.name.localeCompare(b.name, "fi")),
+    }))
+    .sort((a, b) => Number(b.year) - Number(a.year));
+}

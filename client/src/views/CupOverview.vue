@@ -59,6 +59,16 @@
     <template v-else>
       <PillTabs v-model="tab" :items="tabs" :label="$t('cup-page.views')" />
 
+      <p
+        v-if="missingBoats.length && !loading && tab !== 'stats'"
+        class="cup__notice"
+      >
+        <v-icon icon="mdi-alert-outline" />
+        <span>{{
+          $t("cup-page.missing-signees", { boats: missingBoats.join(", ") })
+        }}</span>
+      </p>
+
       <!-- Overview: competitions, signee list and the cup's details -->
       <div v-if="tab === 'overview'" class="cup__grid">
         <div class="cup__main">
@@ -79,7 +89,7 @@
               />
             </template>
             <CupCompetitionsTable
-              :competitions="allCompetitions"
+              :competitions="newestFirst"
               :search="compSearch || ''"
               :loading="loading"
               :skeleton-rows="expected.competitions"
@@ -112,9 +122,13 @@
                 variant="outlined"
                 prepend-icon="mdi-file-pdf-box"
                 :disabled="!signees.length"
-                @click="pdfDialog = true"
+                @click="savePdf('Ilmoittautuneet', { isLandscape })"
                 >PDF</v-btn
               >
+              <PdfSettingsMenu
+                v-model:landscape="isLandscape"
+                v-model:ink-saver="inkSaver"
+              />
               <v-btn
                 color="signing"
                 prepend-icon="mdi-plus"
@@ -245,6 +259,7 @@
         v-else-if="tab === 'stats' && !waiting"
         :competitions="competitions"
         :cup="cup"
+        :counted="selectedCompetitions"
         :all_signees="allResults"
         :biggest_fishes="biggestFishes"
         :biggest_amounts="biggestAmounts"
@@ -261,11 +276,6 @@
       :saving="saving"
       @save="saveSignee"
     />
-    <PdfSettingsDialog
-      v-model="pdfDialog"
-      v-model:landscape="isLandscape"
-      @download="savePdf('Ilmoittautuneet', { isLandscape })"
-    />
   </div>
 </template>
 
@@ -278,7 +288,9 @@ import { useQueryTab } from "@/composables/useQueryTab";
 import { rememberCup } from "@/utils/routes";
 import { confirm } from "@/plugins/alerts";
 import { useCupOverview } from "@/composables/useCupOverview";
-import PdfSettingsDialog from "../components/PdfSettingsDialog.vue";
+import { usePageTitle } from "@/composables/usePageTitle";
+import { usePdfSettings } from "@/composables/usePdfSettings";
+import PdfSettingsMenu from "../components/PdfSettingsMenu.vue";
 import CupPoints from "../components/CupPoints.vue";
 import BoatCell from "../components/cup/BoatCell.vue";
 import CupCompetitionsTable from "../components/cup/CupCompetitionsTable.vue";
@@ -316,6 +328,7 @@ const {
   biggestFishes,
   biggestAmounts,
   standings,
+  missingBoats,
   headers,
   isResults,
   selectNumbers,
@@ -337,11 +350,11 @@ const {
 
 const route = useRoute();
 const cupId = computed(() => String(route.params.id));
+usePageTitle(() => (cup.value ? `${cup.value.name} ${cup.value.year}` : ""));
 const tab = ref("overview");
 const compSearch = ref("");
 const signeeSearch = ref("");
-const pdfDialog = ref(false);
-const isLandscape = ref(false);
+const { isLandscape, inkSaver } = usePdfSettings();
 const cupName = ref("");
 const cupYear = ref("");
 const signeeDialog = ref(false);
@@ -383,6 +396,7 @@ const tabs = computed(() => [
   },
 ]);
 
+const newestFirst = computed(() => [...allCompetitions.value].reverse());
 const finishedCount = computed(
   () => allCompetitions.value.filter((c) => c.status === "final").length,
 );
@@ -481,6 +495,13 @@ watch(
 <style scoped>
 .cup {
   max-width: 1400px;
+}
+.cup__notice {
+  display: flex;
+  gap: 10px;
+  padding: 14px 18px;
+  border-radius: 12px;
+  background: rgb(var(--v-theme-results-soft));
 }
 .cup__grid {
   display: flex;

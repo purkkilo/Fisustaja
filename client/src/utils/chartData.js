@@ -1,3 +1,5 @@
+import { language } from "./language";
+
 // Chart data and colours without chart.js itself, so pages can prepare
 // chart data without loading the chart library.
 
@@ -57,6 +59,8 @@ export function themeChartOptions(options = {}, theme = CHART_THEME.light) {
     responsive: true,
     maintainAspectRatio: false,
     ...options,
+    // "4 000" on the axes, as elsewhere in the app
+    locale: language.value,
     color: theme.text,
     scales,
     plugins: {

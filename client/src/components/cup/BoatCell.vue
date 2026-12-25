@@ -8,7 +8,7 @@
     <div v-if="boat.crew?.length" class="fs-muted text-body-small">
       {{ $t("crew") }}: {{ crewText(boat) }}
     </div>
-    <div class="fs-muted text-body-small">{{ boat.locality }}</div>
+    <div v-if="places" class="fs-muted text-body-small">{{ places }}</div>
   </div>
 </template>
 
@@ -18,8 +18,11 @@ import { crewText } from "@/utils/signees";
 
 const props = defineProps({ boat: { type: Object, required: true } });
 // "-" is saved when a boat has none
-const mate = computed(() => {
-  const name = props.boat.temp_captain_name;
-  return name && name !== "-" ? name : "";
-});
+const known = (text) => (text && text !== "-" ? text : "");
+const mate = computed(() => known(props.boat.temp_captain_name));
+const places = computed(() =>
+  [props.boat.locality, props.boat.starting_place, props.boat.team]
+    .filter(known)
+    .join(" · "),
+);
 </script>

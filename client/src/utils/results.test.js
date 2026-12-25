@@ -1,5 +1,6 @@
 import { describe, expect, it } from "vitest";
 import {
+  calculateBiggestAmounts,
   calculateNormalResults,
   calculateTeamResults,
   rankByPoints,
@@ -139,5 +140,18 @@ describe("calculateTeamResults", () => {
       [3, "A"],
     ]);
     expect(teams[1].captain_name_3).toBe("Captain 5, Captain 6");
+  });
+});
+
+describe("calculateBiggestAmounts", () => {
+  it("keeps the best catch of each species a number", () => {
+    const amounts = {
+      Hauki: [
+        { boat_number: 1, captain_name: "A", weight: 900 },
+        { boat_number: 2, captain_name: "B", weight: 15425 },
+      ],
+    };
+    const { results } = calculateBiggestAmounts(amounts, "winners", ["Hauki"]);
+    expect(results.map((r) => [r.boat_number, r.weight])).toEqual([[2, 15425]]);
   });
 });

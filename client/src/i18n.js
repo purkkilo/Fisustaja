@@ -1,4 +1,6 @@
+import { watch } from "vue";
 import { createI18n } from "vue-i18n";
+import { language } from "./utils/language";
 
 // Load every locales/*.json file (replaces webpack's require.context)
 function loadLocaleMessages() {
@@ -24,6 +26,12 @@ const i18n = createI18n({
   missingWarn: false,
   fallbackWarn: false,
 });
+
+watch(
+  i18n.global.locale,
+  (locale) => (language.value = locale === "fi" ? "fi-FI" : "en-GB"),
+  { immediate: true, flush: "sync" },
+);
 
 /** Translate outside components, e.g. in shared.js */
 export const t = (...args) => i18n.global.t(...args);

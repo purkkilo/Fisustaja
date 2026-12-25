@@ -11,10 +11,10 @@
 }
 
 .fs-swal--dark.swal2-popup {
-  background: #d7e6ef;
-  color: #13344a;
-  border-color: rgba(19, 52, 74, 0.1);
-  box-shadow: 0 24px 48px rgba(0, 0, 0, 0.4);
+  background: #15252f;
+  color: #ffffff;
+  border-color: rgba(255, 255, 255, 0.14);
+  box-shadow: 0 24px 48px rgba(0, 0, 0, 0.5);
 }
 
 .fs-swal__title {
@@ -37,7 +37,7 @@
 }
 
 .fs-swal--dark .fs-swal__text {
-  color: #3d5360;
+  color: #c3d2dc;
 }
 
 .fs-swal__icon {
@@ -61,8 +61,8 @@
 }
 
 .fs-swal .swal2-icon.swal2-success {
-  border-color: #4f7a42;
-  color: #4f7a42;
+  border-color: #4a743e;
+  color: #4a743e;
 }
 
 .fs-swal .swal2-icon.swal2-info {
@@ -122,17 +122,31 @@
 }
 
 .fs-swal--dark .fs-swal__btn--confirm {
-  background: #13344a;
-  color: #fff;
+  background: #5aa7d6;
+  color: #08202e;
+}
+
+.fs-swal--dark .fs-swal__btn--confirm:hover {
+  background: #7bbbe2;
+}
+
+.fs-swal--dark .fs-swal__btn--danger {
+  background: #f2b8b5;
+  color: #4a0f0b;
+}
+
+.fs-swal--dark .fs-swal__btn--danger:hover {
+  background: #f7cfcd;
 }
 
 .fs-swal--dark .fs-swal__btn--cancel {
-  color: #13344a;
-  box-shadow: inset 0 0 0 1.5px rgba(19, 52, 74, 0.28);
+  color: #ffffff;
+  box-shadow: inset 0 0 0 1.5px rgba(255, 255, 255, 0.3);
 }
 
 .fs-swal--dark .fs-swal__btn--cancel:hover {
-  background: rgba(19, 52, 74, 0.08);
+  background: rgba(255, 255, 255, 0.08);
+  color: #ffffff;
 }
 
 .swal2-container.fs-swal-container {

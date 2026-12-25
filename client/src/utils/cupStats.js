@@ -1,5 +1,5 @@
 // Numbers behind the cup statistics charts. Pure functions.
-import { calculateCupStandings } from "./cupResults";
+import { calculateCupStandings, localityLabels } from "./cupResults";
 
 /**
  * How the cup standings developed: each top boat's cup points after every
@@ -27,7 +27,7 @@ export function standingsProgress(
       prefix,
       results,
       cupSignees,
-      Math.min(limit || prefix.length, prefix.length),
+      limit,
     );
     return new Map(
       standings.map((s) => [Number(s.boat_number), s.final_cup_points]),
@@ -35,7 +35,7 @@ export function standingsProgress(
   });
 
   return {
-    labels: comps.map((c) => c.locality || c.name),
+    labels: localityLabels(comps),
     boats: leaders.map((entry) => ({
       label: `${entry.captain_name} (${entry.boat_number})`,
       data: totals.map((t) => t.get(Number(entry.boat_number)) ?? 0),
@@ -78,7 +78,7 @@ export function catchByCompetition(competitions, results) {
   });
 
   return {
-    labels: comps.map((c) => c.locality || c.name),
+    labels: localityLabels(comps),
     species: [...species.values()].filter((s) => s.data.some((v) => v > 0)),
   };
 }

@@ -83,20 +83,17 @@ const DEFAULT_SPECIES = {
   fi: ["Ahven", "Hauki", "Kuha", "Lohi", "Taimen"],
   en: ["Perch", "Pike", "Zander", "Salmon", "Trout"],
 };
-const DEFAULT_COLORS = [
-  "blue-lighten-1",
-  "red-lighten-1",
-  "green-lighten-1",
-  "purple-lighten-1",
-  "indigo-lighten-1",
-];
+// saved with the competition and used in styles and charts: real colours,
+// not Vuetify's names for them
+const DEFAULT_COLORS = ["#42A5F5", "#EF5350", "#66BB6A", "#AB47BC", "#5C6BC0"];
+// the ones least like the default colours first
 const CUSTOM_COLORS = [
-  "green-lighten-2",
-  "purple-lighten-2",
-  "indigo-lighten-2",
-  "cyan-lighten-2",
-  "teal-lighten-2",
-  "orange-lighten-2",
+  "#FFB74D",
+  "#4DD0E1",
+  "#4DB6AC",
+  "#81C784",
+  "#BA68C8",
+  "#7986CB",
 ];
 
 const search = ref(null);

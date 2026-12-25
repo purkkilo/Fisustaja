@@ -1,14 +1,20 @@
 <template>
   <!-- /public-cups: standings and statistics of public cups -->
   <div class="fs-page public">
+    <router-link v-if="cupId" :to="{ name: 'PublicCups' }" class="public__back">
+      <v-icon icon="mdi-arrow-left" size="18" />
+      {{ $t("public-page.all-cups") }}
+    </router-link>
     <PageHead
+      v-else
+      class="public__browse-head"
       :title="$t('shell.public-cups')"
       :eyebrow="$t('shell.public')"
       tone="results"
     >
       <template #actions>
         <v-autocomplete
-          :model-value="listed ? cupId : null"
+          :model-value="null"
           :items="cups"
           item-title="select"
           item-value="_id"
@@ -76,23 +82,65 @@
         v-else-if="tab === 'stats'"
         :competitions="competitions"
         :cup="cup"
+        :counted="selectedCompetitions"
         :all_signees="allResults"
         :biggest_fishes="biggestFishes"
         :biggest_amounts="biggestAmounts"
         :loading="loading"
       />
     </template>
-    <p v-else-if="!loadingList && !cupId" class="fs-panel pa-8 fs-muted">
-      {{ $t("cup-page.pick-public") }}
-    </p>
+
+    <!-- no cup chosen: all of them, newest year first -->
+    <BrowseGroup v-else-if="loadingList && !cupId" loading aria-busy="true">
+      <SkeletonBar
+        v-for="n in expectedCups"
+        :key="n"
+        height="150px"
+        radius="16px"
+      />
+    </BrowseGroup>
+    <v-alert v-else-if="listFailed && !cupId" type="error" variant="tonal">{{
+      $t("errors.load-failed")
+    }}</v-alert>
+    <template v-else-if="!cupId">
+      <BrowseGroup
+        v-for="group in years"
+        :key="group.year"
+        :title="group.year"
+        :count="group.cups.length"
+      >
+        <PublicCupCard
+          v-for="c in group.cups"
+          :key="c._id"
+          :cup="c"
+          :progress="progress[c._id]"
+        />
+      </BrowseGroup>
+      <p v-if="!years.length" class="fs-panel pa-8 fs-muted">
+        {{ $t("public-page.no-cups") }}
+      </p>
+    </template>
   </div>
 </template>
 
 <script setup>
-import { computed, defineAsyncComponent, onMounted, ref, watch } from "vue";
+import {
+  computed,
+  defineAsyncComponent,
+  onMounted,
+  provide,
+  ref,
+  watch,
+} from "vue";
 import { useI18n } from "vue-i18n";
 import { useRoute, useRouter } from "vue-router";
+import CompetitionService from "../services/CompetitionService";
 import CupService from "../services/CupService";
+import { cupProgress, cupsByYear } from "@/utils/publicBrowse";
+import { useQueryTab } from "@/composables/useQueryTab";
+import { useSkeletonCount } from "@/composables/useSkeletonCount";
+import BrowseGroup from "../components/public/BrowseGroup.vue";
+import PublicCupCard from "../components/public/PublicCupCard.vue";
 import { useCupStandings } from "@/composables/useCupStandings";
 import CupPoints from "../components/CupPoints.vue";
 import PillTabs from "../components/ui/PillTabs.vue";
@@ -138,7 +186,10 @@ const {
 const cups = ref([]);
 const loadingList = ref(true); // the first load starts on mount
 const listFailed = ref(false);
+const progress = ref({}); // competitions of each cup
 const tab = ref("points");
+// NameLink: the names open their other results
+provide("linkNames", true);
 
 // /public-cups/<id>: the id in the address is the shareable link
 const cupId = computed(() => route.params.id || null);
@@ -150,8 +201,15 @@ const notPublic = computed(
 );
 usePageTitle(() => (cupId.value && cup.value ? cup.value.name : ""));
 
+const years = computed(() => cupsByYear(cups.value));
+const expectedCups = useSkeletonCount(
+  "public-cups",
+  () => (loadingList.value || listFailed.value ? null : cups.value.length),
+  { fallback: 3, max: 12 },
+);
+
 function open(id) {
-  router.replace({ name: "PublicCups", params: { id: id || undefined } });
+  router.push({ name: "PublicCups", params: { id: id || undefined } });
 }
 
 // the cup arrives before its competitions and results
@@ -167,22 +225,26 @@ const tabs = computed(() => [
   },
 ]);
 
-watch(
-  cupId,
-  (id) => {
-    tab.value = "points";
-    return id ? load(id) : clear();
-  },
-  { immediate: true },
-);
+// the open view is in the address: ?tab=stats
+useQueryTab(tab, {
+  allowed: () => tabs.value.filter((t) => !t.disabled).map((t) => t.value),
+  fallback: "points",
+});
+
+watch(cupId, (id) => (id ? load(id) : clear()), { immediate: true });
 
 onMounted(async () => {
   loadingList.value = true;
   try {
-    const list = await CupService.list({ isPublic: true });
+    const [list, competitions] = await Promise.all([
+      CupService.list({ isPublic: true }),
+      // the cards do without the counts if these don't load
+      CompetitionService.list({ isPublic: true }).catch(() => []),
+    ]);
     for (const c of list) c.select = `${c.name} (${c.year})`;
     // newest first
     cups.value = list.sort((a, b) => Number(b.year) - Number(a.year));
+    progress.value = cupProgress(competitions);
   } catch (err) {
     listFailed.value = true;
     console.error(err.message);
@@ -197,8 +259,22 @@ onMounted(async () => {
   max-width: 1400px;
   margin: 0 auto;
 }
+/* the search takes the whole row on phones */
+.public__browse-head :deep(.page-head__actions) {
+  flex: 1 1 280px;
+  justify-content: flex-end;
+}
 .public__select {
-  flex: 0 1 420px;
-  min-width: 260px;
+  flex: 1 1 auto;
+  min-width: 0;
+  max-width: 460px;
+}
+.public__back {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  font-weight: 700;
+  color: rgb(var(--v-theme-results));
+  text-decoration: none;
 }
 </style>

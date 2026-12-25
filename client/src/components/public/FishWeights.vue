@@ -36,7 +36,7 @@
     :items-per-page="25"
     :hide-default-footer="rows.length <= 25"
     density="comfortable"
-    class="fweights__table"
+    class="fs-tight fs-tight--edge"
   >
     <template #[`item.competition`]="{ item }">
       <div class="py-2">
@@ -146,33 +146,6 @@ const speciesText = (row) =>
 </script>
 
 <style scoped>
-/* many species: narrow gaps and titles on two lines, so that all fit */
-.fweights__table :deep(th),
-.fweights__table :deep(td) {
-  padding-inline: 7px;
-}
-.fweights__table :deep(th:first-child),
-.fweights__table :deep(td:first-child) {
-  padding-left: 24px;
-}
-.fweights__table :deep(th:last-child),
-.fweights__table :deep(td:last-child) {
-  padding-right: 24px;
-}
-.fweights__table :deep(.v-data-table-header__content) {
-  white-space: normal;
-}
-/* the sort arrow shows in the gap, not in room of its own */
-.fweights__table :deep(.v-data-table-header__sort-icon) {
-  width: 14px;
-  margin-inline-end: -14px;
-  font-size: 14px;
-}
-/* numbers: the arrow is before the title */
-.fweights__table
-  :deep(.v-data-table-column--align-end .v-data-table-header__sort-icon) {
-  margin-inline: -14px 0;
-}
 .fweights__totals > * {
   font-weight: 700;
   text-align: end;

@@ -2,6 +2,7 @@
 import { computed } from "vue";
 import { useI18n } from "vue-i18n";
 import { useMainStore } from "@/store";
+import { readPreferences } from "@/utils/pdfPreferences";
 
 export function usePreferences() {
   const store = useMainStore();
@@ -10,7 +11,11 @@ export function usePreferences() {
   function save() {
     localStorage.setItem(
       "preferences",
-      JSON.stringify({ isDark: store.isDark, lang: locale.value }),
+      JSON.stringify({
+        ...readPreferences(), // the PDF settings are there too
+        isDark: store.isDark,
+        lang: locale.value,
+      }),
     );
   }
 

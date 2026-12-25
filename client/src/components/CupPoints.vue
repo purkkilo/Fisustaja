@@ -45,13 +45,26 @@
         @click="emit('refresh', cup)"
         >{{ $t("button.update") }}</v-btn
       >
-      <v-btn
-        color="results"
-        prepend-icon="mdi-file-pdf-box"
-        :disabled="!isResults"
-        @click="dialog = true"
-        >PDF</v-btn
-      >
+      <div class="d-flex align-center ga-1">
+        <v-btn
+          color="results"
+          prepend-icon="mdi-file-pdf-box"
+          :disabled="!isResults"
+          @click="download"
+          >PDF</v-btn
+        >
+        <PdfSettingsMenu
+          v-model:landscape="isLandscape"
+          v-model:ink-saver="inkSaver"
+        >
+          <v-switch
+            v-model="showInfoInPdf"
+            :label="$t('cup.show-important-amount')"
+            color="results"
+            hide-details
+          />
+        </PdfSettingsMenu>
+      </div>
     </div>
 
     <FsSection
@@ -80,7 +93,9 @@
           <li v-for="row in phoneRows" :key="row.boat_number">
             <PlacementBadge :placement="row.final_placement" />
             <span class="cpoints__who">
-              <span class="font-weight-bold">{{ row.captain_name }}</span>
+              <span class="font-weight-bold"
+                ><NameLink :name="row.captain_name"
+              /></span>
               <span class="fs-muted text-body-small">{{
                 $t("results-page.boat", { n: row.boat_number })
               }}</span>
@@ -123,6 +138,11 @@
         <template #[`item.final_placement`]="{ item }">
           <PlacementBadge :placement="item.final_placement" />
         </template>
+        <template #[`item.captain_name`]="{ item }">
+          <span class="font-weight-bold"
+            ><NameLink :name="item.captain_name"
+          /></span>
+        </template>
         <template
           v-for="comp in competitions"
           :key="comp.key_name"
@@ -161,41 +181,6 @@
         }}
       </p>
     </FsSection>
-
-    <v-dialog v-model="dialog" max-width="480">
-      <v-card :title="$t('pdf-settings')">
-        <v-card-text>
-          <v-checkbox
-            v-model="isLandscape"
-            :label="$t('pdf-landscape')"
-            hide-details
-          />
-          <v-checkbox
-            v-model="inkSaver"
-            :label="$t('pdf-ink-saver')"
-            hide-details
-          />
-          <v-checkbox
-            v-model="showInfoInPdf"
-            :label="$t('cup.show-important-amount')"
-            hide-details
-          />
-        </v-card-text>
-        <v-card-actions>
-          <v-spacer />
-          <v-btn variant="text" @click="dialog = false">{{
-            $t("cancel")
-          }}</v-btn>
-          <v-btn
-            color="results"
-            variant="flat"
-            prepend-icon="mdi-download"
-            @click="download"
-            >{{ $t("download") }}</v-btn
-          >
-        </v-card-actions>
-      </v-card>
-    </v-dialog>
   </div>
 </template>
 
@@ -203,10 +188,12 @@
 import { computed, ref } from "vue";
 import { useI18n } from "vue-i18n";
 import { useDisplay } from "vuetify";
-import { getPdfInkSaver, setPdfInkSaver } from "@/utils/pdfPreferences";
+import { usePdfSettings } from "@/composables/usePdfSettings";
 import { useSkeletonCount } from "@/composables/useSkeletonCount";
 import SkeletonRows from "./skeleton/SkeletonRows.vue";
 import FsSection from "./ui/FsSection.vue";
+import PdfSettingsMenu from "./PdfSettingsMenu.vue";
+import NameLink from "./results/NameLink.vue";
 import PlacementBadge from "./results/PlacementBadge.vue";
 
 defineOptions({ name: "CupPoints" });
@@ -265,9 +252,7 @@ const headerSelection = ref("locality");
 const search = ref("");
 const showInfoInPdf = ref(false);
 const showUnfinishedCompetitions = ref(false);
-const isLandscape = ref(false);
-const inkSaver = ref(getPdfInkSaver());
-const dialog = ref(false);
+const { isLandscape, inkSaver } = usePdfSettings();
 
 // Vue can't parse "[" "]" inside a dynamic slot name in the template
 function resultSlot(c) {
@@ -275,8 +260,6 @@ function resultSlot(c) {
 }
 
 function download() {
-  dialog.value = false;
-  setPdfInkSaver(inkSaver.value);
   emit("save", {
     selectedCompetitions: props.counted,
     isLandscape: isLandscape.value,

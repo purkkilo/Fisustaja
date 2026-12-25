@@ -77,7 +77,7 @@
           >
             <template #[`item.weights`]="{ item }">
               <span class="fs-num font-weight-bold"
-                >{{ (item.weights / 1000).toLocaleString() }} kg</span
+                >{{ formatNumber(item.weights / 1000) }} kg</span
               >
             </template>
           </v-data-table>
@@ -111,7 +111,7 @@
           >
             <template #[`item.weights`]="{ item }">
               <span class="fs-num font-weight-bold"
-                >{{ (item.weights / 1000).toLocaleString() }} kg</span
+                >{{ formatNumber(item.weights / 1000) }} kg</span
               >
             </template>
           </v-data-table>
@@ -140,19 +140,12 @@
           icon="mdi-table"
           flush
         >
-          <v-data-table
-            :headers="translated(headers_cup_biggest_fishes)"
-            :items="cup_biggest_fishes"
+          <CatchTable
+            :headers="headers_cup_biggest"
+            :rows="cup_biggest_fishes"
             :loading="loading"
-            item-value="index"
-            density="comfortable"
-          >
-            <template #[`item.weight`]="{ item }">
-              <span class="fs-num font-weight-bold"
-                >{{ item.weight.toLocaleString() }} g</span
-              >
-            </template>
-          </v-data-table>
+            edge
+          />
         </FsSection>
       </div>
       <div class="cstats__grid">
@@ -174,19 +167,12 @@
           icon="mdi-table"
           flush
         >
-          <v-data-table
-            :headers="translated(headers_cup_biggest_amounts)"
-            :items="cup_biggest_amounts"
+          <CatchTable
+            :headers="headers_cup_biggest"
+            :rows="cup_biggest_amounts"
             :loading="loading"
-            item-value="index"
-            density="comfortable"
-          >
-            <template #[`item.weight`]="{ item }">
-              <span class="fs-num font-weight-bold"
-                >{{ item.weight.toLocaleString() }} g</span
-              >
-            </template>
-          </v-data-table>
+            edge
+          />
         </FsSection>
       </div>
       <p
@@ -236,7 +222,7 @@
           >
             <template #[`item.signees`]="{ item }">
               <span class="fs-num font-weight-bold">{{
-                item.signees.toLocaleString()
+                formatNumber(item.signees)
               }}</span>
             </template>
           </v-data-table>
@@ -250,7 +236,9 @@
 import { computed, ref } from "vue";
 import { useI18n } from "vue-i18n";
 import { useCupStats } from "@/composables/useCupStats";
+import { formatNumber } from "@/utils/format";
 import BarChart from "../components/BarChart.vue";
+import CatchTable from "./results/CatchTable.vue";
 import FsSection from "./ui/FsSection.vue";
 import PillTabs from "./ui/PillTabs.vue";
 import StatTile from "./ui/StatTile.vue";
@@ -266,12 +254,15 @@ defineOptions({ name: "CupStats" });
 const props = defineProps({
   competitions: { type: Array, default: () => [] },
   cup: { type: Object, default: null },
+  // how many best results count, as in the standings
+  counted: { type: Number, default: 0 },
   all_signees: { type: Array, default: () => [] },
   biggest_fishes: { type: Array, default: () => [] },
   biggest_amounts: { type: Array, default: () => [] },
   loading: { type: Boolean, default: false },
 });
 const { t, locale } = useI18n();
+const palette = useChartPalette();
 
 const {
   showTables,
@@ -279,8 +270,7 @@ const {
   headers_cup_fishes_total,
   headers_cup_fishes_competition,
   headers_cup_signees,
-  headers_cup_biggest_fishes,
-  headers_cup_biggest_amounts,
+  headers_cup_biggest,
   cup_fishes_total,
   cup_fishes_competition,
   cup_biggest_fishes,
@@ -291,7 +281,7 @@ const {
   cup_biggest_fishes_chart_data,
   cup_biggest_amounts_chart_data,
   cup_signees_chart_data,
-} = useCupStats(props);
+} = useCupStats(props, palette);
 
 const view = ref("progress");
 const views = computed(() => [
@@ -309,19 +299,18 @@ const views = computed(() => [
   },
 ]);
 
-const palette = useChartPalette();
 const env = computed(() => ({
   palette: palette.value,
   t,
   lang: locale.value === "fi" ? "fi-FI" : "en-GB",
 }));
-// counted the same way as the standings: the cup's "best N" setting
+// counted the same way as the standings
 const progress = computed(() =>
   standingsProgress(
     props.competitions,
     props.all_signees,
     props.cup?.signees || [],
-    props.cup?.meaningful_competitions || props.competitions.length,
+    props.counted,
     8,
   ),
 );

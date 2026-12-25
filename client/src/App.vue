@@ -33,6 +33,7 @@ import { useDisplay, useTheme } from "vuetify";
 import { useI18n } from "vue-i18n";
 import { useRoute, useRouter } from "vue-router";
 import { useMainStore } from "@/store";
+import { useDocumentTitle } from "@/composables/usePageTitle";
 import AppSidebar from "./components/layout/AppSidebar.vue";
 import AppTopBar from "./components/layout/AppTopBar.vue";
 import AppToast from "./components/AppToast.vue";
@@ -40,7 +41,7 @@ import AppToast from "./components/AppToast.vue";
 defineOptions({ name: "App" });
 const store = useMainStore();
 const route = useRoute();
-const { locale } = useI18n();
+const { locale, t } = useI18n();
 const theme = useTheme();
 const { mdAndUp } = useDisplay();
 
@@ -62,6 +63,12 @@ useRouter()
 const inCompetition = computed(() => !!route.meta.competition);
 // full-page views (the big screen) get no sidebar, top bar or footer
 const bare = computed(() => !!route.meta.bare);
+
+useDocumentTitle((name) => {
+  // a competition's pages need both: "Punnitus · Kesäkisa"
+  const alone = name && !route.meta.competition;
+  return route.meta.title && !alone ? t(route.meta.title) : "";
+});
 
 watch(
   () => store.isDark,

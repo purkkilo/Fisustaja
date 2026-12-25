@@ -90,6 +90,10 @@ const links = computed(() => [
   align-items: center;
   gap: 24px;
 }
+/* the lead text doesn't squeeze the logo */
+.home__hero > :first-child {
+  flex: none;
+}
 .home__hero h1 {
   margin: 0;
   font-size: 52px;
@@ -103,7 +107,7 @@ const links = computed(() => [
 }
 .home__links {
   display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(260px, 1fr));
+  grid-template-columns: repeat(auto-fit, minmax(min(380px, 100%), 1fr));
   gap: 16px;
 }
 .home__link {
@@ -174,8 +178,15 @@ const links = computed(() => [
   .home {
     padding-top: 24px;
   }
+  .home__hero {
+    gap: 16px;
+  }
   .home__hero h1 {
     font-size: 38px;
+  }
+  .home__hero > :first-child {
+    width: 56px;
+    height: 56px;
   }
 }
 </style>

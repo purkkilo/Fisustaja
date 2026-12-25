@@ -1,7 +1,7 @@
 // PDF options remembered in localStorage. Kept apart from the PDF code so
 // dialogs can read them without loading jsPDF.
 
-function readPreferences() {
+export function readPreferences() {
   try {
     return JSON.parse(localStorage.getItem("preferences") || "{}") || {};
   } catch {

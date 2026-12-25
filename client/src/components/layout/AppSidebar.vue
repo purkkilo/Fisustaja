@@ -13,7 +13,11 @@
     class="fs-sidebar"
     theme="dark"
   >
-    <router-link to="/dashboard" class="fs-sidebar__brand">
+    <router-link
+      to="/dashboard"
+      class="fs-sidebar__brand"
+      :aria-label="`Fisustaja, ${$t('shell.home')}`"
+    >
       <FishLogo :size="34" />
       <span class="fs-display fs-sidebar__text">Fisustaja</span>
     </router-link>

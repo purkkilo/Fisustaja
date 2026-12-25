@@ -62,13 +62,14 @@
         })
       }}</span>
     </div>
-    <span class="fish-row__points fs-num">{{ format(points) }}</span>
+    <span class="fish-row__points fs-num">{{ formatNumber(points) }}</span>
   </div>
 </template>
 
 <script setup>
 import { computed, ref } from "vue";
-import { isNumber } from "@/utils/format";
+import { formatNumber, isNumber } from "@/utils/format";
+import { language } from "@/utils/language";
 
 const props = defineProps({
   modelValue: { type: [Number, String], default: null },
@@ -88,9 +89,8 @@ const part = ref("");
 const grams = computed(() => parseInt(props.modelValue) || 0);
 const points = computed(() => Math.round(grams.value * props.multiplier));
 const multiplierText = computed(() =>
-  props.multiplier.toLocaleString("fi-FI", { minimumFractionDigits: 1 }),
+  props.multiplier.toLocaleString(language.value, { minimumFractionDigits: 1 }),
 );
-const format = (n) => Number(n).toLocaleString("fi-FI");
 
 function onType(value) {
   parts.value = []; // typed by hand: the parts no longer add up

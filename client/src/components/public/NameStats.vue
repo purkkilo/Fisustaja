@@ -139,7 +139,7 @@
 </template>
 
 <script setup>
-import { computed, ref, watch } from "vue";
+import { computed, ref } from "vue";
 import { useI18n } from "vue-i18n";
 import { useTheme } from "vuetify";
 import FishWeights from "./FishWeights.vue";
@@ -157,12 +157,7 @@ import {
   keyNumbers,
   placementsInOrder,
 } from "@/utils/nameStats";
-import {
-  getPdfInkSaver,
-  getPdfLandscape,
-  setPdfInkSaver,
-  setPdfLandscape,
-} from "@/utils/pdfPreferences";
+import { usePdfSettings } from "@/composables/usePdfSettings";
 
 defineOptions({ name: "NameStats" });
 const props = defineProps({
@@ -194,10 +189,7 @@ const placementsConfig = computed(() =>
 const theme = useTheme();
 const makingPdf = ref(false);
 // the same settings as on the results pages
-const isLandscape = ref(getPdfLandscape());
-const inkSaver = ref(getPdfInkSaver());
-watch(isLandscape, (value) => setPdfLandscape(value));
-watch(inkSaver, (value) => setPdfInkSaver(value));
+const { isLandscape, inkSaver } = usePdfSettings();
 async function makePdf() {
   makingPdf.value = true;
   try {

@@ -20,7 +20,7 @@
           <span class="live__no fs-num">#{{ row.boat_number }}</span></span
         >
         <span class="font-weight-bold fs-num text-no-wrap">{{
-          $t("results-page.points-value", { n: format(row.total_points) })
+          $t("results-page.points-value", { n: formatNumber(row.total_points) })
         }}</span>
       </li>
       <li v-if="!rows.length" class="fs-muted py-3">{{ $t("no-results") }}</li>
@@ -46,6 +46,7 @@
 </template>
 
 <script setup>
+import { formatNumber } from "@/utils/format";
 import { computed } from "vue";
 import { competitionPath } from "@/utils/routes";
 
@@ -62,7 +63,6 @@ const shown = computed(() => {
   if (preview.value && !top.includes(preview.value)) top.push(preview.value);
   return top;
 });
-const format = (n) => Number(n).toLocaleString("fi-FI");
 </script>
 
 <style scoped>

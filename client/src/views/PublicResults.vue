@@ -107,46 +107,37 @@
     <!-- no competition chosen: what is on now and what just ended -->
     <template v-else>
       <template v-if="loadingList && !competitions.length">
-        <div
+        <BrowseGroup
           v-for="(cards, i) in expectedCards"
           :key="i"
-          class="browse"
+          loading
           aria-busy="true"
         >
-          <h2 class="browse__title"><SkeletonBar width="180px" /></h2>
-          <div class="browse__grid">
-            <SkeletonBar
-              v-for="n in cards"
-              :key="n"
-              height="158px"
-              radius="16px"
-            />
-          </div>
-        </div>
+          <SkeletonBar
+            v-for="n in cards"
+            :key="n"
+            height="158px"
+            radius="16px"
+          />
+        </BrowseGroup>
       </template>
       <v-alert v-else-if="listFailed" type="error" variant="tonal">{{
         $t("errors.load-failed")
       }}</v-alert>
       <template v-else>
-        <section
+        <BrowseGroup
           v-for="group in visibleGroups"
           :key="group.key"
-          :aria-labelledby="`browse-${group.key}`"
-          class="browse"
+          :title="$t(group.title)"
+          :count="group.items.length"
         >
-          <h2 :id="`browse-${group.key}`" class="browse__title">
-            {{ $t(group.title) }}
-            <span class="fs-num browse__count">{{ group.items.length }}</span>
-          </h2>
-          <div class="browse__grid">
-            <PublicCompetitionCard
-              v-for="c in group.items"
-              :key="c._id"
-              :competition="c"
-              :live="group.key === 'live'"
-            />
-          </div>
-        </section>
+          <PublicCompetitionCard
+            v-for="c in group.items"
+            :key="c._id"
+            :competition="c"
+            :live="group.key === 'live'"
+          />
+        </BrowseGroup>
         <p v-if="!visibleGroups.length" class="fs-panel pa-8 fs-muted">
           {{ $t("public-page.nothing-now") }}
         </p>
@@ -168,12 +159,13 @@ import PageHead from "@/components/ui/PageHead.vue";
 import ShareLinkButton from "@/components/ui/ShareLinkButton.vue";
 import { useMainStore } from "@/store";
 import { usePageTitle } from "@/composables/usePageTitle";
-import { formatDateToLocaleDateString } from "@/utils/format";
+import { formatDate } from "@/utils/format";
 import { competitionPath } from "@/utils/routes";
 import { browseGroups } from "@/utils/publicBrowse";
 import { useLivePolling } from "@/composables/useLivePolling";
 import { useSkeletonCount } from "@/composables/useSkeletonCount";
 import SkeletonBar from "@/components/skeleton/SkeletonBar.vue";
+import BrowseGroup from "@/components/public/BrowseGroup.vue";
 import PublicCompetitionCard from "@/components/public/PublicCompetitionCard.vue";
 
 defineOptions({ name: "PublicResults" });
@@ -205,7 +197,7 @@ const shown = computed(() =>
 usePageTitle(() => shown.value?.name);
 
 const meta = (c) =>
-  [c.locality, formatDateToLocaleDateString(c.start_date), c.cup_name]
+  [c.locality, formatDate(c.start_date), c.cup_name]
     .filter(Boolean)
     .join(" · ");
 
@@ -256,11 +248,7 @@ async function loadList({ quiet = false } = {}) {
     for (const c of list) {
       c.start_date = new Date(c.start_date);
       c.end_date = new Date(c.end_date);
-      c.select = [
-        c.name,
-        formatDateToLocaleDateString(c.start_date),
-        c.cup_name,
-      ]
+      c.select = [c.name, formatDate(c.start_date), c.cup_name]
         .filter(Boolean)
         .join(" · ");
     }
@@ -310,39 +298,5 @@ useLivePolling(() => loadList({ quiet: true }), {
   font-weight: 700;
   color: rgb(var(--v-theme-results));
   text-decoration: none;
-}
-.browse {
-  display: flex;
-  flex-direction: column;
-  gap: 12px;
-}
-.browse__title {
-  display: flex;
-  align-items: center;
-  gap: 10px;
-  margin: 0;
-  font-size: 20px;
-}
-.browse__count {
-  padding: 1px 10px;
-  border-radius: 999px;
-  background: rgb(var(--v-theme-results-soft));
-  font-size: 14px;
-}
-/* phones first: one column, more as the screen grows */
-.browse__grid {
-  display: grid;
-  grid-template-columns: 1fr;
-  gap: 12px;
-}
-@media (min-width: 640px) {
-  .browse__grid {
-    grid-template-columns: repeat(2, minmax(0, 1fr));
-  }
-}
-@media (min-width: 1040px) {
-  .browse__grid {
-    grid-template-columns: repeat(3, minmax(0, 1fr));
-  }
 }
 </style>

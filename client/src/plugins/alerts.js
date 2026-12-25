@@ -3,10 +3,9 @@ import "sweetalert2/dist/sweetalert2.min.css";
 import "@/styles/alerts.css";
 import { t } from "@/i18n";
 
-// SweetAlert2 dialogs with the API of the old vue-simple-alert plugin:
-//   alert(message, title, type)   -> resolves when closed
+// SweetAlert2 dialog with the API of the old vue-simple-alert plugin:
 //   confirm(message, title, type) -> resolves true on OK, rejects on cancel
-// Import them in components: import { confirm } from "@/plugins/alerts";
+// Import it in components: import { confirm } from "@/plugins/alerts";
 
 function isDark() {
   if (document.querySelector(".v-theme--dark")) return true;
@@ -25,8 +24,7 @@ function isDestructive(title, type) {
   );
 }
 
-// `destructive` only applies to confirm(): an alert never offers "Delete"
-function baseOptions(title, message, type, options = {}, destructive = false) {
+function baseOptions(title, message, type, options = {}, destructive) {
   const dark = isDark();
   return {
     title,
@@ -51,10 +49,6 @@ function baseOptions(title, message, type, options = {}, destructive = false) {
     },
     ...options,
   };
-}
-
-export function alert(message, title, type, options = {}) {
-  return Swal.fire(baseOptions(title, message, type, options)).then(() => true);
 }
 
 export function confirm(message, title, type = "question", options = {}) {

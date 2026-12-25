@@ -21,7 +21,7 @@
       </div>
       <span class="fs-display fs-num podium__points">{{
         $t("results-page.points-value", {
-          n: Number(row.total_points).toLocaleString("fi-FI"),
+          n: formatNumber(row.total_points),
         })
       }}</span>
     </li>
@@ -29,6 +29,7 @@
 </template>
 
 <script setup>
+import { formatNumber } from "@/utils/format";
 import NameLink from "./NameLink.vue";
 import PlacementBadge from "./PlacementBadge.vue";
 

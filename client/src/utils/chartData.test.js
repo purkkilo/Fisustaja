@@ -1,5 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { CHART_THEME, SERIES, themeChartOptions } from "./chartData";
+import { language } from "./language";
 
 describe("themeChartOptions", () => {
   const options = {
@@ -39,5 +40,14 @@ describe("themeChartOptions", () => {
   it("has eight series colours per theme", () => {
     expect(SERIES.light).toHaveLength(8);
     expect(SERIES.dark).toHaveLength(8);
+  });
+});
+
+describe("numbers on the axes", () => {
+  it("follow the app's language", () => {
+    expect(themeChartOptions({}).locale).toBe("fi-FI");
+    language.value = "en-GB";
+    expect(themeChartOptions({}).locale).toBe("en-GB");
+    language.value = "fi-FI";
   });
 });

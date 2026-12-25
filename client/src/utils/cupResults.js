@@ -33,7 +33,8 @@ export function competitionCupPoints(competition, results) {
  * @param competitions competitions to count, each with a `key_name` (1, 2, ...)
  * @param results all results (signees) of the cup's competitions
  * @param cupSignees the cup's signee list (names and localities)
- * @param limit how many best results count; the rest give participation points
+ * @param limit how many best results count (none or -1: all of them); the
+ *   rest give participation points
  * @returns { standings, missing } where missing lists boats not in cupSignees
  */
 export function calculateCupStandings(
@@ -74,7 +75,9 @@ export function calculateCupStandings(
     }
   }
 
-  const count = Math.min(limit || competitions.length, competitions.length);
+  // no limit (null, or -1 as the cup saves it): every competition counts
+  const count =
+    limit > 0 ? Math.min(limit, competitions.length) : competitions.length;
   const standings = [...byBoat.values()].map((entry) => {
     // best `count` results count fully, the others only give participation points
     const sorted = entry.cup_results
@@ -109,6 +112,16 @@ export function calculateCupStandings(
   return { standings, missing };
 }
 
+/** The competitions' places; a repeated one is numbered: "Kuopio #2". */
+export function localityLabels(competitions) {
+  const seen = {};
+  return competitions.map(({ locality, name }) => {
+    if (!locality) return name;
+    seen[locality] = (seen[locality] || 0) + 1;
+    return seen[locality] > 1 ? `${locality} #${seen[locality]}` : locality;
+  });
+}
+
 /**
  * Table headers for the standings: one column per competition, labelled by
  * locality (numbered if repeated) or by competition name.
@@ -117,7 +130,7 @@ export function cupHeaders(competitions, labelBy = "locality") {
   const fixed = (title, key) => ({
     title,
     key,
-    align: "center",
+    align: "start",
     translate: true,
     highlight: false,
     isFinished: true,
@@ -128,25 +141,17 @@ export function cupHeaders(competitions, labelBy = "locality") {
     fixed("captain-name", "captain_name"),
     fixed("locality", "locality"),
   ];
-  const seen = {};
-  for (const competition of competitions) {
-    let title = competition.name;
-    if (labelBy === "locality") {
-      seen[competition.locality] = (seen[competition.locality] || 0) + 1;
-      title =
-        seen[competition.locality] > 1
-          ? `${competition.locality} #${seen[competition.locality]}`
-          : competition.locality;
-    }
+  const localities = localityLabels(competitions);
+  competitions.forEach((competition, i) => {
     headers.push({
-      title,
+      title: labelBy === "locality" ? localities[i] : competition.name,
       key: `cup_results[${competition.key_name}].points`,
-      align: "center",
+      align: "start",
       translate: false,
       highlight: true,
       isFinished: competition.status === "final",
     });
-  }
+  });
   headers.push(fixed("total-big", "final_cup_points"));
   return headers;
 }

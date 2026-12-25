@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { browseGroups } from "./publicBrowse";
+import { browseGroups, cupProgress, cupsByYear } from "./publicBrowse";
 
 const now = new Date(2026, 5, 13, 12, 0);
 const at = (days, hours = 0) =>
@@ -38,5 +38,31 @@ describe("browseGroups", () => {
     expect(browseGroups(list, now, { upcomingCount: 1 }).upcoming).toHaveLength(
       1,
     );
+  });
+});
+
+describe("public cups", () => {
+  it("counts the competitions of each cup", () => {
+    expect(
+      cupProgress([
+        { cup_id: "a", status: "final" },
+        { cup_id: "a", status: "signing" },
+        { status: "final" },
+      ]),
+    ).toEqual({ a: { total: 2, done: 1 } });
+  });
+
+  it("groups cups by year, the newest first", () => {
+    const cups = [
+      { name: "B", year: "2025" },
+      { name: "Ä", year: 2026 },
+      { name: "A", year: "2026" },
+    ];
+    expect(
+      cupsByYear(cups).map((g) => [g.year, g.cups.map((c) => c.name)]),
+    ).toEqual([
+      ["2026", ["A", "Ä"]],
+      ["2025", ["B"]],
+    ]);
   });
 });

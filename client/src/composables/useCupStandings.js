@@ -4,8 +4,6 @@ import CompetitionService from "@/services/CompetitionService";
 import ResultService from "@/services/ResultService";
 import FishService from "@/services/FishService";
 import { useMainStore } from "@/store";
-import { alert } from "@/plugins/alerts";
-import { t } from "@/i18n";
 import { calculateCupStandings, cupHeaders } from "@/utils/cupResults";
 import { sortBy } from "@/utils/format";
 import { showToast as notify } from "@/composables/useToast";
@@ -15,13 +13,8 @@ import { toast } from "@/composables/useToast";
  * Loads a cup with its competitions, results and catches, and calculates the
  * cup standings. Shared by the cup overview (admin) and public cups pages.
  * @param publicOnly only count public competitions
- * @param reportMissing tell the organizer about boats missing from the
- *   cup's list (not on the big screen)
  */
-export function useCupStandings({
-  publicOnly = false,
-  reportMissing = true,
-} = {}) {
+export function useCupStandings({ publicOnly = false } = {}) {
   const store = useMainStore();
 
   const loading = ref(false);
@@ -40,7 +33,8 @@ export function useCupStandings({
   const selectedCompetitions = ref(0);
   const showUnfinishedCompetitions = ref(false);
   const headerLabel = ref("locality");
-  let reportedMissing = "";
+  // boats in the competitions but not on the cup's list: "(5) - Name"
+  const missingBoats = ref([]);
 
   async function load(cupOrId) {
     loading.value = true;
@@ -138,18 +132,7 @@ export function useCupStandings({
     standings.value = result.standings;
     isResults.value = result.standings.length > 0;
     headers.value = cupHeaders(competitions.value, headerLabel.value);
-    // The organizer is told once which boats are missing from the cup's
-    // list (not again on every recalculation); public visitors never
-    const missing = result.missing.join(", ");
-    if (
-      reportMissing &&
-      !publicOnly &&
-      missing &&
-      missing !== reportedMissing
-    ) {
-      alert(t("cup-page.missing-signees", { boats: missing }));
-    }
-    reportedMissing = missing;
+    missingBoats.value = result.missing;
   }
 
   function setHeaderLabel(label) {
@@ -188,6 +171,7 @@ export function useCupStandings({
     allCompetitions.value = [];
     competitions.value = [];
     standings.value = [];
+    missingBoats.value = [];
   }
 
   return {
@@ -200,6 +184,7 @@ export function useCupStandings({
     biggestFishes,
     biggestAmounts,
     standings,
+    missingBoats,
     headers,
     isResults,
     selectNumbers,

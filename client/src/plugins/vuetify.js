@@ -50,13 +50,13 @@ export default createVuetify({
           surface: "#FFFFFF",
           primary: "#2A74A0",
           secondary: "#13344A",
-          accent: "#4F7A42",
+          accent: "#4A743E",
           error: "#B3261E",
           info: "#2A74A0",
-          success: "#4F7A42",
+          success: "#4A743E",
           warning: "#C98A1E",
           // race-day steps
-          signing: "#4F7A42",
+          signing: "#4A743E",
           "signing-soft": "#E3EEDD",
           weighing: "#2A74A0",
           "weighing-soft": "#DCEAF2",
@@ -70,6 +70,8 @@ export default createVuetify({
         variables: {
           "border-color": "#13344A",
           "border-opacity": 0.14,
+          // field labels and hints: dark enough to read
+          "medium-emphasis-opacity": 0.7,
         },
       },
       dark: {

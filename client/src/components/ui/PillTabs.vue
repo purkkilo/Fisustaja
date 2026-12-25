@@ -33,6 +33,9 @@ defineProps({
 .pill-tabs {
   display: inline-flex;
   flex-wrap: wrap;
+  /* not the whole row in a column of things */
+  width: fit-content;
+  max-width: 100%;
   gap: 4px;
   padding: 4px;
   border-radius: 12px;

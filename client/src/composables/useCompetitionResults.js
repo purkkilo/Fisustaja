@@ -1,4 +1,4 @@
-import { computed, nextTick, ref, watch } from "vue";
+import { computed, nextTick, ref } from "vue";
 import { useI18n } from "vue-i18n";
 import CompetitionService from "@/services/CompetitionService";
 import ResultService from "@/services/ResultService";
@@ -11,12 +11,7 @@ import {
   calculateNormalResults,
   calculateTeamResults,
 } from "@/utils/results";
-import {
-  getPdfInkSaver,
-  getPdfLandscape,
-  setPdfInkSaver,
-  setPdfLandscape,
-} from "@/utils/pdfPreferences";
+import { usePdfSettings } from "@/composables/usePdfSettings";
 import { showToast as notify } from "@/composables/useToast";
 import { toast } from "@/composables/useToast";
 
@@ -289,10 +284,7 @@ export function useCompetitionResults({ publicOnly = false } = {}) {
     item === "all" || item === "winners" ? t(item) : item;
 
   // ---- PDF ----
-  const isLandscape = ref(getPdfLandscape());
-  const inkSaver = ref(getPdfInkSaver());
-  watch(isLandscape, (value) => setPdfLandscape(value));
-  watch(inkSaver, (value) => setPdfInkSaver(value));
+  const { isLandscape, inkSaver } = usePdfSettings();
   const orientation = () => (isLandscape.value ? "landscape" : "portrait");
   const makingPdf = ref(false);
   // the statistics are drawn out of sight while a PDF needs their charts

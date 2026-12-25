@@ -1,5 +1,5 @@
 import i18n, { t } from "../i18n";
-import { formatDateToLocaleDateString } from "../utils/format";
+import { formatDate, formatNumber, minSizeText } from "../utils/format";
 import {
   calculateBiggestAmounts,
   calculateBiggestFishes,
@@ -17,8 +17,8 @@ import {
 
 export function competitionHeading(competition) {
   const title = `${competition.name}`;
-  const start = formatDateToLocaleDateString(competition.start_date);
-  const end = formatDateToLocaleDateString(competition.end_date);
+  const start = formatDate(competition.start_date);
+  const end = formatDate(competition.end_date);
   const date = start === end ? String(start) : `${start} - ${end}`;
   const time = `${date}, ${t("timer.at")} ${competition.start_time} - ${
     competition.end_time
@@ -57,7 +57,7 @@ export function rowsNormalPoints(normal_points, competition) {
       b.captain_name,
       b.temp_captain_name,
       b.locality,
-      b.total_points.toLocaleString(),
+      formatNumber(b.total_points),
     ];
     if (competition.isCupCompetition) row.push(b.cup_points_total);
     return row;
@@ -79,9 +79,9 @@ export function rowsNormalFishes(normal_weights, competition) {
     const row = [placeText(b.placement), `(${b.boat_number})`, b.captain_name];
     competition.fishes.forEach((f) => {
       const fish = b.fishes.find((item) => item.id === f.id);
-      row.push(fish ? fish.weights.toLocaleString() : "-");
+      row.push(fish ? formatNumber(fish.weights) : "-");
     });
-    row.push(b.total_points.toLocaleString());
+    row.push(formatNumber(b.total_points));
     return row;
   });
 }
@@ -104,7 +104,7 @@ export function rowsTeam(team_results) {
     b.captain_name_1 ?? "",
     b.captain_name_2 ?? "",
     b.captain_name_3 ?? "",
-    b.total_points.toLocaleString(),
+    formatNumber(b.total_points),
   ]);
 }
 
@@ -132,7 +132,7 @@ export function rowsBiggestFishes(results, mode = "all") {
       f.name,
       `(${f.boat_number})`,
       f.captain_name,
-      f.weight.toLocaleString(),
+      formatNumber(f.weight),
     ]);
   }
   return results.map((f) => [
@@ -140,7 +140,7 @@ export function rowsBiggestFishes(results, mode = "all") {
     `(${f.boat_number})`,
     f.captain_name,
     f.name,
-    f.weight.toLocaleString(),
+    formatNumber(f.weight),
   ]);
 }
 
@@ -159,7 +159,7 @@ export function rowsOneSpecies(results) {
     `${f.placement}.`,
     `(${f.boat_number})`,
     f.captain_name,
-    f.weight.toLocaleString(),
+    formatNumber(f.weight),
   ]);
 }
 
@@ -180,7 +180,7 @@ export function rowsBiggestAmounts(results) {
     f.name,
     `(${f.boat_number})`,
     f.captain_name,
-    f.weight.toLocaleString(),
+    formatNumber(f.weight),
   ]);
 }
 
@@ -215,12 +215,12 @@ export function fishSpecsRows(competition) {
   const rows = competition.fishes.map((f) => [
     f.name,
     `x ${f.multiplier}`,
-    `${f.minsize} cm`,
-    `${Math.round((f.weights / 1000 + Number.EPSILON) * 100) / 100} kg`,
+    minSizeText(f.minsize) || "–",
+    `${formatNumber(Math.round((f.weights / 1000 + Number.EPSILON) * 100) / 100)} kg`,
   ]);
   const total =
     Math.round((competition.total_weights / 1000 + Number.EPSILON) * 100) / 100;
-  rows.push([t("total-big"), "", "", `${total.toLocaleString()} kg`]);
+  rows.push([t("total-big"), "", "", `${formatNumber(total)} kg`]);
   return rows;
 }
 

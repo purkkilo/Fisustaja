@@ -6,17 +6,20 @@
     :search="search"
     :loading="loading"
     density="comfortable"
+    class="fs-tight fs-tight--edge"
   >
     <template v-if="!competitions.length" #loading>
       <SkeletonRows :rows="skeletonRows" />
     </template>
     <template #[`item.start_date`]="{ item }">
-      <span class="fs-num">{{
-        formatDateToLocaleDateString(item.start_date)
-      }}</span>
+      <span class="fs-num">{{ formatDate(item.start_date) }}</span>
     </template>
     <template #[`item.name`]="{ item }">
       <strong>{{ item.name }}</strong>
+      <!-- phones: the columns that don't fit -->
+      <div v-if="narrow" class="fs-muted text-body-small">
+        {{ about(item).join(" · ") }}
+      </div>
     </template>
     <template #[`item.cup_points_multiplier`]="{ item }">
       <span v-if="item.isCupCompetition" class="fs-num font-weight-bold"
@@ -51,8 +54,9 @@
 
 <script setup>
 import { computed } from "vue";
+import { useDisplay } from "vuetify";
 import { t } from "@/i18n";
-import { formatDateToLocaleDateString } from "@/utils/format";
+import { formatDate } from "@/utils/format";
 import { competitionPath } from "@/utils/routes";
 import SkeletonRows from "../skeleton/SkeletonRows.vue";
 
@@ -65,12 +69,30 @@ defineProps({
 });
 const emit = defineEmits(["delete"]);
 
-const headers = computed(() => [
-  { key: "start_date", title: t("date") },
-  { key: "name", title: t("name") },
-  { key: "username", title: t("user") },
-  { key: "cup_name", title: t("cup.normal") },
-  { key: "cup_points_multiplier", title: t("overview-page.cup-multiplier") },
-  { key: "actions", title: "", sortable: false, align: "end" },
-]);
+const { smAndDown: narrow } = useDisplay();
+const about = (item) =>
+  [formatDate(item.start_date), item.username, item.cup_name].filter(Boolean);
+
+const headers = computed(() => {
+  const actions = { key: "actions", title: "", sortable: false, align: "end" };
+  if (narrow.value) {
+    return [
+      {
+        key: "name",
+        title: t("name"),
+        // the search finds everything in the cell
+        value: (item) => [item.name, ...about(item)].join(" "),
+      },
+      actions,
+    ];
+  }
+  return [
+    { key: "start_date", title: t("date") },
+    { key: "name", title: t("name") },
+    { key: "username", title: t("user") },
+    { key: "cup_name", title: t("cup.normal") },
+    { key: "cup_points_multiplier", title: t("overview-page.cup-multiplier") },
+    actions,
+  ];
+});
 </script>

@@ -46,6 +46,7 @@
       :row-props="rowProps"
       item-value="_id"
       density="comfortable"
+      class="fs-tight"
       hover
       @click:row="(event, { item }) => emit('select', item)"
     >
@@ -65,7 +66,8 @@
         </button>
       </template>
       <template #[`item.captain_name`]="{ item }">
-        <span class="font-weight-bold">{{ item.captain_name }}</span>
+        <BoatCell v-if="narrow" :boat="item" />
+        <span v-else class="font-weight-bold">{{ item.captain_name }}</span>
       </template>
       <template #[`item.temp_captain_name`]="{ item }">
         <MatesCell :boat="item" />
@@ -83,7 +85,9 @@
 <script setup>
 import { computed, ref } from "vue";
 import { useI18n } from "vue-i18n";
+import { useDisplay } from "vuetify";
 import { matesText } from "@/utils/signees";
+import BoatCell from "../cup/BoatCell.vue";
 import MatesCell from "./MatesCell.vue";
 
 const props = defineProps({
@@ -98,11 +102,40 @@ const props = defineProps({
 const emit = defineEmits(["select", "export", "import", "refresh"]);
 const { t } = useI18n();
 
+const { smAndDown: narrow } = useDisplay();
+
 const search = ref("");
+// "-" is saved when it isn't known: a column of them only takes room
+const hasStartingPlaces = computed(() =>
+  props.signees.some((s) => s.starting_place && s.starting_place !== "-"),
+);
 
 const headers = computed(() => {
+  const number = {
+    key: "boat_number",
+    title: t("signing-page.col-number"),
+    width: 56,
+  };
+  if (narrow.value) {
+    return [
+      number,
+      {
+        key: "captain_name",
+        title: t("captain-name"),
+        // the search finds everything in the cell
+        value: (s) =>
+          [
+            s.captain_name,
+            matesText(s),
+            s.locality,
+            s.starting_place,
+            s.team,
+          ].join(" "),
+      },
+    ];
+  }
   const list = [
-    { key: "boat_number", title: t("signing-page.col-number"), width: 72 },
+    number,
     { key: "captain_name", title: t("captain-name") },
     {
       key: "temp_captain_name",
@@ -110,8 +143,10 @@ const headers = computed(() => {
       value: matesText, // the search finds the crew too
     },
     { key: "locality", title: t("locality-team") },
-    { key: "starting_place", title: t("starting-place") },
   ];
+  if (hasStartingPlaces.value) {
+    list.push({ key: "starting_place", title: t("starting-place") });
+  }
   if (props.isTeamCompetition) list.push({ key: "team", title: t("team") });
   return list;
 });

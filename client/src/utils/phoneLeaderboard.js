@@ -1,3 +1,5 @@
+import { formatNumber } from "./format";
+
 // Rows of the phone leaderboard (PhoneLeaderboard.vue). The list follows
 // the same view switch and search box as the full table.
 
@@ -48,7 +50,7 @@ export function phoneLeaderboardRows(
         const grams = Number(catchRow?.[fish.id]) || 0;
         if (grams)
           details.push({
-            text: `${fish.name} ${grams.toLocaleString("fi-FI")} g`,
+            text: `${fish.name} ${formatNumber(grams)} g`,
           });
       }
       if (!details.length && r.placement != null) {

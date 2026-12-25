@@ -7,7 +7,7 @@
     :loading="loading"
     :items-per-page="25"
     density="comfortable"
-    class="normal-comp"
+    class="fs-tight"
   >
     <template #[`item.placement`]="{ item }">
       <PlacementBadge :placement="item.placement" />
@@ -25,13 +25,11 @@
       :key="column.key"
       #[`item.${column.key}`]="{ value }"
     >
-      <span class="fs-num">{{
-        value > 0 ? Number(value).toLocaleString("fi-FI") : value
-      }}</span>
+      <span class="fs-num">{{ value > 0 ? formatNumber(value) : value }}</span>
     </template>
     <template #[`item.total_points`]="{ item }">
       <span class="font-weight-bold fs-num">{{
-        Number(item.total_points).toLocaleString("fi-FI")
+        formatNumber(item.total_points)
       }}</span>
     </template>
     <template #[`item.points_behind`]="{ item }">
@@ -40,7 +38,7 @@
         $t("results-page.tie")
       }}</span>
       <span v-else class="fs-num fs-muted"
-        >−{{ Number(item.points_behind).toLocaleString("fi-FI") }}</span
+        >−{{ formatNumber(item.points_behind) }}</span
       >
     </template>
     <template #[`item.cup_points_total`]="{ item }">
@@ -65,6 +63,7 @@
 </template>
 
 <script setup>
+import { formatNumber } from "@/utils/format";
 import { computed } from "vue";
 import { useI18n } from "vue-i18n";
 import NameLink from "./NameLink.vue";
@@ -100,25 +99,6 @@ const columns = computed(() =>
 </script>
 
 <style scoped>
-/* many species: narrow gaps, so that all of them and the points fit */
-.normal-comp :deep(th),
-.normal-comp :deep(td) {
-  padding-inline: 7px;
-}
-/* the sort arrow shows in the gap, not in room of its own */
-.normal-comp :deep(.v-data-table-header__sort-icon) {
-  width: 14px;
-  margin-inline-end: -14px;
-  font-size: 14px;
-}
-.normal-comp :deep(th:last-child .v-data-table-header__sort-icon) {
-  margin-inline-end: -7px;
-}
-/* numbers: the arrow is before the title */
-.normal-comp
-  :deep(th.v-data-table-column--align-end .v-data-table-header__sort-icon) {
-  margin-inline: -14px 0;
-}
 .cup-points {
   display: inline-block;
   min-width: 32px;

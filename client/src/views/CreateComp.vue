@@ -134,15 +134,14 @@
                   density="compact"
                   icon="mdi-content-copy"
                 >
-                  {{ $t("create-page.copy-help", { name: previous.name }) }}
-                  <template #append>
-                    <v-btn
-                      variant="outlined"
-                      size="small"
-                      @click="copyFromPrevious"
-                      >{{ $t("create-page.copy") }}</v-btn
-                    >
-                  </template>
+                  <div class="create__copy">
+                    <span>{{
+                      $t("create-page.copy-help", { name: previous.name })
+                    }}</span>
+                    <v-btn variant="outlined" @click="copyFromPrevious">{{
+                      $t("create-page.copy")
+                    }}</v-btn>
+                  </div>
                 </v-alert>
                 <div class="pair">
                   <NumberStepper
@@ -402,6 +401,7 @@ onMounted(() => loadCups(route.query.cup));
   gap: 4px;
 }
 .create__step {
+  position: relative;
   width: 100%;
   display: flex;
   align-items: center;
@@ -475,6 +475,16 @@ onMounted(() => loadCups(route.query.cup));
   border-radius: 14px;
   background: rgba(var(--v-border-color), 0.04);
 }
+/* the button goes under the text when there is no room next to it */
+.create__copy {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px 16px;
+}
+.create__copy > span {
+  flex: 1 1 260px;
+}
 .pair {
   display: grid;
   grid-template-columns: repeat(2, minmax(0, 1fr));
@@ -483,14 +493,28 @@ onMounted(() => loadCups(route.query.cup));
 @media (max-width: 760px) {
   .create__steps {
     flex: 1 1 100%;
+    min-width: 0;
     position: static;
   }
   .create__steps ol {
     flex-direction: row;
-    overflow-x: auto;
   }
   .create__step-state {
     display: none;
+  }
+}
+/* phones: only the open step has room for its name on screen */
+@media (max-width: 640px) {
+  .create__steps li:has(.create__step--on) {
+    flex: 1 1 auto;
+  }
+  .create__step:not(.create__step--on) .create__step-text {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+    white-space: nowrap;
   }
 }
 @media (max-width: 600px) {

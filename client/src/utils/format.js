@@ -1,38 +1,29 @@
-export function formatDateToLocaleDateString(datestring) {
-  return new Date(datestring).toLocaleDateString();
+import { language } from "./language";
+
+// Dates and numbers follow the app's language, not the browser's.
+
+/** "24.12.2026" */
+export function formatDate(date) {
+  return new Date(date).toLocaleDateString(language.value);
 }
 
-// Returns date in format dd/mm/yyyy as string
-export function formatDate(datestring) {
-  let d = new Date(datestring);
-  let hours = d.getHours();
-  let minutes = d.getMinutes();
-  if (hours < 10) {
-    hours = `0${hours}`;
-  }
-  if (minutes < 10) {
-    minutes = `0${minutes}`;
-  }
-  return `${d.getDate()}.${
-    d.getMonth() + 1
-  }.${d.getFullYear()}, ${hours}:${minutes}`;
+/** "24.12.2026 8.00" */
+export function formatDateTime(date) {
+  const time = new Date(date).toLocaleTimeString(language.value, {
+    hour: "numeric",
+    minute: "2-digit",
+  });
+  return `${formatDate(date)} ${time}`;
 }
 
-export function getTime(datestring) {
-  let d = new Date(datestring);
-  let hours = d.getHours();
-  let minutes = d.getMinutes();
-  if (hours < 10) {
-    hours = `0${hours}`;
-  }
-  if (minutes < 10) {
-    minutes = `0${minutes}`;
-  }
-  return `${hours}:${minutes}`;
+/** "15 425" */
+export function formatNumber(n) {
+  return Number(n || 0).toLocaleString(language.value);
 }
 
-export function getYear(date) {
-  return new Date(date).getFullYear();
+/** "40 cm"; empty when a species has none ("0"). */
+export function minSizeText(minsize) {
+  return Number(minsize) > 0 ? `${minsize} cm` : "";
 }
 
 export function validateTime(input) {
@@ -47,17 +38,6 @@ export function capitalize_words(str) {
       return txt.toUpperCase();
     },
   );
-}
-
-export function replaceAllChars(text, obj) {
-  return [...text]
-    .map((each) => {
-      for (const o in obj) {
-        each == o ? (each = obj[o]) : o;
-      }
-      return each;
-    })
-    .join("");
 }
 
 // For naming the pdf, replace certain characters

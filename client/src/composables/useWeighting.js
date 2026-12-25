@@ -197,7 +197,7 @@ export function useWeighting() {
     selectedBoat.value =
       signees.value.find((s) => s.boat_number === boat.boat_number) || null;
     for (const w of weights.value) {
-      const caught = selectedBoat.value?.fishes.find((f) => f.id === w.id);
+      const caught = selectedBoat.value?.fishes?.find((f) => f.id === w.id);
       w.value = caught ? caught.weights : null;
     }
     openedWith.value = catchState();

@@ -41,7 +41,7 @@
             />
             <v-list-item
               prepend-icon="mdi-calendar-check-outline"
-              :title="formatDate(user.createdAt)"
+              :title="created(user)"
               :subtitle="$t('created')"
               @click="emit('copy', user.createdAt)"
             />
@@ -62,6 +62,7 @@
 
 <script setup>
 import { computed, ref } from "vue";
+import { formatDateTime } from "@/utils/format";
 
 const props = defineProps({
   users: { type: Array, default: () => [] },
@@ -85,7 +86,8 @@ const filtered = computed(() => {
 
 const initial = (user) => (user.name || "?").charAt(0).toUpperCase();
 const roleIcon = (user) => (user.is_admin ? "mdi-shield-crown" : "mdi-account");
-const formatDate = (value) => (value ? new Date(value).toLocaleString() : "-");
+const created = (user) =>
+  user.createdAt ? formatDateTime(user.createdAt) : "-";
 const withoutUiState = ({ menu, ...user }) => user;
 </script>
 

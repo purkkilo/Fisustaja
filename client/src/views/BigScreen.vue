@@ -111,7 +111,7 @@
                   :result="row"
                 />
                 <span class="fs-num screen__points">{{
-                  format(row.total_points)
+                  formatNumber(row.total_points)
                 }}</span>
               </li>
             </TransitionGroup>
@@ -182,7 +182,7 @@
                   >
                 </span>
                 <span class="fs-num screen__item-points"
-                  >{{ format(fish.weight) }} g</span
+                  >{{ formatNumber(fish.weight) }} g</span
                 >
               </li>
             </ul>
@@ -251,7 +251,7 @@
                     :result="row.result"
                   />
                   <span class="fs-num screen__points">{{
-                    format(row.points)
+                    formatNumber(row.points)
                   }}</span>
                 </li>
               </ol>
@@ -292,7 +292,7 @@
                   }}</span>
                 </span>
                 <span class="fs-num screen__item-points"
-                  >{{ format(f.weight) }} g</span
+                  >{{ formatNumber(f.weight) }} g</span
                 >
               </li>
             </ol>
@@ -337,7 +337,7 @@
             <span>{{ $t("screen.total-kg") }}</span>
           </div>
           <div v-if="heaviest" class="screen__tile">
-            <span class="fs-num">{{ format(heaviest.weight) }} g</span>
+            <span class="fs-num">{{ formatNumber(heaviest.weight) }} g</span>
             <span>{{
               $t("screen.heaviest", {
                 fish: heaviest.name,
@@ -478,6 +478,7 @@
 </template>
 
 <script setup>
+import { formatNumber } from "@/utils/format";
 import {
   computed,
   nextTick,
@@ -567,7 +568,6 @@ const medal = (placement) =>
     ? `screen__medal screen__medal--${placement}`
     : undefined;
 const shown = (v) => v && v !== "-";
-const format = (n) => Number(n || 0).toLocaleString("fi-FI");
 const time = (d) =>
   new Date(d).toLocaleTimeString(lang.value, {
     hour: "2-digit",
@@ -877,10 +877,7 @@ useLivePolling(refresh, {
 });
 
 // ---- cup standings, only while the cup view is in use ----
-const cup = useCupStandings({
-  publicOnly: !store.logged_in,
-  reportMissing: false,
-});
+const cup = useCupStandings({ publicOnly: !store.logged_in });
 cup.showUnfinishedCompetitions.value = true; // today's counts too
 const cupLoading = cup.loading;
 const cupRows = computed(() => cup.standings.value);

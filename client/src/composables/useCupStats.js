@@ -1,6 +1,5 @@
 import { ref, watch } from "vue";
 import { useI18n } from "vue-i18n";
-import { getRandomColors } from "@/utils/colors";
 import { sortBy } from "@/utils/format";
 
 const HEADERS_FISHES_TOTAL = [
@@ -16,28 +15,21 @@ const HEADERS_SIGNEES = [
   { title: "comp.normal", key: "competition_name" },
   { title: "signees-signed", key: "signees" },
 ];
-const HEADERS_BIGGEST_FISHES = [
-  { title: "boat-number", key: "boat_number" },
+const HEADERS_BIGGEST = [
+  { title: "boat-number-short", key: "boat_number" },
   { title: "captain-name", key: "captain_name" },
   { title: "comp.normal", key: "competition_name" },
-  { title: "fish", key: "fish_name" },
-  { title: "weight", key: "weight" },
-];
-const HEADERS_BIGGEST_AMOUNTS = [
-  { title: "boat-number", key: "boat_number" },
-  { title: "captain-name", key: "captain_name" },
-  { title: "comp.normal", key: "competition_name" },
-  { title: "fish", key: "fish_name" },
+  { title: "fish", key: "name" },
   { title: "weight", key: "weight" },
 ];
 
-function barChart(labels, data, label) {
+function barChart(labels, data, label, colors) {
   return {
     labels,
     datasets: [
       {
         label,
-        backgroundColor: getRandomColors(data.length),
+        backgroundColor: colors,
         data,
       },
     ],
@@ -47,8 +39,9 @@ function barChart(labels, data, label) {
 /**
  * Builds cup statistics tables/charts from competitions + catch data.
  * Recalculates whenever the source props change.
+ * @param palette useChartPalette()
  */
-export function useCupStats(props) {
+export function useCupStats(props, palette) {
   const { t } = useI18n();
 
   const stats_tab = ref(null);
@@ -58,8 +51,7 @@ export function useCupStats(props) {
   const headers_cup_fishes_total = HEADERS_FISHES_TOTAL;
   const headers_cup_fishes_competition = HEADERS_FISHES_COMPETITION;
   const headers_cup_signees = HEADERS_SIGNEES;
-  const headers_cup_biggest_fishes = HEADERS_BIGGEST_FISHES;
-  const headers_cup_biggest_amounts = HEADERS_BIGGEST_AMOUNTS;
+  const headers_cup_biggest = HEADERS_BIGGEST;
 
   const cup_fishes_total = ref([]);
   const cup_fishes_competition = ref([]);
@@ -74,6 +66,20 @@ export function useCupStats(props) {
 
   function calculateCupStatistics() {
     if (!props.competitions?.length) return;
+
+    // a species has its own colour in every chart
+    const colorOf = (name) =>
+      props.competitions
+        .flatMap((c) => c.fishes ?? [])
+        .find((f) => f.color && f.name.toUpperCase() === name.toUpperCase())
+        ?.color ?? palette.value.primary;
+    // the lists have every competition's catch: only the counted ones here
+    const counted = (list) =>
+      (list ?? []).filter((f) =>
+        props.competitions.some((c) => c._id === f.competition_id),
+      );
+    const biggest_fishes = counted(props.biggest_fishes);
+    const biggest_amounts = counted(props.biggest_amounts);
 
     const all_fishes = [];
     const competition_signees_count = [];
@@ -141,7 +147,7 @@ export function useCupStats(props) {
     cup_fishes = Array.from(new Set(cup_fishes));
 
     cup_fishes.forEach((name) => {
-      let fishes = (props.biggest_fishes ?? []).filter((f) => f.name === name);
+      let fishes = biggest_fishes.filter((f) => f.name === name);
       if (fishes.length && fishes[0].weight > 0) {
         const competition = props.competitions.find(
           (c) => c._id === fishes[0].competition_id,
@@ -151,18 +157,18 @@ export function useCupStats(props) {
           boat_number: fishes[0].boat_number,
           captain_name: fishes[0].captain_name,
           competition_name: competition?.name ?? "",
-          fish_name: name,
+          name,
           weight: fishes[0].weight,
         });
       }
 
-      fishes = (props.biggest_amounts ?? []).filter((f) => f.name === name);
+      fishes = biggest_amounts.filter((f) => f.name === name);
       if (fishes.length && fishes[0].weight > 0) {
         all_biggest_amounts.push({
           boat_number: fishes[0].boat_number,
           captain_name: fishes[0].captain_name,
           competition_name: fishes[0].competition_name,
-          fish_name: name,
+          name,
           weight: fishes[0].weight,
         });
       }
@@ -173,6 +179,7 @@ export function useCupStats(props) {
       cup_fishes_total.value.map((f) => f.name),
       cup_fishes_total.value.map((f) => f.weights),
       t("weight"),
+      cup_fishes_total.value.map((f) => colorOf(f.name)),
     );
 
     cup_fishes_competition.value = fishesByCompetition.sort(
@@ -180,26 +187,30 @@ export function useCupStats(props) {
     );
     const competition_labels = [];
     const competition_data = [];
+    const competition_colors = [];
     cup_fishes_competition.value.forEach((fish) => {
       if (fish.weights) {
         competition_labels.push(`${fish.name} (${fish.competition_name})`);
         competition_data.push(fish.weights);
+        competition_colors.push(colorOf(fish.name));
       }
     });
     competition_fishes_chart_data.value = barChart(
       competition_labels,
       competition_data,
       t("weight"),
+      competition_colors,
     );
 
     cup_biggest_fishes.value = all_biggest_fishes.sort(sortBy("weight", false));
     cup_biggest_fishes_chart_data.value = barChart(
       cup_biggest_fishes.value.map(
         (item) =>
-          `${item.fish_name} (${item.boat_number}), ${item.competition_name}`,
+          `${item.name} (${item.boat_number}), ${item.competition_name}`,
       ),
       cup_biggest_fishes.value.map((item) => item.weight),
       t("weight"),
+      cup_biggest_fishes.value.map((item) => colorOf(item.name)),
     );
 
     cup_biggest_amounts.value = all_biggest_amounts.sort(
@@ -208,10 +219,11 @@ export function useCupStats(props) {
     cup_biggest_amounts_chart_data.value = barChart(
       cup_biggest_amounts.value.map(
         (item) =>
-          `${item.fish_name} (${item.boat_number}), ${item.competition_name}`,
+          `${item.name} (${item.boat_number}), ${item.competition_name}`,
       ),
       cup_biggest_amounts.value.map((item) => item.weight),
       t("weight"),
+      cup_biggest_amounts.value.map((item) => colorOf(item.name)),
     );
 
     cup_signees.value = competition_signees_count.sort(
@@ -221,6 +233,7 @@ export function useCupStats(props) {
       cup_signees.value.map((item) => item.competition_name),
       cup_signees.value.map((item) => item.signees),
       t("signees-signed"),
+      palette.value.primary,
     );
   }
 
@@ -230,6 +243,7 @@ export function useCupStats(props) {
       props.all_signees,
       props.biggest_fishes,
       props.biggest_amounts,
+      palette.value,
     ],
     () => calculateCupStatistics(),
     { deep: true, immediate: true },
@@ -242,8 +256,7 @@ export function useCupStats(props) {
     headers_cup_fishes_total,
     headers_cup_fishes_competition,
     headers_cup_signees,
-    headers_cup_biggest_fishes,
-    headers_cup_biggest_amounts,
+    headers_cup_biggest,
     cup_fishes_total,
     cup_fishes_competition,
     cup_biggest_fishes,

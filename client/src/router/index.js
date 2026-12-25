@@ -11,6 +11,7 @@ import {
   legacyRedirect,
 } from "@/utils/routes";
 
+// meta.title: a translation key for the browser tab
 const routes = [
   {
     path: "/",
@@ -25,6 +26,7 @@ const routes = [
     name: "login",
     component: () => import("../views/Login.vue"),
     meta: {
+      title: "nav.login",
       requiresAuth: false,
     },
   },
@@ -33,6 +35,7 @@ const routes = [
     name: "register",
     component: () => import("../views/Register.vue"),
     meta: {
+      title: "shell.register-user",
       requiresAuth: true,
       is_admin: true,
     },
@@ -43,6 +46,7 @@ const routes = [
     name: "PublicResults",
     component: () => import("../views/PublicResults.vue"),
     meta: {
+      title: "shell.public-comps",
       requiresAuth: false,
     },
   },
@@ -51,6 +55,7 @@ const routes = [
     name: "PublicCups",
     component: () => import("../views/PublicCups.vue"),
     meta: {
+      title: "shell.public-cups",
       requiresAuth: false,
     },
   },
@@ -60,6 +65,7 @@ const routes = [
     name: "PublicNames",
     component: () => import("../views/PublicNames.vue"),
     meta: {
+      title: "shell.public-names",
       requiresAuth: false,
     },
   },
@@ -79,6 +85,7 @@ const routes = [
     name: "dashboard",
     component: () => import("../views/Dashboard.vue"),
     meta: {
+      title: "shell.home",
       requiresAuth: true,
     },
   },
@@ -87,6 +94,7 @@ const routes = [
     name: "admin",
     component: () => import("../views/Admin.vue"),
     meta: {
+      title: "shell.admin",
       requiresAuth: true,
       is_admin: true,
     },
@@ -96,6 +104,7 @@ const routes = [
     name: "CupOverview",
     component: () => import("../views/CupOverview.vue"),
     meta: {
+      title: "cup.normal",
       requiresAuth: true,
     },
   },
@@ -104,6 +113,7 @@ const routes = [
     name: "CreateComp",
     component: () => import("../views/CreateComp.vue"),
     meta: {
+      title: "dashboard.new-competition",
       requiresAuth: true,
     },
   },
@@ -120,26 +130,31 @@ const routes = [
       {
         path: "overview",
         name: "Overview",
+        meta: { title: "steps.overview" },
         component: () => import("../views/Overview.vue"),
       },
       {
         path: "signing",
         name: "Signing",
+        meta: { title: "steps.signing" },
         component: () => import("../views/Signing.vue"),
       },
       {
         path: "weighing",
         name: "Weighting",
+        meta: { title: "steps.weighing" },
         component: () => import("../views/Weighting.vue"),
       },
       {
         path: "results",
         name: "Results",
+        meta: { title: "steps.results" },
         component: () => import("../views/Results.vue"),
       },
       {
         path: "settings",
         name: "CompSettings",
+        meta: { title: "steps.settings" },
         component: () => import("../views/CompSettings.vue"),
       },
     ],
@@ -157,7 +172,7 @@ const routes = [
     name: "404",
     path: "/404",
     component: () => import("../views/NotFound.vue"),
-    meta: { title: "Not Found" },
+    meta: { title: "notfound-page.title" },
   },
   {
     path: "/:pathMatch(.*)*",

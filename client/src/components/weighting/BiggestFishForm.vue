@@ -28,7 +28,7 @@
       <span v-if="best" class="text-body-small font-weight-bold">{{
         $t("weighing-page.best-so-far", {
           fish: fishName,
-          weight: format(best.weight),
+          weight: formatNumber(best.weight),
           boat: best.boat_number,
         })
       }}</span>
@@ -38,7 +38,7 @@
 
 <script setup>
 import { computed } from "vue";
-import { isNumber } from "@/utils/format";
+import { formatNumber, isNumber } from "@/utils/format";
 
 const props = defineProps({
   fishes: { type: Array, required: true },
@@ -53,7 +53,6 @@ const weight = defineModel("weight", { type: [Number, String], default: null });
 const best = computed(() =>
   fishName.value ? props.bestByName[fishName.value] : null,
 );
-const format = (n) => Number(n).toLocaleString("fi-FI");
 </script>
 
 <style scoped>

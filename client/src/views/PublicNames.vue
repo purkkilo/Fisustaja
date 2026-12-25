@@ -217,6 +217,7 @@
 </template>
 
 <script setup>
+import { formatNumber } from "@/utils/format";
 import {
   computed,
   defineAsyncComponent,
@@ -335,7 +336,7 @@ const formatDate = (r) =>
   new Date(r.competition.start_date).toLocaleDateString(
     locale.value === "fi" ? "fi-FI" : "en-GB",
   );
-const points = (r) => Number(r.total_points || 0).toLocaleString("fi-FI");
+const points = (r) => formatNumber(r.total_points);
 const about = (r) =>
   [
     narrow.value && formatDate(r),
