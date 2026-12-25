@@ -60,6 +60,8 @@ npm run copy-data
 
 This only reads the real database (`server/.env`) and replaces everything in the development one. The same users and passwords work in the copy.
 
+The results of the years before the app come from PDFs. `npm run import-history:dev` adds them to the development database from the git-ignored `import/` folder and writes what to check to `import/review.md`; `npm run undo-import:dev` takes them back. Corrections go to `import/corrections.json`, after which the import can be run again.
+
 ### Production
 
 ```bash
@@ -123,7 +125,7 @@ server/          Express API
   utils/scoring.js points, placements, cup points and status (the only place they are calculated)
   utils/liveUpdates.js  tells the open pages about changes right away (Server-Sent Events)
   utils/inTurn.js  makes the changes to one competition one at a time
-  scripts/         npm run check-data, fix-data and copy-data
+  scripts/         npm run check-data, fix-data, copy-data and import-history
   dev.env          settings of npm run dev; the real ones are in .env
   models/          Mongoose models
   test/            API tests

@@ -130,3 +130,23 @@ test("each result has the boat's catch and its biggest fishes", async () => {
     { name: "Hauki", weight: 900 },
   ]);
 });
+
+test("points of the oldest results are not told as grams", async () => {
+  const competition = addCompetition("Imported", "2013-06-01", true, [
+    {
+      captain_name: "Vanha Tulos",
+      fishes: [
+        { id: 1, weights: 21000 },
+        { id: 2, weights: 500 },
+      ],
+    },
+  ]);
+  competition.fishes = [
+    { id: 1, name: "Kokonaispisteet", multiplier: 1, unit: "p" },
+    { id: 2, name: "Hauki", multiplier: 1 },
+  ];
+  const res = await search("Vanha Tulos");
+  assert.deepEqual(res.body.results[0].catch, [
+    { name: "Hauki", weights: 500 },
+  ]);
+});

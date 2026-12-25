@@ -1,6 +1,8 @@
 // Numbers behind the competition statistics charts. Pure functions: pass the
 // competition and its results (signees with fishes), get plain data back.
 
+import { inPoints, onlyPoints } from "./species";
+
 const toNumber = (value) => Number(value) || 0;
 
 /** Catch of one species in a signee's fishes, matched by id (name as fallback). */
@@ -28,7 +30,8 @@ export function speciesPoints(competition, results) {
         name: fish.name,
         color: fish.color,
         multiplier,
-        weight,
+        // null: only the points are known
+        weight: inPoints(fish) ? null : weight,
         points: Math.round(weight * multiplier),
       };
     })
@@ -189,14 +192,16 @@ export function statsSummary(
       note: `${hasGottenFishCount} / ${boats}`,
       tone: "weighing",
     },
-    {
+  ];
+  if (!onlyPoints(competition)) {
+    tiles.push({
       key: "total",
       label: "total-amount",
       value: kg.toLocaleString(lang, { maximumFractionDigits: 2 }),
       unit: "kg",
       tone: "results",
-    },
-  ];
+    });
+  }
   if (competition?.isCupCompetition) {
     tiles.push({
       key: "cup",

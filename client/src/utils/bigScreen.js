@@ -1,3 +1,5 @@
+import { unitOf } from "./species";
+
 // Data of the big screen (/screen/:id): what a TV at the venue shows while
 // the competition runs. Pure functions; the server has scored the results.
 
@@ -135,7 +137,8 @@ export function numberWidth(value) {
 /**
  * The caught species as columns, each as wide as its longest weight or its
  * label ("Hauki (g)" in smaller text), with space before it.
- * @returns {{ id, name: string, color: string, width: number }[]} in ems
+ * @returns {{ id, name: string, color: string, unit: string, width: number }[]}
+ *   width in ems
  */
 export function catchColumns(results, species) {
   const caught = caughtSpecies(results, species);
@@ -147,6 +150,7 @@ export function catchColumns(results, species) {
       id: s.id,
       name: s.name,
       color: s.color,
+      unit: unitOf(s),
       width: Math.max(numberWidth(heaviest) + 0.7, label),
     };
   });

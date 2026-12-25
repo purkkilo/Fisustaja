@@ -169,3 +169,22 @@ describe("chartRows", () => {
     ]);
   });
 });
+
+describe("results that only have points", () => {
+  const points = { id: 9, name: "Kokonaispisteet", multiplier: 1, unit: "p" };
+  const caught = [boat(1, 1, []), boat(2, 2, [])];
+  caught[0].fishes = [{ id: 9, weights: 5000 }];
+
+  it("have no kilos", () => {
+    const only = { fishes: [points], total_weights: 0 };
+    const keys = (c) => statsSummary(c, caught, 1).map((tile) => tile.key);
+    expect(keys(only)).toEqual(["boats", "got-fish"]);
+    expect(keys({ fishes: [points, competition.fishes[0]] })).toContain(
+      "total",
+    );
+    expect(speciesPoints(only, caught)[0]).toMatchObject({
+      points: 5000,
+      weight: null,
+    });
+  });
+});

@@ -16,6 +16,8 @@
     "check-data:dev": "node --env-file=server/dev.env server/scripts/checkData.js",
     "fix-data:dev": "node --env-file=server/dev.env server/scripts/checkData.js --fix",
     "copy-data": "node server/scripts/copyData.js",
+    "import-history:dev": "node --env-file=server/dev.env server/scripts/importHistory/index.js",
+    "undo-import:dev": "node --env-file=server/dev.env server/scripts/importHistory/index.js --undo",
     "build-app": "cd client && npm run build",
     "test": "npm run test:server && npm --prefix client test",
     "test:server": "node --test server/test/*.test.js",

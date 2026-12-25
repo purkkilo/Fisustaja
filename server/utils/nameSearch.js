@@ -32,10 +32,14 @@ function namePatterns(text) {
 
 /** What the boat caught: [{ name, weights }] in grams, by species. */
 function catchOf(result, competition) {
-  const names = new Map(
-    (competition.fishes || []).map((f) => [String(f.id), f.name]),
+  const species = competition.fishes || [];
+  const names = new Map(species.map((f) => [String(f.id), f.name]));
+  // imported old results may only have points
+  const inPoints = new Set(
+    species.filter((f) => f.unit === "p").map((f) => String(f.id)),
   );
   return (result.fishes || [])
+    .filter((f) => !inPoints.has(String(f.id)))
     .map((f) => ({
       name: names.get(String(f.id)) ?? f.name,
       weights: Number(f.weights) || 0,

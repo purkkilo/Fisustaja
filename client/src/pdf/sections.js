@@ -1,5 +1,11 @@
 import i18n, { t } from "../i18n";
-import { formatDate, formatNumber, minSizeText } from "../utils/format";
+import {
+  formatDate,
+  formatNumber,
+  minSizeText,
+  validateTime,
+} from "../utils/format";
+import { inPoints, onlyPoints, unitOf } from "../utils/species";
 import { rankBy } from "../utils/results";
 import { captureChartsForPDF, setChartsResponsive } from "../utils/charts";
 import { chartRows, statsSummary } from "../utils/competitionStats";
@@ -17,9 +23,10 @@ export function competitionHeading(competition) {
   const start = formatDate(competition.start_date);
   const end = formatDate(competition.end_date);
   const date = start === end ? String(start) : `${start} - ${end}`;
-  const time = `${date}, ${t("timer.at")} ${competition.start_time} - ${
-    competition.end_time
-  }`;
+  // the oldest results don't tell the time
+  const time = validateTime(competition.start_time)
+    ? `${date}, ${t("timer.at")} ${competition.start_time} - ${competition.end_time}`
+    : date;
   return { title, time, year: new Date(competition.start_date).getFullYear() };
 }
 
@@ -61,12 +68,12 @@ export function rowsNormalPoints(normal_points, competition) {
   });
 }
 
-export function columnsNormalFishes(fish_names) {
+export function columnsNormalFishes(fishes) {
   return [
     t("placement"),
     t("boat-number-short"),
     t("captain-name"),
-    ...fish_names.map((name) => `${name} (g)`),
+    ...fishes.map((f) => `${f.name} (${unitOf(f)})`),
     `${t("result")} (p)`,
   ];
 }
@@ -213,11 +220,14 @@ export function fishSpecsRows(competition) {
     f.name,
     `x ${f.multiplier}`,
     minSizeText(f.minsize) || "–",
-    `${formatNumber(Math.round((f.weights / 1000 + Number.EPSILON) * 100) / 100)} kg`,
+    inPoints(f)
+      ? `${formatNumber(f.weights)} p`
+      : `${formatNumber(Math.round((f.weights / 1000 + Number.EPSILON) * 100) / 100)} kg`,
   ]);
   const total =
     Math.round((competition.total_weights / 1000 + Number.EPSILON) * 100) / 100;
-  rows.push([t("total-big"), "", "", `${formatNumber(total)} kg`]);
+  if (!onlyPoints(competition))
+    rows.push([t("total-big"), "", "", `${formatNumber(total)} kg`]);
   return rows;
 }
 
@@ -326,7 +336,10 @@ export function renderStatsSection(
     startY: specsY,
     didParseCell(data) {
       // Bold the totals row
-      if (data.section === "body" && data.row.index === specsBody.length - 1) {
+      if (
+        data.section === "body" &&
+        data.row.index === competition.fishes.length
+      ) {
         data.cell.styles.fontStyle = "bold";
       }
     },

@@ -1,5 +1,6 @@
 // Numbers behind the cup statistics charts. Pure functions.
 import { calculateCupStandings, localityLabels } from "./cupResults";
+import { weighedSpecies } from "./species";
 
 /**
  * How the cup standings developed: each top boat's cup points after every
@@ -56,7 +57,7 @@ export function catchByCompetition(competitions, results) {
     const own = (results || []).filter(
       (r) => r.competition_id === competition._id,
     );
-    for (const fish of competition.fishes || []) {
+    for (const fish of weighedSpecies(competition)) {
       if (!species.has(fish.name)) {
         species.set(fish.name, {
           name: fish.name,

@@ -13,6 +13,7 @@ import {
 import { usePdfSettings } from "@/composables/usePdfSettings";
 import { showToast as notify } from "@/composables/useToast";
 import { toast } from "@/composables/useToast";
+import { inPoints, unitOf } from "@/utils/species";
 
 // jsPDF, its fonts and chart.js load only when a PDF is made
 const loadPdf = () => import("@/pdf");
@@ -112,7 +113,11 @@ export function useCompetitionResults({ publicOnly = false } = {}) {
 
   function resetFishLists(fishes) {
     table_fish_names.value = fishes.map((fish) => fish.name);
-    fish_names.value = ["all", ...table_fish_names.value, "winners"];
+    fish_names.value = [
+      "all",
+      ...fishes.filter((fish) => !inPoints(fish)).map((fish) => fish.name),
+      "winners",
+    ];
     fish_amount_names.value = [...fish_names.value];
     weight_headers.value = [
       { title: "placement", key: "placement" },
@@ -120,7 +125,7 @@ export function useCompetitionResults({ publicOnly = false } = {}) {
       { title: "captain-name", key: "captain_name" },
       ...fishes.map((fish) => ({
         title: fish.name,
-        unit: "g",
+        unit: unitOf(fish),
         key: String(fish.id),
       })),
       { title: "points", key: "total_points" },
@@ -138,9 +143,9 @@ export function useCompetitionResults({ publicOnly = false } = {}) {
       for (const fish of comp.fishes) {
         const found = result.fishes.find((rf) => rf.id === fish.id);
         if (found) {
-          comp.total_weights += found.weights;
           fish.weights += found.weights;
-          if (found.weights > 0) {
+          if (!inPoints(fish)) comp.total_weights += found.weights;
+          if (found.weights > 0 && !inPoints(fish)) {
             amounts.push({
               name: fish.name,
               boat_number: result.boat_number,
@@ -373,7 +378,6 @@ export function useCompetitionResults({ publicOnly = false } = {}) {
         biggest_fishes_results.value,
         biggest_amounts_results.value,
         team_results.value,
-        table_fish_names.value,
       ),
     );
   }
@@ -392,7 +396,6 @@ export function useCompetitionResults({ publicOnly = false } = {}) {
           normal_points: normal_points.value,
           normal_weights: normal_weights.value,
           team_results: team_results.value,
-          fish_names: table_fish_names.value,
           stats: charts,
         }),
       { charts },

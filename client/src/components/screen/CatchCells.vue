@@ -9,7 +9,7 @@
         class="catch__cell"
         :style="{ '--width': s.width, '--species': s.color }"
         ><span class="catch__name">{{ s.name }}</span
-        >&nbsp;(g)</span
+        >&nbsp;({{ s.unit }})</span
       >
     </template>
     <template v-else>
@@ -32,7 +32,7 @@ import { catchBySpecies } from "@/utils/bigScreen";
 
 defineOptions({ name: "CatchCells" });
 const props = defineProps({
-  // from catchColumns: { id, name, color, width }
+  // from catchColumns: { id, name, color, unit, width }
   species: { type: Array, required: true },
   result: { type: Object, default: null },
 });

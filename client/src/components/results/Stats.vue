@@ -122,7 +122,7 @@
               {{ minSizeText(fish.minsize) || "–" }}
             </td>
             <td class="text-end fs-num font-weight-bold">
-              {{ kg(fish.weights) }} kg
+              {{ caught(fish) }}
             </td>
           </tr>
         </tbody>
@@ -130,7 +130,7 @@
           <tr>
             <th colspan="3">{{ $t("total-amount") }}</th>
             <th class="text-end fs-num">
-              {{ kg(competition.total_weights) }} kg
+              {{ hasWeights ? `${kg(competition.total_weights)} kg` : "–" }}
             </th>
           </tr>
         </tfoot>
@@ -143,6 +143,7 @@
 import { computed } from "vue";
 import { useI18n } from "vue-i18n";
 import { minSizeText } from "@/utils/format";
+import { inPoints, onlyPoints } from "@/utils/species";
 import FsSection from "../ui/FsSection.vue";
 import StatTile from "../ui/StatTile.vue";
 import FsChart from "../charts/FsChart.vue";
@@ -204,6 +205,11 @@ const kg = (grams) =>
   (
     Math.round(((Number(grams) || 0) / 1000 + Number.EPSILON) * 100) / 100
   ).toLocaleString(env.value.lang);
+const caught = (fish) =>
+  inPoints(fish)
+    ? `${Number(fish.weights).toLocaleString(env.value.lang)} p`
+    : `${kg(fish.weights)} kg`;
+const hasWeights = computed(() => !onlyPoints(props.competition));
 const hasCatch = computed(() => props.hasGottenFishCount > 0);
 
 const species = computed(() => speciesPoints(props.competition, props.signees));

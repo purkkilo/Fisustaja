@@ -1,6 +1,7 @@
 // Cup standings: points from every competition of a cup added up per boat.
 // Pure functions: the inputs are never modified, so they can be re-run freely.
 import { rankBy } from "./results";
+import { inPoints } from "./species";
 
 const weightOf = (f) => Number(f.weights) || 0;
 
@@ -161,7 +162,7 @@ export function withCatchTotals(competitions, results) {
         const fish = fishes.find((cf) => cf.id === f.id);
         if (fish) {
           fish.weights += weightOf(f);
-          total += weightOf(f);
+          if (!inPoints(fish)) total += weightOf(f);
         }
       }
     }

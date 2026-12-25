@@ -74,6 +74,17 @@ describe("phoneLeaderboardRows", () => {
     expect(second.details).toEqual([{ text: "Kuopio" }]);
   });
 
+  it("shows points as points when the weights aren't known", () => {
+    const [first] = phoneLeaderboardRows(
+      [{ boat_number: 1, captain_name: "A", placement: 1, total_points: 900 }],
+      {
+        weights: [{ boat_number: 1, 1: 900 }],
+        fishes: [{ id: 1, name: "Kokonaispisteet", unit: "p" }],
+      },
+    );
+    expect(first.details[0].text).toMatch(/^Kokonaispisteet 900 p$/);
+  });
+
   it("filters by the search box like the table", () => {
     const boats = (search) =>
       phoneLeaderboardRows(rows, { search }).map((r) => r.boat);

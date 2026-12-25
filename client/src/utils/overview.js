@@ -1,3 +1,5 @@
+import { weighedSpecies } from "./species";
+
 // Numbers for the competition overview page. Pure: pass the competition
 // and its results (signees with their fishes).
 
@@ -33,7 +35,7 @@ export function competitionSummary(competition, results) {
     }
   }
 
-  const species = (competition?.fishes || []).map((fish) => {
+  const species = weighedSpecies(competition).map((fish) => {
     const weight =
       (fish.id != null ? byId.get(fish.id) : undefined) ??
       byName.get(fish.name) ??

@@ -80,10 +80,8 @@ const props = defineProps({
 });
 const { t } = useI18n();
 
-// a column per species, in grams
-const weightColumns = computed(() =>
-  props.headers.filter((h) => h.unit === "g"),
-);
+// a column per species, in grams (or points in the oldest results)
+const weightColumns = computed(() => props.headers.filter((h) => h.unit));
 const columns = computed(() =>
   props.headers.map(({ unit, ...h }) => {
     // room for the species: "Nro." instead of "Veneen numero"

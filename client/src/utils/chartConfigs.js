@@ -50,7 +50,10 @@ export function speciesChart(species, { palette, t, lang }) {
           callbacks: {
             label: (ctx) => {
               const s = species[ctx.dataIndex];
-              return `${fmt(s.points, lang)} p · ${fmt(s.weight / 1000, lang, 2)} kg`;
+              const points = `${fmt(s.points, lang)} p`;
+              return s.weight == null
+                ? points
+                : `${points} · ${fmt(s.weight / 1000, lang, 2)} kg`;
             },
           },
         },

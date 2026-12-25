@@ -6,6 +6,7 @@ import FishService from "@/services/FishService";
 import { useMainStore } from "@/store";
 import { calculateCupStandings, cupHeaders } from "@/utils/cupResults";
 import { sortBy } from "@/utils/format";
+import { inPoints } from "@/utils/species";
 import { showToast as notify } from "@/composables/useToast";
 import { toast } from "@/composables/useToast";
 
@@ -90,7 +91,7 @@ export function useCupStandings({ publicOnly = false } = {}) {
       );
       for (const f of r.fishes || []) {
         const fish = comp?.fishes.find((cf) => cf.id === f.id);
-        if (!fish) continue;
+        if (!fish || inPoints(fish)) continue;
         amounts.push({
           id: fish.id,
           competition_id: comp._id,

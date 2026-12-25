@@ -1,6 +1,7 @@
 import { ref, watch } from "vue";
 import { useI18n } from "vue-i18n";
 import { sortBy } from "@/utils/format";
+import { inPoints } from "@/utils/species";
 
 const HEADERS_FISHES_TOTAL = [
   { title: "fish", key: "name" },
@@ -97,7 +98,7 @@ export function useCupStats(props, palette) {
           const fishDef = (competition.fishes ?? []).find(
             (f) => f.id === fish.id,
           );
-          if (!fishDef) return;
+          if (!fishDef || inPoints(fishDef)) return;
           const fish_name = fishDef.name;
           if (fish.weights > 0) {
             const found_fish = all_fishes.findIndex(

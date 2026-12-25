@@ -1,5 +1,6 @@
 import { t } from "../i18n";
 import { replaceAll } from "../utils/format";
+import { weighedSpecies } from "../utils/species";
 import {
   createPdfDoc,
   addTitle,
@@ -47,7 +48,6 @@ export async function saveAsPDF(
   biggest_fishes_results,
   biggest_amounts_results,
   team_results,
-  fish_names,
 ) {
   const doc = await createPdfDoc(orientation);
   const { title, time, year } = competitionHeading(competition);
@@ -64,7 +64,7 @@ export async function saveAsPDF(
       columns = columnsNormalPoints(competition);
       rows = rowsNormalPoints(normal_points, competition);
     } else if (selected_normal === "fishes") {
-      columns = columnsNormalFishes(fish_names);
+      columns = columnsNormalFishes(competition.fishes);
       rows = rowsNormalFishes(normal_weights, competition);
     } else if (selected_normal === "signees-signed") {
       columns = [
@@ -165,7 +165,6 @@ export async function saveAllAsPDF(
     normal_points,
     normal_weights,
     team_results,
-    fish_names,
     stats = true,
   },
 ) {
@@ -181,7 +180,7 @@ export async function saveAllAsPDF(
   });
   writer.table({
     heading: `${t("normal-results")} (${t("fishes")})`,
-    columns: columnsNormalFishes(fish_names),
+    columns: columnsNormalFishes(competition.fishes),
     rows: rowsNormalFishes(normal_weights, competition),
   });
   writer.table({
@@ -190,7 +189,7 @@ export async function saveAllAsPDF(
     rows: rowsTeam(team_results),
   });
 
-  const species = fish_names.map((name) => ({
+  const species = weighedSpecies(competition).map(({ name }) => ({
     name,
     ...biggestOfSpecies(biggest_fishes, biggest_amounts, name),
   }));
