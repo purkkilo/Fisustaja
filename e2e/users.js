@@ -1,3 +1,5 @@
+const { fillFirst } = require("./cursor");
+
 // Made-up accounts of the browser tests, created by server.js.
 const users = {
   admin: { name: "admin", password: "admin-password", is_admin: true },
@@ -7,7 +9,7 @@ const users = {
 /** Log in on the login page and wait for the dashboard. */
 async function login(page, { name, password }) {
   await page.goto("/login");
-  await page.getByLabel("Käyttäjänimi").fill(name);
+  await fillFirst(page.getByLabel("Käyttäjänimi"), name);
   await page.getByLabel("Salasana", { exact: true }).fill(password);
   await page.getByRole("button", { name: "Kirjaudu" }).click();
   await page.waitForURL("**/dashboard");

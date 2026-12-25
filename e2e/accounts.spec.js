@@ -1,6 +1,7 @@
 // Accounts: an admin adds a user, the user changes the password, the admin
 // gives a new one and removes the user.
 const { test, expect } = require("@playwright/test");
+const { fillFirst } = require("./cursor");
 const { users, login } = require("./users");
 
 test("an account from adding it to removing it", async ({ page, browser }) => {
@@ -9,7 +10,7 @@ test("an account from adding it to removing it", async ({ page, browser }) => {
 
   await test.step("the admin adds a user", async () => {
     await page.goto("/register");
-    await page.getByLabel("Käyttäjänimi").fill(user.name);
+    await fillFirst(page.getByLabel("Käyttäjänimi"), user.name);
     await page.getByLabel("Sähköposti").fill("kalle@example.com");
     await page.getByLabel("Salasana", { exact: true }).fill("short");
     await page.getByLabel("Salasana Varmistus").fill("short");
@@ -30,7 +31,7 @@ test("an account from adding it to removing it", async ({ page, browser }) => {
     await userPage.getByRole("button", { name: "Vaihda salasana" }).click();
     const dialog = userPage.getByRole("dialog");
     const change = dialog.getByRole("button", { name: "Vaihda salasana" });
-    await dialog.getByLabel("Nykyinen salasana").fill("wrong-password");
+    await fillFirst(dialog.getByLabel("Nykyinen salasana"), "wrong-password");
     await dialog
       .getByLabel("Uusi salasana", { exact: true })
       .fill("second-password");
@@ -58,9 +59,10 @@ test("an account from adding it to removing it", async ({ page, browser }) => {
       .getByRole("button", { name: "Uusi salasana", exact: true })
       .click();
     const dialog = page.getByRole("dialog");
-    await dialog
-      .getByLabel("Uusi salasana", { exact: true })
-      .fill("third-password");
+    await fillFirst(
+      dialog.getByLabel("Uusi salasana", { exact: true }),
+      "third-password",
+    );
     await dialog.getByRole("button", { name: "Vaihda salasana" }).click();
     await expect(
       page.getByText("Käyttäjän kalle salasana vaihdettu"),

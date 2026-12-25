@@ -1,6 +1,7 @@
 // A whole race day by clicking through the app: a new cup and competition,
 // signing, weighing (also without a connection), results and publishing.
 const { test, expect } = require("@playwright/test");
+const { fillFirst } = require("./cursor");
 const { users, login } = require("./users");
 
 const COMPETITION = "Testikilpailu";
@@ -32,14 +33,14 @@ async function expectStandings(page) {
 
 async function createCompetition(page) {
   await page.goto("/register-comp");
-  await page.getByLabel("Kilpailun Nimi").fill(COMPETITION);
+  await fillFirst(page.getByLabel("Kilpailun Nimi"), COMPETITION);
   await page.getByLabel("Paikkakunta").fill("Kuopio");
   await page.getByLabel("Aloitusaika").fill("08:00");
   await page.getByLabel("Loppumisaika").fill("16:00");
   await page.getByLabel("Onko kilpailu osa jotain cuppia?").check();
   await page.getByRole("button", { name: "Uusi cup" }).click();
   const dialog = page.getByRole("dialog");
-  await dialog.getByLabel("Cup Nimi").fill(CUP);
+  await fillFirst(dialog.getByLabel("Cup Nimi"), CUP);
   await dialog.getByRole("button", { name: "Luo cup" }).click();
   await expect(dialog).toBeHidden();
   await page.getByLabel("Osallistumispisteet", { exact: true }).fill("5");
