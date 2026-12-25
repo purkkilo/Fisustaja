@@ -72,6 +72,18 @@ Competitions made for trying things out are marked with _Testikilpailu_ in their
 
 The results of the years before the app come from PDFs. `npm run import-history:dev` adds them to the development database from the git-ignored `import/` folder and writes what to check to `import/review.md`; `npm run undo-import:dev` takes them back. Without `:dev` both work on the real database (`server/.env`). Corrections go to `import/corrections.json`, after which the import can be run again.
 
+### Sharing
+
+Each competition and cup belongs to the user who made it. The owner shares it under _Käyttäjät_, in the competition's settings or on the cup's page, with other users by their username. Admins make the accounts and can do everything everywhere.
+
+| Role         | Can                                                                                                             |
+| ------------ | --------------------------------------------------------------------------------------------------------------- |
+| _Punnitsija_ | sign boats in and weigh them                                                                                    |
+| _Järjestäjä_ | also change the settings, publish, finish and open, edit the cup and its boats, and add competitions to the cup |
+| _Omistaja_   | also delete, change a competition's cup, and add and remove people                                              |
+
+A role in a cup is a role in each of its competitions. The rules are in `server/utils/ownership.js`; the app only hides what the server would refuse.
+
 ### Finished competitions
 
 Finishing a competition (_Kilpailu on päättynyt_ in its publish menu) locks it: the server refuses changes to its boats, weighings, fishes and settings, and deleting it, until it is opened again. Publishing still works. A weighing that was made without a connection and arrives after the lock stays on its laptop and is sent when the competition is opened.

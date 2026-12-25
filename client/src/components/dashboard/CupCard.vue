@@ -20,7 +20,10 @@
           })
         }}</span>
       </span>
-      <span class="fs-muted text-body-small">{{ countedText }}</span>
+      <span class="cup__foot">
+        <span class="fs-muted text-body-small">{{ countedText }}</span>
+        <SharedChip v-if="isShared(cup)" :item="cup" class="flex-shrink-0" />
+      </span>
     </span>
   </router-link>
 </template>
@@ -29,7 +32,9 @@
 import { computed } from "vue";
 import { useI18n } from "vue-i18n";
 import TestChip from "../ui/TestChip.vue";
+import SharedChip from "../ui/SharedChip.vue";
 import { cupPath } from "@/utils/routes";
+import { isShared } from "@/utils/roles";
 
 const props = defineProps({
   cup: { type: Object, required: true },
@@ -74,6 +79,13 @@ const countedText = computed(() =>
   gap: 8px;
   padding: 14px 18px;
   background: rgb(var(--v-theme-signing-soft));
+}
+.cup__foot {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 4px 8px;
 }
 .cup__visibility {
   font-size: 12px;

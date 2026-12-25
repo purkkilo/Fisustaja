@@ -7,14 +7,17 @@ const {
   changesAny,
 } = require("../../utils/updates");
 const {
-  isAdmin,
-  canAccess,
+  accessOf,
+  limitTo,
   loadCompetition,
-  scopeOwnerFilter,
+  roleInCompetition,
   requireCompetitionAccess,
   requireCupLink,
+  requireCupChange,
   withOwner,
+  withRole,
 } = require("../../utils/ownership");
+const { addMemberRoutes } = require("../../utils/members");
 const router = express.Router();
 const Competition = require("../../models/Competition");
 const Result = require("../../models/Result");
@@ -62,20 +65,25 @@ router.get("/", requireAuthUnlessPublic, async (req, res, next) => {
     if (req.query._id !== undefined) {
       const id = parseObjectId(req.query._id);
       if (!id) return fail(res, 400, "Invalid id");
-      const filter = { _id: id, ...visibility };
-      if (isPublic !== true && req.user && !isAdmin(req.user)) {
-        scopeOwnerFilter(req, filter);
+      const doc = await Competition.findOne({ _id: id, ...visibility });
+      const role = await roleInCompetition(req.user, doc);
+      if (!doc || (isPublic !== true && !role)) {
+        return fail(res, 404, "Not found");
       }
-      const doc = await Competition.findOne(filter);
-      if (!doc) return fail(res, 404, "Not found");
-      return ok(res, doc);
+      return ok(res, withRole(doc, role));
     }
 
     const filter = { ...pickQuery(req.query, FIELDS), ...visibility };
-    if (isPublic !== true && req.user && !isAdmin(req.user)) {
-      scopeOwnerFilter(req, filter);
-    }
-    return ok(res, await Competition.find(filter));
+    const access = await accessOf(req.user);
+    const found = await Competition.find(
+      isPublic === true
+        ? filter
+        : limitTo(req.user, filter, access.competitionFilter),
+    );
+    return ok(
+      res,
+      found.map((doc) => withRole(doc, access.competitionRole(doc))),
+    );
   } catch (err) {
     return next(err);
   }
@@ -83,13 +91,14 @@ router.get("/", requireAuthUnlessPublic, async (req, res, next) => {
 
 /**
  * Server-Sent Events: "change" whenever the competition, its results or its
- * fish change. For its organizer, and for everyone when it is public.
+ * fish change. For its people, and for everyone when it is public.
  */
 router.get("/:id/events", optionalAuth, async (req, res, next) => {
   try {
     const { competition, error } = await loadCompetition(req.params.id);
     if (error === "invalid") return fail(res, 400, "Invalid id");
-    const own = !!competition && canAccess(req.user, competition);
+    const own =
+      !!competition && !!(await roleInCompetition(req.user, competition));
     // someone else's private competition looks the same as a missing one
     if (!own && !competition?.isPublic) return fail(res, 404, "Not found");
     if (!listen(competition._id, res, { publicOnly: !own })) {
@@ -118,10 +127,13 @@ router.post("/", requireAuth, async (req, res, next) => {
     }
     if (docs.length === 1) {
       const saved = await new Competition(docs[0]).save();
-      return created(res, saved);
+      return created(res, withRole(saved, "owner"));
     }
     const saved = await Competition.insertMany(docs);
-    return created(res, saved);
+    return created(
+      res,
+      saved.map((doc) => withRole(doc, "owner")),
+    );
   } catch (err) {
     return next(err);
   }
@@ -143,6 +155,7 @@ router.put("/:id/update", requireAuth, (req, res, next) =>
 
     const { update, error } = sanitizeUpdate(req.body, [
       "user_id",
+      "members",
       ...SERVER_OWNED,
     ]);
     if (error) return fail(res, 400, error);
@@ -150,12 +163,19 @@ router.put("/:id/update", requireAuth, (req, res, next) =>
       Object.keys(changes).every((key) => key === "isPublic"),
     );
     if (isLocked(competition) && !onlyPublishing) return failLocked(res);
-    const link = await requireCupLink(req, res, updatedValue(update, "cup_id"));
+    const after = {};
+    for (const field of ["cup_id", "isCupCompetition"]) {
+      after[field] =
+        update.$unset && field in update.$unset
+          ? undefined
+          : (updatedValue(update, field) ?? competition[field]);
+    }
+    const link = await requireCupChange(req, res, competition, after);
     if (!link) return;
     if (!Object.keys(update).length) return mutated(res);
     const refused = await markUpdate(competition, update, inTestCup);
     if (refused) return fail(res, 400, refused);
-    if (link.cup) {
+    if (link.cup && changesAny(update, ["cup_id"])) {
       update.$set = { ...update.$set, cup_name: link.cup.name };
     }
 
@@ -192,15 +212,16 @@ router.put("/:id/replace", requireAuth, (req, res, next) =>
     if (!competition) return;
 
     if (isLocked(competition)) return failLocked(res);
-    const link = await requireCupLink(req, res, req.body?.cup_id);
+    const link = await requireCupChange(req, res, competition, req.body ?? {});
     if (!link) return;
     const replacement = withTestMark(
       withoutServerOwned(req.body),
       cupIdOf(req.body ?? {}) && link.cup,
     );
     delete replacement._id;
-    // the owner stays, also when an admin saves
+    // the owner and the others stay, whoever saves
     replacement.user_id = competition.user_id;
+    replacement.members = competition.members;
     replacement.status = competition.status;
     if (link.cup) replacement.cup_name = link.cup.name;
 
@@ -247,7 +268,12 @@ router.put("/:id/finish", requireAuth, (req, res, next) =>
 
 router.delete("/:id", requireAuth, (req, res, next) =>
   inTurn(req.params.id, async () => {
-    const competition = await requireCompetitionAccess(req, res, req.params.id);
+    const competition = await requireCompetitionAccess(
+      req,
+      res,
+      req.params.id,
+      "owner",
+    );
     if (!competition) return;
     if (isLocked(competition)) return failLocked(res);
 
@@ -262,5 +288,7 @@ router.delete("/:id", requireAuth, (req, res, next) =>
     return mutated(res);
   }).catch(next),
 );
+
+addMemberRoutes(router, Competition, requireCompetitionAccess);
 
 module.exports = router;

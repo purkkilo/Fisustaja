@@ -50,6 +50,7 @@ describe("useCupOverview: how many competitions count", () => {
     );
     CupService.getById.mockResolvedValue({
       _id: "cup",
+      role: "owner",
       name: "Cup",
       year: "2026",
       signees: [],
@@ -106,6 +107,7 @@ describe("useCupOverview: the cup's boats", () => {
     ResultService.list.mockResolvedValue([]);
     CupService.getById.mockResolvedValue({
       _id: "cup",
+      role: "owner",
       signees: [boat(1, "A")],
     });
     cup = useCupOverview();

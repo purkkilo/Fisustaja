@@ -1,5 +1,6 @@
 const mongoose = require("mongoose");
 const Schema = mongoose.Schema;
+const { members } = require("./members");
 
 // Competition Schema
 
@@ -8,6 +9,7 @@ const CompetitionSchema = new Schema({
     type: String,
     required: true,
   },
+  members,
   cup_id: {
     type: String,
   },
@@ -88,6 +90,7 @@ const CompetitionSchema = new Schema({
 
 // listed per organizer and per cup, and the public ones
 CompetitionSchema.index({ user_id: 1 });
+CompetitionSchema.index({ "members.user_id": 1 });
 CompetitionSchema.index({ cup_id: 1 });
 CompetitionSchema.index({ isPublic: 1 });
 

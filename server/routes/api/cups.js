@@ -16,19 +16,36 @@ const {
   markCompetitions,
 } = require("../../utils/testMark");
 const {
-  isAdmin,
-  scopeOwnerFilter,
+  accessOf,
+  limitTo,
+  roleIn,
   requireCupAccess,
   withOwner,
+  withRole,
 } = require("../../utils/ownership");
+const { addMemberRoutes } = require("../../utils/members");
 const router = express.Router();
 const Cup = require("../../models/Cup");
+const Competition = require("../../models/Competition");
 const {
   requireAuth,
   requireAuthUnlessPublic,
 } = require("../../middleware/auth");
 
 const FIELDS = ["user_id", "name", "year"];
+
+/**
+ * People of only one of the cup's competitions may read the cup as well: its
+ * boats are picked from when signing in. They have no role in the cup.
+ */
+async function hasCompetitionIn(user, cup) {
+  const userId = String(user._id);
+  return !!(await Competition.exists({
+    cup_id: String(cup._id),
+    isCupCompetition: { $ne: false },
+    $or: [{ user_id: userId }, { "members.user_id": userId }],
+  }));
+}
 
 router.get("/", requireAuthUnlessPublic, async (req, res, next) => {
   try {
@@ -38,21 +55,28 @@ router.get("/", requireAuthUnlessPublic, async (req, res, next) => {
     if (req.query._id !== undefined) {
       const id = parseObjectId(req.query._id);
       if (!id) return fail(res, 400, "Invalid id");
-      const filter = { _id: id, ...visibility };
-      if (isPublic !== true && req.user && !isAdmin(req.user)) {
-        scopeOwnerFilter(req, filter);
+      const doc = await Cup.findOne({ _id: id, ...visibility });
+      const role = roleIn(req.user, doc);
+      const itsPeople =
+        !!role ||
+        (!!doc && !!req.user && (await hasCompetitionIn(req.user, doc)));
+      if (!doc || (isPublic !== true && !itsPeople)) {
+        return fail(res, 404, "Not found");
       }
-      const doc = await Cup.findOne(filter);
-      if (!doc) return fail(res, 404, "Not found");
-      return ok(res, cupFor(req.user, doc));
+      return ok(res, withRole(cupFor(doc, itsPeople), role));
     }
 
     const filter = { ...pickQuery(req.query, FIELDS), ...visibility };
-    if (isPublic !== true && req.user && !isAdmin(req.user)) {
-      scopeOwnerFilter(req, filter);
-    }
+    const { cupFilter } = await accessOf(req.user);
     // the lists don't show the boats, which are most of a cup's size
-    return ok(res, await Cup.find(filter, "-signees"));
+    const cups = await Cup.find(
+      isPublic === true ? filter : limitTo(req.user, filter, cupFilter),
+      "-signees",
+    );
+    return ok(
+      res,
+      cups.map((cup) => withRole(cup, roleIn(req.user, cup))),
+    );
   } catch (err) {
     return next(err);
   }
@@ -68,10 +92,13 @@ router.post("/", requireAuth, async (req, res, next) => {
     );
     if (docs.length === 1) {
       const saved = await new Cup(docs[0]).save();
-      return created(res, saved);
+      return created(res, withRole(saved, "owner"));
     }
     const saved = await Cup.insertMany(docs);
-    return created(res, saved);
+    return created(
+      res,
+      saved.map((doc) => withRole(doc, "owner")),
+    );
   } catch (err) {
     return next(err);
   }
@@ -82,7 +109,7 @@ router.put("/:id/update", requireAuth, async (req, res, next) => {
     const cup = await requireCupAccess(req, res, req.params.id);
     if (!cup) return;
 
-    const { update, error } = sanitizeUpdate(req.body, ["user_id"]);
+    const { update, error } = sanitizeUpdate(req.body, ["user_id", "members"]);
     if (error) return fail(res, 400, error);
     // a whole list would undo what was added on another laptop
     if (changesAny(update, ["signees"])) {
@@ -184,5 +211,7 @@ router.delete("/:id/boats/:number", requireAuth, async (req, res, next) => {
     return next(err);
   }
 });
+
+addMemberRoutes(router, Cup, requireCupAccess);
 
 module.exports = router;

@@ -3,7 +3,7 @@
   <div class="fs-page settings">
     <Teleport defer :to="HEADER_ACTIONS">
       <v-btn
-        v-if="!shownForm"
+        v-if="!shownForm && organizer"
         :disabled="!competition || locked"
         variant="outlined"
         prepend-icon="mdi-pencil"
@@ -29,6 +29,7 @@
 
       <div class="settings__side">
         <FsSection
+          v-if="organizer"
           icon="mdi-earth"
           tone="results"
           :title="$t('settings-page.publishing')"
@@ -42,7 +43,10 @@
           >
         </FsSection>
 
+        <PeoplePanel v-if="organizer" kind="competitions" :item="competition" />
+
         <FsSection
+          v-if="isOwner(competition)"
           icon="mdi-alert-outline"
           tone="danger"
           :title="$t('button.delete-comp')"
@@ -107,9 +111,13 @@
       </FsSection>
 
       <FsSection icon="mdi-medal-outline" :title="$t('cup.normal')">
+        <span v-if="!isOwner(competition)" class="fs-muted">{{
+          $t("people.cup-by-owner")
+        }}</span>
         <YesNoField
           v-model="isCupCompetition"
           :label="$t('does-it-belong') + '?'"
+          :disabled="!isOwner(competition)"
         />
         <template v-if="isCupCompetition">
           <v-select
@@ -119,6 +127,7 @@
             item-value="_id"
             :label="`${$t('choose')} ${$t('cup.normal')}`"
             return-object
+            :disabled="!isOwner(competition)"
             hide-details="auto"
           />
           <div class="pair">
@@ -167,12 +176,14 @@ import { useI18n } from "vue-i18n";
 import { useRoute, useRouter } from "vue-router";
 import { confirm } from "@/plugins/alerts";
 import { isFinal } from "@/utils/competitionStatus";
+import { isOrganizer, isOwner } from "@/utils/roles";
 import { useRules } from "@/composables/useRules";
 import { useCompetitionSettings } from "@/composables/useCompetitionSettings";
 import { useUnsavedChanges } from "@/composables/useUnsavedChanges";
 import ErrorList from "../components/ErrorList.vue";
 import { HEADER_ACTIONS } from "@/components/layout/headerActions";
 import FsSection from "../components/ui/FsSection.vue";
+import PeoplePanel from "../components/ui/PeoplePanel.vue";
 import SkeletonPanel from "../components/skeleton/SkeletonPanel.vue";
 import CompetitionSummary from "../components/competition-form/CompetitionSummary.vue";
 import YesNoField from "../components/competition-form/YesNoField.vue";
@@ -224,7 +235,10 @@ useUnsavedChanges(hasUnsaved);
 // finished: the settings can only be looked at. A form that was open comes
 // back when the competition is opened.
 const locked = computed(() => isFinal(competition.value));
-const shownForm = computed(() => editing.value && !locked.value);
+const organizer = computed(() => isOrganizer(competition.value));
+const shownForm = computed(
+  () => editing.value && !locked.value && organizer.value,
+);
 
 async function saveSettings() {
   if (await save(t)) notify("notification.updated");

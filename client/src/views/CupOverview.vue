@@ -9,6 +9,7 @@
       tone="results"
     >
       <template v-if="cup && !waiting" #badges>
+        <SharedChip v-if="isShared(cup)" :item="cup" />
         <TestChip v-if="cup.isTest" />
         <v-chip
           v-else
@@ -36,7 +37,7 @@
           :disabled-hint="$t('share.cup-publish-first')"
         />
         <v-btn
-          v-if="!cup.isTest"
+          v-if="!cup.isTest && organizer"
           variant="outlined"
           :prepend-icon="cup.isPublic ? 'mdi-lock-outline' : 'mdi-earth'"
           :loading="saving"
@@ -46,6 +47,7 @@
           }}</v-btn
         >
         <v-btn
+          v-if="organizer"
           color="signing"
           prepend-icon="mdi-plus"
           @click="
@@ -57,7 +59,7 @@
     </PageHead>
 
     <v-alert v-if="!cup && !loading" type="error" variant="tonal">
-      {{ $t("errors.no-cup-selected") }}
+      {{ $t(notShared ? "people.cup-not-shared" : "errors.no-cup-selected") }}
     </v-alert>
 
     <template v-else>
@@ -134,6 +136,7 @@
                 v-model:ink-saver="inkSaver"
               />
               <v-btn
+                v-if="organizer"
                 color="signing"
                 prepend-icon="mdi-plus"
                 :loading="saving"
@@ -213,13 +216,19 @@
             />
           </div>
 
-          <FsSection icon="mdi-pencil-outline" :title="$t('cup-page.details')">
-            <CupDetailsForm
-              :cup="cup"
-              :saving="saving"
-              @save="saveCupDetails"
-            />
-          </FsSection>
+          <template v-if="!cup || organizer">
+            <FsSection
+              icon="mdi-pencil-outline"
+              :title="$t('cup-page.details')"
+            >
+              <CupDetailsForm
+                :cup="cup"
+                :saving="saving"
+                @save="saveCupDetails"
+              />
+            </FsSection>
+            <PeoplePanel v-if="cup" kind="cups" :item="cup" />
+          </template>
         </div>
       </div>
 
@@ -283,6 +292,7 @@ import CupCompetitionsTable from "../components/cup/CupCompetitionsTable.vue";
 import CupDetailsForm from "../components/cup/CupDetailsForm.vue";
 import MatesCell from "../components/signing/MatesCell.vue";
 import { matesText } from "@/utils/signees";
+import { isOrganizer, isShared } from "@/utils/roles";
 import SigneeDialog from "../components/cup/SigneeDialog.vue";
 import { useSkeletonCount } from "@/composables/useSkeletonCount";
 import SkeletonBar from "../components/skeleton/SkeletonBar.vue";
@@ -290,6 +300,8 @@ import SkeletonRows from "../components/skeleton/SkeletonRows.vue";
 import StatsSkeleton from "../components/skeleton/StatsSkeleton.vue";
 import PageHead from "../components/ui/PageHead.vue";
 import FsSection from "../components/ui/FsSection.vue";
+import PeoplePanel from "../components/ui/PeoplePanel.vue";
+import SharedChip from "../components/ui/SharedChip.vue";
 import PillTabs from "../components/ui/PillTabs.vue";
 import TestChip from "../components/ui/TestChip.vue";
 import StatTile from "../components/ui/StatTile.vue";
@@ -309,6 +321,7 @@ const router = useRouter();
 const {
   loading,
   cup,
+  notShared,
   allCompetitions,
   testCompetitions,
   competitions,
@@ -336,6 +349,8 @@ const {
   editSignee,
   deleteSignee,
 } = useCupOverview();
+
+const organizer = computed(() => isOrganizer(cup.value));
 
 const route = useRoute();
 const cupId = computed(() => String(route.params.id));
@@ -412,7 +427,9 @@ const signeeColumns = computed(() => {
     title: t("boat-number-short"),
     width: 80,
   };
-  const actions = { key: "actions", title: "", sortable: false, align: "end" };
+  const actions = organizer.value
+    ? [{ key: "actions", title: "", sortable: false, align: "end" }]
+    : [];
   if (narrow.value) {
     return [
       number,
@@ -423,7 +440,7 @@ const signeeColumns = computed(() => {
         value: (boat) =>
           [boat.captain_name, matesText(boat), boat.locality].join(" "),
       },
-      actions,
+      ...actions,
     ];
   }
   return [
@@ -435,7 +452,7 @@ const signeeColumns = computed(() => {
       value: matesText, // the search finds the crew too
     },
     { key: "locality", title: t("locality-team") },
-    actions,
+    ...actions,
   ];
 });
 

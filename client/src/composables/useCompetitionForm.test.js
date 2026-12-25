@@ -14,8 +14,9 @@ vi.mock("@/services/CompetitionService", () => ({
 vi.mock("@/services/CupService", () => ({ default: { list: vi.fn() } }));
 
 const CUPS = [
-  { _id: "a", name: "Alku Cup", year: "2026" },
-  { _id: "v", name: "Vanha Cup", year: "2019" },
+  { _id: "a", name: "Alku Cup", year: "2026", role: "owner" },
+  { _id: "v", name: "Vanha Cup", year: "2019", role: "organizer" },
+  { _id: "p", name: "Punnittava Cup", year: "2027", role: "weigher" },
 ];
 
 describe("useCompetitionForm", () => {
@@ -30,6 +31,8 @@ describe("useCompetitionForm", () => {
   it("chooses the newest cup, not the last one by name", async () => {
     await form.loadCups();
     expect(form.cup.value._id).toBe("a");
+    // a weigher can't add competitions to the cup
+    expect(form.cups.value.map((c) => c._id)).toEqual(["a", "v"]);
   });
 
   it("chooses the cup the link asks for", async () => {

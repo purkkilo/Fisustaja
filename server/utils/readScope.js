@@ -2,6 +2,7 @@ const Competition = require("../models/Competition");
 const Cup = require("../models/Cup");
 const { parseObjectId, pickQuery } = require("./query");
 const { fail } = require("./responses");
+const { accessOf, roleInCompetition } = require("./ownership");
 
 const inIds = (competitions) => ({
   competition_id: { $in: competitions.map((c) => String(c._id)) },
@@ -33,30 +34,33 @@ async function publicScope(filter) {
 }
 
 /**
- * The results/fishes a logged-in user may read: those of their own
- * competitions and of public ones.
+ * The results/fishes a logged-in user may read: those of the competitions
+ * they have a role in and of public ones.
  * @returns {Promise<{ scope: object, own: Set<string> }>} filter to merge,
- *   and the ids of the user's own competitions
+ *   and the ids of the competitions the user has a role in
  */
 async function userScope(user, filter) {
-  const userId = String(user._id);
-  const competitionFilter = { $or: [{ user_id: userId }, { isPublic: true }] };
+  const fields = "user_id members cup_id isCupCompetition isPublic";
   if (filter.competition_id) {
     const id = parseObjectId(filter.competition_id);
-    if (!id) return { scope: inIds([]), own: new Set() };
-    competitionFilter._id = id;
-  } else if (filter.cup_id) {
-    competitionFilter.cup_id = filter.cup_id;
+    const competition = id && (await Competition.findOne({ _id: id }, fields));
+    const role = await roleInCompetition(user, competition);
+    return {
+      scope: inIds(role || competition?.isPublic ? [competition] : []),
+      own: new Set(role ? [String(competition._id)] : []),
+    };
   }
-  const competitions = await Competition.find(
-    competitionFilter,
-    "_id user_id",
-  ).lean();
+  const access = await accessOf(user);
+  const competitionFilter = {
+    $or: [...access.competitionFilter.$or, { isPublic: true }],
+  };
+  if (filter.cup_id) competitionFilter.cup_id = filter.cup_id;
+  const competitions = await Competition.find(competitionFilter, fields).lean();
   return {
     scope: inIds(competitions),
     own: new Set(
       competitions
-        .filter((c) => String(c.user_id) === userId)
+        .filter((c) => access.competitionRole(c))
         .map((c) => String(c._id)),
     ),
   };
@@ -67,7 +71,7 @@ async function userScope(user, filter) {
  * reader may see. Sends the response and returns null when it isn't allowed.
  * @param {string[]} fields query parameters that can filter the list
  * @returns {Promise<{ filter: object, owns: (competitionId: string) => boolean } | null>}
- *   owns: is the reader the competition's organizer (or an admin)?
+ *   owns: is the reader one of the competition's people (or an admin)?
  */
 async function readScope(req, res, fields) {
   const filter = pickQuery(req.query, fields);

@@ -2,6 +2,7 @@ import { beforeEach, describe, expect, it, vi } from "vitest";
 import { createPinia, setActivePinia } from "pinia";
 import { useMainStore } from "@/store";
 import CompetitionService from "@/services/CompetitionService";
+import CupService from "@/services/CupService";
 import { scored } from "@/utils/serverScoring.testutil";
 import { useCompetitionSettings } from "./useCompetitionSettings";
 
@@ -9,7 +10,7 @@ vi.mock("@/services/CompetitionService", () => ({
   default: { updateCompetition: vi.fn(), getById: vi.fn() },
 }));
 vi.mock("@/services/CupService", () => ({
-  default: { list: vi.fn(async () => []) },
+  default: { list: vi.fn(async () => []), getById: vi.fn() },
 }));
 
 const t = (key) => key;
@@ -113,6 +114,22 @@ describe("useCompetitionSettings: fish species", () => {
     expect(store.competition.status).toBe("final");
     // what was typed is there when the competition is opened
     expect(settings.name.value).toBe("Toinen");
+  });
+
+  it("keeps a cup that isn't shared with the user", async () => {
+    Object.assign(store.competition, {
+      isCupCompetition: true,
+      cup_id: "theirs",
+      role: "organizer",
+    });
+    CupService.list.mockResolvedValueOnce([
+      { _id: "w", name: "W", year: "2027", role: "weigher" },
+    ]);
+    CupService.getById.mockResolvedValueOnce({ _id: "theirs", year: "2026" });
+    settings = useCompetitionSettings();
+    await settings.load("c1");
+    expect(settings.cups.value.map((c) => c._id)).toEqual(["theirs"]);
+    expect(settings.cup.value._id).toBe("theirs");
   });
 
   it("knows when the form has unsaved changes", () => {

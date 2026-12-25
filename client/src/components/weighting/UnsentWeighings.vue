@@ -37,6 +37,7 @@
         }}</span>
       </div>
       <v-btn
+        v-if="isOrganizer(competition)"
         variant="outlined"
         prepend-icon="mdi-lock-open-variant-outline"
         :loading="updating || sending"
@@ -81,6 +82,7 @@ import { catchPoints } from "@/utils/weighing";
 import { useWeighingOutbox } from "@/composables/useWeighingOutbox";
 import { useCompetitionPublishing } from "@/composables/useCompetitionPublishing";
 import { isFinal } from "@/utils/competitionStatus";
+import { isOrganizer } from "@/utils/roles";
 
 const props = defineProps({
   competition: { type: Object, required: true },

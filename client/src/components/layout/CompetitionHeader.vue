@@ -83,7 +83,10 @@
             $t("screen.open")
           }}</span></v-btn
         >
-        <PublishMenu :competition="competition" />
+        <PublishMenu
+          v-if="isOrganizer(competition)"
+          :competition="competition"
+        />
       </div>
     </div>
 
@@ -131,6 +134,7 @@ import { useDisplay } from "vuetify";
 import { useCompetitionClock } from "@/composables/useCompetitionClock";
 import { useSkeletonCount } from "@/composables/useSkeletonCount";
 import { competitionStatus } from "@/utils/competitionStatus";
+import { isOrganizer } from "@/utils/roles";
 import { competitionPath, cupPath } from "@/utils/routes";
 import { HEADER_ACTIONS_ID as ACTIONS_ID } from "./headerActions";
 import SkeletonBar from "../skeleton/SkeletonBar.vue";
@@ -230,16 +234,19 @@ const tabs = computed(() =>
       badge: "3",
       badgeClass: "fs-comp-header__badge--ring",
     },
-    {
+    // not for weighers
+    (!competition.value || isOrganizer(competition.value)) && {
       page: "settings",
       label: t("steps.settings"),
       icon: "mdi-tune-variant",
       push: true,
     },
-  ].map((tab) => {
-    const to = competitionPath(props.id, tab.page);
-    return { ...tab, to, active: route.path === to };
-  }),
+  ]
+    .filter(Boolean)
+    .map((tab) => {
+      const to = competitionPath(props.id, tab.page);
+      return { ...tab, to, active: route.path === to };
+    }),
 );
 
 // On phones the tabs are one row that scrolls sideways: show the open one

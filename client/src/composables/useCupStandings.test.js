@@ -22,8 +22,8 @@ describe("useCupStandings: the sidebar's selected cup", () => {
     store = useMainStore();
   });
 
-  async function openCup(owner) {
-    const cup = { _id: "c", name: "Cup", user_id: owner, signees: [] };
+  async function openCup(role) {
+    const cup = { _id: "c", name: "Cup", role, signees: [] };
     CupService.getById.mockResolvedValue(cup);
     const standings = useCupStandings({ publicOnly: true });
     await standings.load("c");
@@ -31,16 +31,21 @@ describe("useCupStandings: the sidebar's selected cup", () => {
     return store.cup?._id ?? null;
   }
 
-  it("is one's own cup, never someone else's public one", async () => {
+  it("is one's own or a shared cup, never someone else's public one", async () => {
     store.setSession({ _id: "me" });
-    expect(await openCup("other")).toBe(null);
-    expect(await openCup("me")).toBe("c");
+    expect(await openCup(undefined)).toBe(null);
+    expect(await openCup("weigher")).toBe("c");
+    expect(await openCup("owner")).toBe("c");
   });
 
-  it("can be anyone's for an admin, and is none without a login", async () => {
-    expect(await openCup(undefined)).toBe(null);
-    store.setSession({ _id: "me", is_admin: true });
-    expect(await openCup("other")).toBe("c");
+  it("the cup's own page is only for the cup's people", async () => {
+    store.setSession({ _id: "me" });
+    CupService.getById.mockResolvedValue({ _id: "c", signees: [] });
+    const standings = useCupStandings();
+    await standings.load("c");
+    expect(standings.cup.value).toBe(null);
+    expect(standings.notShared.value).toBe(true);
+    expect(standings.loading.value).toBe(false);
   });
 });
 
@@ -62,7 +67,12 @@ describe("useCupStandings: test competitions", () => {
     cup_points_total: 10,
   });
   async function load(cup, competitions) {
-    CupService.getById.mockResolvedValue({ _id: "c", signees: [], ...cup });
+    CupService.getById.mockResolvedValue({
+      _id: "c",
+      role: "owner",
+      signees: [],
+      ...cup,
+    });
     CompetitionService.list.mockResolvedValue(competitions);
     ResultService.list.mockResolvedValue([result("a", 1), result("b", 2)]);
     const standings = useCupStandings();

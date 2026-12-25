@@ -12,6 +12,7 @@ import {
 } from "@/utils/competition";
 import constants from "@/data/constants";
 import { forgetCompetition } from "@/utils/routes";
+import { isOrganizer } from "@/utils/roles";
 import { isLockedError, toast } from "@/composables/useToast";
 
 const copy = (value) => JSON.parse(JSON.stringify(value));
@@ -108,7 +109,15 @@ export function useCompetitionSettings() {
 
   async function loadCups() {
     try {
-      const list = await CupService.list({ user_id: store.user?._id });
+      const list = (await CupService.list({ user_id: store.user?._id })).filter(
+        isOrganizer,
+      );
+      // the competition can be in a cup that isn't shared with the user
+      const { cup_id, isCupCompetition: inCup } = competition.value ?? {};
+      if (inCup && cup_id && !list.some((c) => c._id === cup_id)) {
+        const own = await CupService.getById(cup_id).catch(() => null);
+        if (own) list.push(own);
+      }
       for (const c of list) c.select = `${c.name} (${c.year})`;
       const untouched = !hasUnsaved.value;
       cups.value = newestCupsFirst(list);

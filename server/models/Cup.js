@@ -1,5 +1,6 @@
 const mongoose = require("mongoose");
 const Schema = mongoose.Schema;
+const { members } = require("./members");
 
 // Cup Schema
 
@@ -8,6 +9,7 @@ const CupSchema = new Schema({
     type: String,
     required: true,
   },
+  members,
   name: {
     type: String,
     required: true,
@@ -39,6 +41,7 @@ const CupSchema = new Schema({
 
 // listed per organizer, and the public ones
 CupSchema.index({ user_id: 1 });
+CupSchema.index({ "members.user_id": 1 });
 CupSchema.index({ isPublic: 1 });
 
 module.exports = Cup = mongoose.model("cups", CupSchema);

@@ -2,7 +2,7 @@
   <!-- /c/:id/overview: the competition at a glance -->
   <div class="fs-page overview">
     <template v-if="competition">
-      <Teleport defer :to="HEADER_ACTIONS">
+      <Teleport v-if="organizer" defer :to="HEADER_ACTIONS">
         <v-btn
           :to="page('settings')"
           variant="outlined"
@@ -147,12 +147,13 @@
                 <StatusChip :status="status" />
                 <PublicChip
                   :item="competition"
-                  :to="page('overview', { publish: 1 })"
+                  :to="organizer ? page('overview', { publish: 1 }) : undefined"
                 />
               </dd>
             </div>
           </dl>
           <v-btn
+            v-if="organizer"
             :to="page('settings')"
             variant="outlined"
             prepend-icon="mdi-cog-outline"
@@ -171,6 +172,7 @@ import { useMainStore } from "@/store";
 import { competitionSummary, formatKg, resultsNote } from "@/utils/overview";
 import { activeStep, competitionStatus } from "@/utils/competitionStatus";
 import { competitionPath } from "@/utils/routes";
+import { isOrganizer } from "@/utils/roles";
 import { HEADER_ACTIONS } from "@/components/layout/headerActions";
 import FsSection from "../components/ui/FsSection.vue";
 import StatTile from "../components/ui/StatTile.vue";
@@ -184,6 +186,7 @@ const { locale } = useI18n();
 // loaded by CompetitionLayout
 const competition = computed(() => store.competition);
 const results = computed(() => store.competition?.signees ?? []);
+const organizer = computed(() => isOrganizer(competition.value));
 const page = (name, query) =>
   competitionPath(competition.value._id, name, query);
 

@@ -291,7 +291,7 @@ router.put("/:id/password", requireAdmin, async (req, res, next) => {
 /**
  * @route DELETE api/users/:id
  * @desc Remove a user (admin only). The user's competitions and cups move
- *   to the admin. Answers { success, competitions, cups }: how many moved.
+ *   to the admin, and the ones shared with the user are no longer. Answers { success, competitions, cups }: how many moved.
  */
 router.delete("/:id", requireAdmin, async (req, res, next) => {
   try {
@@ -304,6 +304,12 @@ router.delete("/:id", requireAdmin, async (req, res, next) => {
     const [competitions, cups] = await Promise.all([
       Competition.updateMany(owned, moved),
       Cup.updateMany(owned, moved),
+    ]);
+    const shared = { "members.user_id": owned.user_id };
+    const without = { $pull: { members: owned } };
+    await Promise.all([
+      Competition.updateMany(shared, without),
+      Cup.updateMany(shared, without),
     ]);
     await User.deleteOne({ _id: user._id });
     return ok(res, {

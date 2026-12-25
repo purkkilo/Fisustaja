@@ -32,6 +32,16 @@ function chosen(answer, count) {
 
 const byText = (id) => ({ $expr: { $eq: [{ $toString: "$_id" }, id] } });
 
+/** The people it is shared with, only those with an account there too. */
+async function withKnownMembers(real, doc) {
+  const members = [];
+  for (const member of doc.members ?? []) {
+    const user = byText(String(member.user_id));
+    if (await real.collection("users").findOne(user)) members.push(member);
+  }
+  return { ...doc, members };
+}
+
 /**
  * Everything one competition takes with it, and why it can't be sent.
  * @param {object | null} cup its cup in the real database, or the one that
@@ -45,19 +55,24 @@ async function parcel(dev, real, competition, cup) {
     real.collection("users").findOne(byText(String(competition.user_id))),
   ]);
   const cupId = cupIdOf(competition);
-  const item = { competition, results, fishes, newCup: null, notes: [] };
+  const item = {
+    competition: await withKnownMembers(real, competition),
+    results,
+    fishes,
+    newCup: null,
+    notes: [],
+  };
   if (!owner) item.problem = "its organizer has no account there";
   if (!cupId) return item;
 
   item.cup = cup;
   if (!cup) {
-    item.newCup = item.cup = await dev
-      .collection("cups")
-      .findOne(byText(cupId));
-    if (!item.cup) {
+    const found = await dev.collection("cups").findOne(byText(cupId));
+    if (!found) {
       item.problem ??= "its cup is missing here";
       return item;
     }
+    item.newCup = item.cup = await withKnownMembers(real, found);
     const { name, year } = item.cup;
     if (await real.collection("cups").findOne({ name, year })) {
       item.notes.push(`there is another cup called ${name} ${year}`);

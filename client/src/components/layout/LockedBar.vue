@@ -5,9 +5,10 @@
     <v-icon icon="mdi-lock-outline" />
     <div class="locked__text">
       <strong>{{ $t("lock.title") }}</strong>
-      <span>{{ $t("lock.text") }}</span>
+      <span>{{ $t(mayOpen ? "lock.text" : "lock.ask-organizer") }}</span>
     </div>
     <v-btn
+      v-if="mayOpen"
       variant="outlined"
       prepend-icon="mdi-lock-open-variant-outline"
       :loading="updating"
@@ -18,7 +19,13 @@
 </template>
 
 <script setup>
+import { computed } from "vue";
+import { useMainStore } from "@/store";
 import { useCompetitionPublishing } from "@/composables/useCompetitionPublishing";
+import { isOrganizer } from "@/utils/roles";
+
+const store = useMainStore();
+const mayOpen = computed(() => isOrganizer(store.competition));
 
 const { updating, setFinished } = useCompetitionPublishing();
 </script>

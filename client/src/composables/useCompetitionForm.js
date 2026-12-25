@@ -12,6 +12,7 @@ import {
   newestCupsFirst,
   settingsFrom,
 } from "@/utils/competition";
+import { isOrganizer } from "@/utils/roles";
 import { toast } from "@/composables/useToast";
 import constants from "@/data/constants";
 
@@ -93,7 +94,10 @@ export function useCompetitionForm() {
   async function loadCups(preferredCupId) {
     loading.value = true;
     try {
-      const list = await CupService.list({ user_id: store.user?._id });
+      // a weigher of a cup can't add competitions to it
+      const list = (await CupService.list({ user_id: store.user?._id })).filter(
+        isOrganizer,
+      );
       for (const c of list) c.select = `${c.name} (${c.year})`;
       const untouched = !hasUnsaved.value;
       cups.value = newestCupsFirst(list);

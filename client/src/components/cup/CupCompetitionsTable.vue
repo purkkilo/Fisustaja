@@ -40,7 +40,7 @@
             item.status === 'final' ? 'mdi-trophy' : 'mdi-timer-sand'
           "
           :to="publishLink(item)"
-          :title="$t('publish-menu.change')"
+          :title="publishLink(item) && $t('publish-menu.change')"
           >{{ finishedText(item) }}</v-chip
         >
         <PublicChip v-if="narrow" :item="item" :to="publishLink(item)" />
@@ -77,6 +77,7 @@ import PublicChip from "./PublicChip.vue";
 import SkeletonRows from "../skeleton/SkeletonRows.vue";
 import { formatDate } from "@/utils/format";
 import { competitionPath } from "@/utils/routes";
+import { isOrganizer } from "@/utils/roles";
 
 defineProps({
   competitions: { type: Array, required: true },
@@ -86,7 +87,9 @@ defineProps({
 });
 
 const publishLink = (item) =>
-  competitionPath(item._id, "overview", { publish: 1 });
+  isOrganizer(item)
+    ? competitionPath(item._id, "overview", { publish: 1 })
+    : undefined;
 
 const { t } = useI18n();
 const { smAndDown: narrow } = useDisplay();

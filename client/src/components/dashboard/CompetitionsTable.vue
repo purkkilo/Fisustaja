@@ -42,6 +42,7 @@
               >{{ item.name }}</router-link
             >
             <TestChip v-if="item.isTest" />
+            <SharedChip v-if="isShared(item)" :item="item" />
           </div>
           <div class="fs-muted text-body-small">{{ item.locality }}</div>
           <!-- phones: the columns that don't fit -->
@@ -79,8 +80,10 @@ import SkeletonRows from "../skeleton/SkeletonRows.vue";
 import ListHead from "./ListHead.vue";
 import StatusChip from "../StatusChip.vue";
 import TestChip from "../ui/TestChip.vue";
+import SharedChip from "../ui/SharedChip.vue";
 import { competitionStatus } from "@/utils/competitionStatus";
 import { competitionPath } from "@/utils/routes";
+import { isShared } from "@/utils/roles";
 
 defineProps({
   competitions: { type: Array, default: () => [] },

@@ -54,7 +54,7 @@
         <div class="fs-sidebar__text fs-sidebar__who">
           <span class="font-weight-bold">{{ store.user?.name }}</span>
           <span class="fs-sidebar__role">{{
-            store.isAdmin ? $t("shell.admin-role") : $t("shell.organizer")
+            store.isAdmin ? $t("shell.admin-role") : $t("shell.user-role")
           }}</span>
         </div>
       </div>

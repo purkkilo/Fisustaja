@@ -20,6 +20,7 @@ export function useCupStandings({ publicOnly = false } = {}) {
 
   const loading = ref(false);
   const cup = ref(null);
+  const notShared = ref(false);
   // every competition of the cup, by date; tests only in a test cup
   const allCompetitions = ref([]);
   const testCompetitions = ref([]); // the tests in a real cup: not counted
@@ -49,6 +50,13 @@ export function useCupStandings({ publicOnly = false } = {}) {
               publicOnly ? { isPublic: true } : {},
             )
           : cupOrId;
+      if (!publicOnly && !found.role) {
+        // readable through one of its competitions, but not shared itself
+        cup.value = null;
+        notShared.value = true;
+        return;
+      }
+      notShared.value = false;
       cup.value = found;
       // the sidebar links to this cup's own page: not for someone else's cup
       if (store.canManage(found)) store.refreshCup(found);
@@ -188,6 +196,7 @@ export function useCupStandings({ publicOnly = false } = {}) {
   return {
     loading,
     cup,
+    notShared,
     allCompetitions,
     testCompetitions,
     competitions,

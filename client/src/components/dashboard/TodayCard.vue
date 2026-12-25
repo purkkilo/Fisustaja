@@ -9,6 +9,7 @@
           }}</span>
           <StatusChip :status="status" />
           <TestChip v-if="competition.isTest" />
+          <SharedChip v-if="isShared(competition)" :item="competition" />
         </div>
         <h2 id="today-title">{{ competition.name }}</h2>
         <span class="fs-muted">{{ meta }}</span>
@@ -122,10 +123,12 @@ import { useI18n } from "vue-i18n";
 import SkeletonBar from "../skeleton/SkeletonBar.vue";
 import StatusChip from "../StatusChip.vue";
 import TestChip from "../ui/TestChip.vue";
+import SharedChip from "../ui/SharedChip.vue";
 import { resultsNote } from "@/utils/overview";
 import { useCompetitionClock } from "@/composables/useCompetitionClock";
 import { activeStep, competitionStatus } from "@/utils/competitionStatus";
 import { competitionPath } from "@/utils/routes";
+import { isShared } from "@/utils/roles";
 
 const props = defineProps({
   competition: { type: Object, required: true },

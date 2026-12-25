@@ -65,6 +65,8 @@ export function errorKey(err, fallback = "errors.in-saving") {
   if (err) console.error(err.response?.data?.error || err.message || err);
   if (!err?.response) return err ? "errors.network" : fallback;
   if (isLockedError(err)) return "lock.refused";
+  // no longer shared with the user, or with a smaller role
+  if (err.response.status === 403) return "people.refused";
   return fallback;
 }
 
