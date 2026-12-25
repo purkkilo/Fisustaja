@@ -145,7 +145,12 @@
     "cup-progress": "{done} / {total} competitions",
     "best-counted": "Best {n} results count",
     "all-counted": "All results count",
-    "cup-created": "Cup created"
+    "cup-created": "Cup created",
+    "search-cups": "Search cups",
+    "show-all": "Show all ({n})",
+    "show-fewer": "Show fewer",
+    "no-cup-match": "No cups match the search.",
+    "no-competition-match": "No competitions match the search."
   },
   "date": "Date",
   "delete": "Delete",

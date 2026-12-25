@@ -6,15 +6,6 @@
         <span class="fs-muted">{{ todayText }}</span>
         <h1>{{ greeting }}</h1>
       </div>
-      <v-text-field
-        v-model="search"
-        :label="$t('dashboard.search')"
-        prepend-inner-icon="mdi-magnify"
-        density="comfortable"
-        hide-details
-        clearable
-        class="dash__search"
-      />
       <v-btn
         to="/register-comp"
         color="signing"
@@ -56,41 +47,20 @@
       <CompetitionsTable
         class="dash__comps"
         :competitions="competitions"
-        :search="search || ''"
         :loading="loading"
         :skeleton-rows="expected.competitions"
         @open="openCompetition"
       />
 
-      <section aria-labelledby="cups-title" class="dash__cups">
-        <div class="d-flex align-center justify-space-between ga-3">
-          <h2 id="cups-title">{{ $t("dashboard.cups") }}</h2>
-          <v-btn
-            variant="text"
-            color="signing"
-            prepend-icon="mdi-plus"
-            @click="cupDialog = true"
-            >{{ $t("dashboard.new-cup") }}</v-btn
-          >
-        </div>
-        <template v-if="firstLoad">
-          <SkeletonBar
-            v-for="n in expected.cups"
-            :key="n"
-            height="122px"
-            radius="16px"
-          />
-        </template>
-        <CupCard
-          v-for="cup in cups"
-          :key="cup._id"
-          :cup="cup"
-          :progress="cupProgress[cup._id]"
-        />
-        <p v-if="!loading && !cups.length" class="fs-muted">
-          {{ $t("dashboard.no-cups") }}
-        </p>
-      </section>
+      <CupList
+        v-model:open="allCups"
+        class="dash__cups"
+        :cups="cups"
+        :progress="cupProgress"
+        :loading="loading"
+        :skeletons="firstLoad ? expected.cups : 0"
+        @create="cupDialog = true"
+      />
     </div>
 
     <CreateCupDialog v-model="cupDialog" :saving="savingCup" @save="saveCup" />
@@ -102,14 +72,14 @@ import { computed, onMounted, ref } from "vue";
 import { useI18n } from "vue-i18n";
 import { useMainStore } from "@/store";
 import { useDashboard } from "@/composables/useDashboard";
-import SkeletonBar from "../components/skeleton/SkeletonBar.vue";
 import TodaySkeleton from "../components/skeleton/TodaySkeleton.vue";
 import TodayCard from "../components/dashboard/TodayCard.vue";
 import CompetitionsTable from "../components/dashboard/CompetitionsTable.vue";
-import CupCard from "../components/dashboard/CupCard.vue";
+import CupList from "../components/dashboard/CupList.vue";
 import CreateCupDialog from "../components/dashboard/CreateCupDialog.vue";
 import { useSkeletonCount } from "@/composables/useSkeletonCount";
 import { toast } from "@/composables/useToast";
+import { CUPS_AT_FIRST } from "@/utils/competition";
 import { competitionPath } from "@/utils/routes";
 
 defineOptions({ name: "Dashboard" });
@@ -151,11 +121,11 @@ const expected = {
   cups: useSkeletonCount(
     "cups",
     whenLoaded(() => cups.value.length),
-    { fallback: 1, max: 8 },
+    { fallback: 1, max: CUPS_AT_FIRST },
   ),
 };
 
-const search = ref("");
+const allCups = ref(false);
 const cupDialog = ref(false);
 
 const lang = computed(() => (locale.value === "fi" ? "fi-FI" : "en-GB"));
@@ -184,6 +154,9 @@ async function saveCup(form) {
   const created = await createCup(form);
   if (!created) return;
   cupDialog.value = false;
+  // a cup of an earlier year would land among the hidden ones
+  const place = cups.value.findIndex((cup) => cup._id === created._id);
+  if (place >= CUPS_AT_FIRST) allCups.value = true;
   toast.success("dashboard.cup-created");
 }
 
@@ -218,10 +191,6 @@ onMounted(async () => {
   margin: 0;
   font-size: 30px;
 }
-.dash__search {
-  flex: 0 1 320px;
-  min-width: 220px;
-}
 .dash__empty {
   padding: 28px;
   display: flex;
@@ -248,12 +217,5 @@ onMounted(async () => {
 .dash__cups {
   flex: 1 1 300px;
   min-width: 0;
-  display: flex;
-  flex-direction: column;
-  gap: 14px;
-}
-.dash__cups h2 {
-  margin: 0;
-  font-size: 22px;
 }
 </style>

@@ -294,6 +294,7 @@ const meta = computed(() => {
   font-size: 28px;
 }
 .today__unit {
+  margin-left: 0.4em;
   font-family: var(--fs-font);
   font-size: 15px;
   font-weight: 500;

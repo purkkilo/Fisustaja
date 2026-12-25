@@ -1,5 +1,6 @@
 import { describe, expect, it } from "vitest";
 import {
+  findCups,
   newestCupsFirst,
   combineDateTime,
   competitionFieldErrors,
@@ -167,5 +168,24 @@ describe("newestCupsFirst", () => {
       "C",
       "Vanha",
     ]);
+  });
+});
+
+describe("findCups", () => {
+  const cups = [
+    { name: "Kallavesi Cup", year: 2026 },
+    { name: "Kallavesi Cup", year: "2025" },
+    { name: "Suvasvesi Cup", year: 2025 },
+  ];
+
+  it("finds by name and year in any order", () => {
+    expect(findCups(cups, "2025 kalla")).toEqual([cups[1]]);
+    expect(findCups(cups, "VESI")).toEqual(cups);
+    expect(findCups(cups, "2019")).toEqual([]);
+  });
+
+  it("keeps every cup without a search", () => {
+    expect(findCups(cups, "  ")).toEqual(cups);
+    expect(findCups(cups, null)).toEqual(cups); // the cleared field
   });
 });

@@ -125,7 +125,7 @@
     "next": "Seuraava",
     "open": "Avaa kilpailu",
     "no-competitions": "Ei vielä kilpailuja",
-    "no-cups": "Ei vielä cupeja",
+    "no-cups": "Ei vielä cuppeja",
     "boats": "venettä",
     "on-water": "{n} venettä vielä vesillä",
     "none-on-water": "Kaikki veneet palanneet",
@@ -145,7 +145,12 @@
     "cup-progress": "{done} / {total} kilpailua",
     "best-counted": "{n} parasta tulosta lasketaan",
     "all-counted": "Kaikki tulokset lasketaan",
-    "cup-created": "Cup luotu"
+    "cup-created": "Cup luotu",
+    "search-cups": "Hae cuppeja",
+    "show-all": "Näytä kaikki ({n})",
+    "show-fewer": "Näytä vähemmän",
+    "no-cup-match": "Haulla ei löytynyt cuppeja.",
+    "no-competition-match": "Haulla ei löytynyt kilpailuja."
   },
   "date": "Päivämäärä",
   "delete": "Poista",
@@ -569,7 +574,7 @@
     "dashboard": "Omat kilpailut ja cupit",
     "login": "Järjestäjille",
     "results": "Julkiset kilpailujen tulokset",
-    "cups": "Julkiset cupien pistetilanteet"
+    "cups": "Julkiset cuppien pistetilanteet"
   },
   "notfound-page": {
     "title": "Sivua ei löytynyt",
@@ -587,7 +592,7 @@
   "public-page": {
     "pick": "Valitse kilpailu nähdäksesi sen tulokset.",
     "not-found": "Kilpailua ei löytynyt, tai sen tulokset eivät ole julkisia.",
-    "cup-not-found": "Cupia ei löytynyt, tai se ei ole julkinen.",
+    "cup-not-found": "Cuppia ei löytynyt, tai se ei ole julkinen.",
     "live": "Livenä",
     "live-now": "Käynnissä nyt",
     "recent": "Äskettäin päättyneet",

@@ -148,3 +148,15 @@ export function settingsFrom(competition) {
     })),
   };
 }
+
+/** How many cups the dashboard shows before "show all". */
+export const CUPS_AT_FIRST = 4;
+
+/** Cups whose name and year have every word of the search, in any order. */
+export function findCups(cups, search) {
+  const words = (search ?? "").toLowerCase().split(/\s+/).filter(Boolean);
+  return cups.filter((cup) => {
+    const text = `${cup.name} ${cup.year}`.toLowerCase();
+    return words.every((word) => text.includes(word));
+  });
+}

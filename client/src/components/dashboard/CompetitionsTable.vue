@@ -1,16 +1,25 @@
 <template>
   <!-- The user's competitions; a row opens that competition -->
   <section aria-labelledby="comps-title" class="fs-panel comps">
-    <div class="d-flex align-center justify-space-between ga-3">
-      <h2 id="comps-title">{{ $t("dashboard.competitions") }}</h2>
-      <span v-if="competitions.length" class="fs-muted fs-num">{{
-        competitions.length
-      }}</span>
-    </div>
+    <ListHead
+      :title="$t('dashboard.competitions')"
+      title-id="comps-title"
+      :count="competitions.length"
+    >
+      <v-text-field
+        v-model="search"
+        :label="$t('dashboard.search')"
+        prepend-inner-icon="mdi-magnify"
+        density="comfortable"
+        hide-details
+        clearable
+        class="comps__search"
+      />
+    </ListHead>
     <v-data-table
       :headers="headers"
       :items="competitions"
-      :search="search"
+      :search="search || ''"
       :loading="loading"
       :items-per-page="8"
       item-value="_id"
@@ -44,30 +53,35 @@
         <StatusChip :status="competitionStatus(item)" />
       </template>
       <template #no-data>
-        <span class="fs-muted">{{ $t("dashboard.no-competitions") }}</span>
+        <span class="fs-muted">{{
+          competitions.length
+            ? $t("dashboard.no-competition-match")
+            : $t("dashboard.no-competitions")
+        }}</span>
       </template>
     </v-data-table>
   </section>
 </template>
 
 <script setup>
-import { computed } from "vue";
+import { computed, ref } from "vue";
 import { useI18n } from "vue-i18n";
 import { useDisplay } from "vuetify";
 import SkeletonRows from "../skeleton/SkeletonRows.vue";
+import ListHead from "./ListHead.vue";
 import StatusChip from "../StatusChip.vue";
 import { competitionStatus } from "@/utils/competitionStatus";
 import { competitionPath } from "@/utils/routes";
 
 defineProps({
   competitions: { type: Array, default: () => [] },
-  search: { type: String, default: "" },
   loading: Boolean,
   skeletonRows: { type: Number, default: 8 },
 });
 const emit = defineEmits(["open"]);
 const { t, locale } = useI18n();
 const { smAndDown: phone } = useDisplay();
+const search = ref("");
 
 const headers = computed(() => [
   { key: "name", title: t("dashboard.col-competition") },
@@ -87,9 +101,14 @@ const formatDate = (d) =>
   flex-direction: column;
   gap: 12px;
 }
-.comps h2 {
-  margin: 0;
-  font-size: 22px;
+.comps__search {
+  flex: 0 1 300px;
+  min-width: 220px;
+}
+@media (max-width: 600px) {
+  .comps__search {
+    flex-basis: 100%;
+  }
 }
 .comps :deep(tbody tr) {
   cursor: pointer;
