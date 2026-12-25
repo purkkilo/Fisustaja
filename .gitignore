@@ -1,5 +1,7 @@
 node_modules
 server/public
+e2e/dist
+e2e/results
 server/.env
 .vscode/settings.json
 .DS_Store

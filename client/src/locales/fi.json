@@ -147,7 +147,7 @@
     "missing-cup-year": "Valitse Cupille vuosi!",
     "missing-email": "Syötä sähköposti!",
     "missing-end-date": "Lopetus päivämäärää ei ole valittu!",
-    "missing-end-time": "Kilpailun loppumisnaika puuttuu!",
+    "missing-end-time": "Kilpailun loppumisaika puuttuu!",
     "missing-fish-name": "Kalan nimi on jäänyt tyhjäksi",
     "missing-fishes": "Yhtään kalalajia ei valittu!",
     "missing-locality": "Seura/Paikkakunta puuttuu!",
@@ -159,7 +159,7 @@
     "missing-password": "Syötä salasana!",
     "missing-placement-points": "Lisää osallistumispisteet kiljailijoille",
     "missing-start-date": "Aloitus päivämäärää ei ole valittu!",
-    "missing-start-time": "Kilpailun alkamisnaika puuttuu!",
+    "missing-start-time": "Kilpailun alkamisaika puuttuu!",
     "missing-username": "Syötä käyttäjänimi!",
     "no-boat-selected": "Venekuntaa ei valittuna!",
     "no-changes-made": "Ei muutoksia tehty!",
@@ -176,7 +176,10 @@
     "network": "Ei yhteyttä palvelimeen. Tarkista verkkoyhteys ja yritä uudelleen.",
     "load-failed": "Tietojen lataus epäonnistui. Yritä uudelleen päivittämällä sivu.",
     "save-failed": "Tallennus epäonnistui. Yritä uudelleen!",
-    "delete-failed": "Poisto epäonnistui. Yritä uudelleen!"
+    "delete-failed": "Poisto epäonnistui. Yritä uudelleen!",
+    "missing-current-password": "Syötä nykyinen salasana!",
+    "password-too-short": "Salasanassa pitää olla vähintään 8 merkkiä!",
+    "wrong-password": "Nykyinen salasana on väärin!"
   },
   "finished": "Päättynyt",
   "fish": "Kala",
@@ -484,7 +487,11 @@
   },
   "admin-page": {
     "eyebrow": "Ylläpito",
-    "own": "Omia {n}"
+    "own": "Omia {n}",
+    "new-password": "Uusi salasana",
+    "remove-title": "Poista käyttäjä {name}?",
+    "remove-help": "Käyttäjä ei voi enää kirjautua. Hänen kilpailunsa ({competitions}) ja cuppinsa ({cups}) siirtyvät sinulle. Poistoa ei voi perua.",
+    "user-removed": "{name} poistettu. Sinulle siirtyi {competitions} kilpailua ja {cups} cuppia."
   },
   "auth-page": {
     "tagline": "Kalastuskilpailut ilmoittautumisesta tuloksiin.",
@@ -669,5 +676,18 @@
     "with-fish": "saalista ({n}/{total} venettä)",
     "total-kg": "kg kalaa yhteensä",
     "heaviest": "suurin kala: {fish}, vene {boat}"
+  },
+  "password-dialog": {
+    "title": "Vaihda salasana",
+    "title-other": "Uusi salasana: {name}",
+    "help": "Muut selaimet ja laitteet kirjataan ulos.",
+    "help-other": "Kerro salasana käyttäjälle itse. Käyttäjä kirjataan ulos kaikkialta ja kirjautuu uudella salasanalla.",
+    "current": "Nykyinen salasana",
+    "new": "Uusi salasana",
+    "again": "Uusi salasana uudelleen",
+    "hint": "Vähintään {n} merkkiä",
+    "save": "Vaihda salasana",
+    "saved": "Salasana vaihdettu",
+    "saved-other": "Käyttäjän {name} salasana vaihdettu"
   }
 }

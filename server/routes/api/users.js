@@ -2,6 +2,10 @@ const express = require("express");
 const router = express.Router();
 const bcrypt = require("bcryptjs");
 const User = require("../../models/User");
+const Competition = require("../../models/Competition");
+const Cup = require("../../models/Cup");
+const { parseObjectId } = require("../../utils/query");
+const { ok, mutated, fail } = require("../../utils/responses");
 const { requireAuth, requireAdmin } = require("../../middleware/auth");
 const { isDuplicateKeyError } = require("../../utils/boatNumbers");
 const loginLimiter = require("../../utils/loginLimiter");
@@ -21,6 +25,7 @@ const {
 } = require("../../utils/authCookies");
 
 const MAX_FIELD_LENGTH = 200;
+const MIN_PASSWORD_LENGTH = 8;
 
 /** Trimmed string, or null when missing, not a string or too long. */
 function text(value, { trim = true } = {}) {
@@ -28,6 +33,14 @@ function text(value, { trim = true } = {}) {
   const result = trim ? value.trim() : value;
   return result && result.length <= MAX_FIELD_LENGTH ? result : null;
 }
+
+const tooShort = (password) => password.length < MIN_PASSWORD_LENGTH;
+const failTooShort = (res) =>
+  res.status(400).json({
+    success: false,
+    msg: `The password needs at least ${MIN_PASSWORD_LENGTH} characters`,
+    code: "password-too-short",
+  });
 
 const unauthorized = (res) =>
   res.status(401).json({ error: "Unauthorized access", success: false });
@@ -46,6 +59,7 @@ router.post("/register", requireAdmin, async (req, res, next) => {
         .status(400)
         .json({ success: false, msg: "Name, email and password are required" });
     }
+    if (tooShort(password)) return failTooShort(res);
 
     if (await User.exists({ email })) {
       return res.status(409).json({ msg: "Email is already in use!" });
@@ -185,6 +199,118 @@ router.get("/", requireAdmin, async (req, res, next) => {
   try {
     const users = await User.find({});
     return res.json({ users: users.map(publicUser) });
+  } catch (err) {
+    return next(err);
+  }
+});
+
+/**
+ * @route PUT api/users/me/password
+ * @desc Change your own password: { current, password }. Logs out the
+ *   user's other browsers.
+ */
+router.put("/me/password", requireAuth, async (req, res, next) => {
+  try {
+    const { user } = req;
+    const current = text(req.body?.current, { trim: false });
+    const password = text(req.body?.password, { trim: false });
+    if (!current || !password) {
+      return fail(res, 400, "The current and the new password are required");
+    }
+    if (tooShort(password)) return failTooShort(res);
+
+    // guessing the current password is limited like logging in
+    const wait = loginLimiter.retryAfter(req, user.name);
+    if (wait) {
+      res.set("Retry-After", String(wait));
+      return fail(res, 429, "Too many attempts");
+    }
+    if (!(await bcrypt.compare(current, user.password))) {
+      loginLimiter.recordFailure(req, user.name);
+      return res.status(400).json({
+        success: false,
+        error: "The current password is wrong",
+        code: "wrong-password",
+      });
+    }
+    loginLimiter.reset(req, user.name);
+
+    const session = verifyToken(req.cookies?.[ACCESS_COOKIE], ACCESS);
+    await User.updateOne(
+      { _id: user._id },
+      {
+        $set: { password: await bcrypt.hash(password, 10) },
+        $pull: { sessions: { sid: { $ne: session?.sid ?? "" } } },
+      },
+    );
+    return mutated(res);
+  } catch (err) {
+    return next(err);
+  }
+});
+
+/** Another user, or null after sending the response. */
+async function requireOtherUser(req, res) {
+  const id = parseObjectId(req.params.id);
+  if (!id) {
+    fail(res, 400, "Invalid id");
+    return null;
+  }
+  if (String(id) === String(req.user._id)) {
+    fail(res, 400, "You can't do this to yourself");
+    return null;
+  }
+  const user = await User.findById(id);
+  if (!user) fail(res, 404, "Not found");
+  return user;
+}
+
+/**
+ * @route PUT api/users/:id/password
+ * @desc Give a user a new password: { password } (admin only). Logs the user
+ *   out everywhere.
+ */
+router.put("/:id/password", requireAdmin, async (req, res, next) => {
+  try {
+    const user = await requireOtherUser(req, res);
+    if (!user) return;
+    const password = text(req.body?.password, { trim: false });
+    if (!password) return fail(res, 400, "The password is required");
+    if (tooShort(password)) return failTooShort(res);
+
+    await User.updateOne(
+      { _id: user._id },
+      { $set: { password: await bcrypt.hash(password, 10), sessions: [] } },
+    );
+    return mutated(res);
+  } catch (err) {
+    return next(err);
+  }
+});
+
+/**
+ * @route DELETE api/users/:id
+ * @desc Remove a user (admin only). The user's competitions and cups move
+ *   to the admin. Answers { success, competitions, cups }: how many moved.
+ */
+router.delete("/:id", requireAdmin, async (req, res, next) => {
+  try {
+    const user = await requireOtherUser(req, res);
+    if (!user) return;
+    // logged out first, so nothing new is made while moving the old ones
+    await User.updateOne({ _id: user._id }, { $set: { sessions: [] } });
+    const owned = { user_id: String(user._id) };
+    const moved = { $set: { user_id: String(req.user._id) } };
+    const [competitions, cups] = await Promise.all([
+      Competition.updateMany(owned, moved),
+      Cup.updateMany(owned, moved),
+    ]);
+    await User.deleteOne({ _id: user._id });
+    return ok(res, {
+      success: true,
+      competitions: competitions.matchedCount,
+      cups: cups.matchedCount,
+    });
   } catch (err) {
     return next(err);
   }

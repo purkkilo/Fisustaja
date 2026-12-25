@@ -1,0 +1,88 @@
+// Accounts: an admin adds a user, the user changes the password, the admin
+// gives a new one and removes the user.
+const { test, expect } = require("@playwright/test");
+const { users, login } = require("./users");
+
+test("an account from adding it to removing it", async ({ page, browser }) => {
+  const user = { name: "kalle", password: "first-password" };
+  await login(page, users.admin);
+
+  await test.step("the admin adds a user", async () => {
+    await page.goto("/register");
+    await page.getByLabel("Käyttäjänimi").fill(user.name);
+    await page.getByLabel("Sähköposti").fill("kalle@example.com");
+    await page.getByLabel("Salasana", { exact: true }).fill("short");
+    await page.getByLabel("Salasana Varmistus").fill("short");
+    const add = page.getByRole("button", { name: "Rekisteröidy" });
+    await add.click();
+    await expect(page.getByText("vähintään 8 merkkiä")).toBeVisible();
+    await page.getByLabel("Salasana", { exact: true }).fill(user.password);
+    await page.getByLabel("Salasana Varmistus").fill(user.password);
+    await add.click();
+    await page.waitForURL("**/admin");
+  });
+
+  const theirs = await browser.newContext();
+  const userPage = await theirs.newPage();
+  await login(userPage, user);
+
+  await test.step("the user changes the password", async () => {
+    await userPage.getByRole("button", { name: "Vaihda salasana" }).click();
+    const dialog = userPage.getByRole("dialog");
+    const change = dialog.getByRole("button", { name: "Vaihda salasana" });
+    await dialog.getByLabel("Nykyinen salasana").fill("wrong-password");
+    await dialog
+      .getByLabel("Uusi salasana", { exact: true })
+      .fill("second-password");
+    await dialog.getByLabel("Uusi salasana uudelleen").fill("second-password");
+    await change.click();
+    await expect(
+      dialog.getByText("Nykyinen salasana on väärin!"),
+    ).toBeVisible();
+    await dialog.getByLabel("Nykyinen salasana").fill(user.password);
+    await change.click();
+    await expect(userPage.getByText("Salasana vaihdettu")).toBeVisible();
+    // still logged in here
+    await userPage.reload();
+    await expect(userPage).toHaveURL(/dashboard/);
+  });
+
+  const openMenu = async () => {
+    await page.reload();
+    await page.getByRole("button", { name: "kalle@example.com" }).click();
+  };
+
+  await test.step("the admin gives a new password", async () => {
+    await openMenu();
+    await page
+      .getByRole("button", { name: "Uusi salasana", exact: true })
+      .click();
+    const dialog = page.getByRole("dialog");
+    await dialog
+      .getByLabel("Uusi salasana", { exact: true })
+      .fill("third-password");
+    await dialog.getByRole("button", { name: "Vaihda salasana" }).click();
+    await expect(
+      page.getByText("Käyttäjän kalle salasana vaihdettu"),
+    ).toBeVisible();
+
+    await userPage.reload();
+    await userPage.waitForURL("**/login?**");
+    await login(userPage, { ...user, password: "third-password" });
+  });
+
+  await test.step("the admin removes the user", async () => {
+    await openMenu();
+    await page.getByRole("button", { name: "Poista", exact: true }).click();
+    await page
+      .getByRole("dialog")
+      .getByRole("button", { name: "Poista" })
+      .click();
+    await expect(page.getByText("kalle poistettu.")).toBeVisible();
+    await expect(page.getByText("kalle@example.com")).toBeHidden();
+
+    await userPage.reload();
+    await userPage.waitForURL("**/login?**");
+  });
+  await theirs.close();
+});

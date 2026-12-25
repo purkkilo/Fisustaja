@@ -65,7 +65,10 @@
           v-else-if="users.length"
           :users="users"
           :search="userSearch || ''"
+          :own-id="store.user?._id"
           @copy="copy"
+          @reset="resetPassword"
+          @remove="confirmRemove"
         />
         <p v-else class="fs-muted">{{ $t("no-users") }}</p>
       </FsSection>
@@ -97,6 +100,7 @@
         />
       </FsSection>
     </div>
+    <PasswordDialog v-model="passwordOpen" :user="passwordUser" />
   </div>
 </template>
 
@@ -104,16 +108,19 @@
 import { onMounted, ref } from "vue";
 import { t } from "@/i18n";
 import { confirm } from "@/plugins/alerts";
+import { useMainStore } from "@/store";
 import { useAdmin } from "@/composables/useAdmin";
 import { useSkeletonCount } from "@/composables/useSkeletonCount";
 import SkeletonRows from "../components/skeleton/SkeletonRows.vue";
 import UserList from "../components/admin/UserList.vue";
 import AdminCompetitionsTable from "../components/admin/AdminCompetitionsTable.vue";
+import PasswordDialog from "../components/account/PasswordDialog.vue";
 import PageHead from "../components/ui/PageHead.vue";
 import FsSection from "../components/ui/FsSection.vue";
 import StatTile from "../components/ui/StatTile.vue";
 
 defineOptions({ name: "Admin" });
+const store = useMainStore();
 
 const {
   users,
@@ -127,6 +134,7 @@ const {
   deleting,
   load,
   deleteCompetition,
+  deleteUser,
   copy,
 } = useAdmin();
 
@@ -152,6 +160,26 @@ async function confirmDelete(competition) {
     "warning",
   ).catch(() => false);
   if (ok) await deleteCompetition(competition);
+}
+
+const passwordOpen = ref(false);
+const passwordUser = ref(null);
+function resetPassword(user) {
+  passwordUser.value = user;
+  passwordOpen.value = true;
+}
+
+async function confirmRemove(user) {
+  const owned = (items) => items.filter((i) => i.user_id === user._id).length;
+  const ok = await confirm(
+    t("admin-page.remove-help", {
+      competitions: owned(competitions.value),
+      cups: owned(cups.value),
+    }),
+    t("admin-page.remove-title", { name: user.name }),
+    "warning",
+  ).catch(() => false);
+  if (ok) await deleteUser(user);
 }
 
 onMounted(load);

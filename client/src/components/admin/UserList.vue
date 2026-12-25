@@ -53,6 +53,21 @@
               @click="emit('copy', JSON.stringify(withoutUiState(user)))"
               >{{ $t("copy") }}</v-btn
             >
+            <template v-if="user._id !== ownId">
+              <v-btn
+                variant="tonal"
+                prepend-icon="mdi-lock-reset"
+                @click="emit('reset', user)"
+                >{{ $t("admin-page.new-password") }}</v-btn
+              >
+              <v-btn
+                variant="tonal"
+                color="error"
+                prepend-icon="mdi-account-remove-outline"
+                @click="emit('remove', user)"
+                >{{ $t("delete") }}</v-btn
+              >
+            </template>
           </v-card-actions>
         </v-card>
       </v-menu>
@@ -67,8 +82,10 @@ import { formatDateTime } from "@/utils/format";
 const props = defineProps({
   users: { type: Array, default: () => [] },
   search: { type: String, default: "" },
+  // the signed in admin: no resetting or removing yourself
+  ownId: { type: String, default: null },
 });
-const emit = defineEmits(["copy"]);
+const emit = defineEmits(["copy", "reset", "remove"]);
 
 const openId = ref(null);
 

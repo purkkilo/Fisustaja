@@ -8,7 +8,9 @@ import { t } from "@/i18n";
 // Import it in components: import { confirm } from "@/plugins/alerts";
 
 function isDark() {
-  if (document.querySelector(".v-theme--dark")) return true;
+  // the app itself: the sidebar is dark in the light theme too
+  const app = document.querySelector(".v-application");
+  if (app) return app.classList.contains("v-theme--dark");
   try {
     return !!JSON.parse(localStorage.getItem("preferences") || "{}").isDark;
   } catch {

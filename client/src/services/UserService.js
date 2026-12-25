@@ -49,6 +49,22 @@ class UserService {
     }
   }
 
+  /** Change your own password; logs out your other browsers. */
+  static async changePassword(current, password) {
+    await axios.put(`${me_url}/password`, { current, password });
+  }
+
+  /** An admin gives a user a new password. */
+  static async resetPassword(id, password) {
+    await axios.put(`${url}${id}/password`, { password });
+  }
+
+  /** Remove a user; the competitions and cups move to the admin. */
+  static async deleteUser(id) {
+    const res = await axios.delete(`${url}${id}`);
+    return res.data;
+  }
+
   static async getMe() {
     const res = await axios.get(me_url);
     return res.data;

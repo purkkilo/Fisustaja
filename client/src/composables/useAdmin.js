@@ -96,6 +96,31 @@ export function useAdmin() {
     }
   }
 
+  /** The user's competitions and cups move to the signed in admin. */
+  async function deleteUser(user) {
+    try {
+      const moved = await UserService.deleteUser(user._id);
+      users.value = users.value.filter((u) => u._id !== user._id);
+      const adopt = (item) =>
+        item.user_id === user._id ? { ...item, user_id: userId.value } : item;
+      cups.value = cups.value.map(adopt);
+      competitions.value = competitions.value.map((c) =>
+        c.user_id === user._id
+          ? { ...adopt(c), username: store.user?.name ?? "-" }
+          : c,
+      );
+      toast.success("admin-page.user-removed", {
+        params: {
+          name: user.name,
+          competitions: moved.competitions,
+          cups: moved.cups,
+        },
+      });
+    } catch (err) {
+      toast.failed(err, "errors.something-wrong");
+    }
+  }
+
   async function copy(value) {
     const ok = await copyText(String(value));
     notify(
@@ -115,6 +140,7 @@ export function useAdmin() {
     deleting,
     load,
     deleteCompetition,
+    deleteUser,
     copy,
   };
 }

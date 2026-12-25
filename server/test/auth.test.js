@@ -119,7 +119,7 @@ test("only admins can register users; passwords are hashed", async () => {
   const body = {
     name: "new",
     email: "new@x",
-    password: "pw",
+    password: "password",
     is_admin: "false",
   };
 
@@ -137,11 +137,108 @@ test("only admins can register users; passwords are hashed", async () => {
   assert.equal(asAdmin.statusCode, 201);
   const created = await models.User.findOne({ name: "new" });
   assert.equal(created.is_admin, false);
-  assert.notEqual(created.password, "pw");
+  assert.notEqual(created.password, "password");
+
+  const short = await call(users, "POST", "/register", {
+    cookies: admin,
+    body: { name: "third", email: "third@x", password: "short" },
+  });
+  assert.equal(short.statusCode, 400);
+  assert.equal(short.body.code, "password-too-short");
 
   const duplicate = await call(users, "POST", "/register", {
     cookies: admin,
     body: { ...body, name: "other" },
   });
   assert.equal(duplicate.statusCode, 409);
+});
+
+const canLogin = async (name, password) =>
+  (await call(users, "POST", "/login", { body: { name, password } }))
+    .statusCode === 200;
+const isLoggedIn = async (cookies) =>
+  (await call(users, "GET", "/me", { cookies })).statusCode === 200;
+const idOf = async (name) => String((await models.User.findOne({ name }))._id);
+
+test("changing your password needs the current one and ends other sessions", async () => {
+  const phone = await login("matti");
+  const laptop = await login("matti");
+  const change = (body, ip) =>
+    call(users, "PUT", "/me/password", { cookies: laptop, body, ip });
+
+  const wrong = await change({ current: "x", password: "new password" });
+  assert.equal(wrong.statusCode, 400);
+  assert.equal(wrong.body.code, "wrong-password");
+  const short = await change({ current: "secret", password: "short" });
+  assert.equal(short.body.code, "password-too-short");
+  const object = await change({
+    current: { $ne: "" },
+    password: "new password",
+  });
+  assert.equal(object.statusCode, 400);
+  assert.ok(await canLogin("matti", "secret"));
+
+  const res = await change({ current: "secret", password: "new password" });
+  assert.equal(res.statusCode, 200);
+  assert.equal(await isLoggedIn(laptop), true);
+  assert.equal(await isLoggedIn(phone), false);
+  assert.equal(await canLogin("matti", "secret"), false);
+  assert.ok(await canLogin("matti", "new password"));
+
+  // the current password can't be guessed either
+  for (let i = 0; i < 10; i++) {
+    await change({ current: "x", password: "another one" }, "10.0.0.9");
+  }
+  const blocked = await change(
+    { current: "new password", password: "another one" },
+    "10.0.0.9",
+  );
+  assert.equal(blocked.statusCode, 429);
+});
+
+test("an admin gives a user a new password", async () => {
+  const matti = await login("matti");
+  const admin = await login("admin");
+  const reset = async (cookies, name, password = "new password") =>
+    (
+      await call(users, "PUT", "/:id/password", {
+        cookies,
+        params: { id: await idOf(name) },
+        body: { password },
+      })
+    ).statusCode;
+
+  assert.equal(await reset(matti, "admin"), 403);
+  assert.equal(await reset(admin, "admin"), 400); // has to know the current one
+  assert.equal(await reset(admin, "matti", "short"), 400);
+  assert.equal(await isLoggedIn(matti), true);
+
+  assert.equal(await reset(admin, "matti"), 200);
+  assert.equal(await isLoggedIn(matti), false);
+  assert.ok(await canLogin("matti", "new password"));
+});
+
+test("a removed user's competitions and cups move to the admin", async () => {
+  const matti = await login("matti");
+  const admin = await login("admin");
+  const adminId = await idOf("admin");
+  const mattiId = await idOf("matti");
+  const competition = models.Competition.add({ user_id: mattiId, name: "K" });
+  const cup = models.Cup.add({ user_id: mattiId, name: "C", year: "2026" });
+  const other = models.Cup.add({ user_id: "someone", name: "O", year: "2026" });
+  const remove = (cookies, id) =>
+    call(users, "DELETE", "/:id", { cookies, params: { id } });
+
+  assert.equal((await remove(matti, adminId)).statusCode, 403);
+  assert.equal((await remove(admin, adminId)).statusCode, 400);
+  assert.equal((await remove(admin, "nonsense")).statusCode, 400);
+
+  const res = await remove(admin, mattiId);
+  assert.deepEqual(res.body, { success: true, competitions: 1, cups: 1 });
+  assert.equal(competition.user_id, adminId);
+  assert.equal(cup.user_id, adminId);
+  assert.equal(other.user_id, "someone");
+  assert.equal(await isLoggedIn(matti), false);
+  assert.equal(await canLogin("matti", "secret"), false);
+  assert.equal((await remove(admin, mattiId)).statusCode, 404);
 });

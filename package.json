@@ -15,7 +15,8 @@
     "fix-data": "node --env-file=server/.env server/scripts/checkData.js --fix",
     "build-app": "cd client && npm run build",
     "test": "npm run test:server && npm --prefix client test",
-    "test:server": "node --test server/test/*.test.js"
+    "test:server": "node --test server/test/*.test.js",
+    "test:e2e": "npm --prefix client run build:e2e && playwright test"
   },
   "dependencies": {
     "bcryptjs": "^2.4.3",
@@ -31,6 +32,7 @@
     "passport-jwt": "^4.0.1"
   },
   "devDependencies": {
+    "@playwright/test": "^1.66.1",
     "concurrently": "^9.0.1"
   }
 }

@@ -110,6 +110,7 @@
 <script setup>
 import { computed, nextTick, ref } from "vue";
 import { useRouter } from "vue-router";
+import { MIN_PASSWORD_LENGTH } from "@/utils/password";
 import UserService from "../services/UserService";
 import ErrorList from "../components/ErrorList.vue";
 import PageHead from "../components/ui/PageHead.vue";
@@ -144,6 +145,8 @@ async function handleSubmit() {
   if (!name.value) showError("errors.missing-name");
   if (!email.value) showError("errors.missing-email");
   if (!password.value) showError("errors.missing-password");
+  else if (password.value.length < MIN_PASSWORD_LENGTH)
+    showError("errors.password-too-short");
   else if (!passwordsMatch.value)
     showError("notification.passwords-not-matching");
   if (errors.value.length) return;

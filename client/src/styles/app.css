@@ -13,7 +13,9 @@ body {
   background: rgb(var(--v-theme-background));
 }
 
-.v-application {
+/* menus and dialogs are drawn outside the app element */
+.v-application,
+.v-overlay-container {
   font-family: var(--fs-font);
   font-size: 15px;
   line-height: 1.5;
@@ -27,6 +29,7 @@ body {
 .v-application h3,
 .v-application [class*="text-display-"],
 .v-application [class*="text-headline-"],
+.v-overlay-container .v-card-title,
 .fs-display {
   font-family: var(--fs-display);
   font-weight: 700;

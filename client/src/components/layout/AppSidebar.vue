@@ -61,6 +61,16 @@
           }}</span>
         </div>
       </div>
+      <!-- not in a menu: the narrow bar closes when the mouse leaves it -->
+      <div class="fs-sidebar__password fs-sidebar__text">
+        <v-btn
+          variant="text"
+          size="small"
+          prepend-icon="mdi-lock-reset"
+          @click="passwordOpen = true"
+          >{{ $t("password-dialog.title") }}</v-btn
+        >
+      </div>
       <div class="fs-sidebar__actions fs-sidebar__text">
         <v-btn
           variant="outlined"
@@ -88,16 +98,19 @@
       </div>
     </template>
   </v-navigation-drawer>
+  <!-- outside the sidebar, which is always dark -->
+  <PasswordDialog v-model="passwordOpen" />
 </template>
 
 <script setup>
-import { computed, watch } from "vue";
+import { computed, ref, watch } from "vue";
 import { useDisplay } from "vuetify";
 import { useI18n } from "vue-i18n";
 import { useRoute, useRouter } from "vue-router";
 import { useMainStore } from "@/store";
 import { usePreferences } from "@/composables/usePreferences";
 import UserService from "@/services/UserService";
+import PasswordDialog from "../account/PasswordDialog.vue";
 import FishLogo from "./FishLogo.vue";
 import { toast } from "@/composables/useToast";
 import { competitionPath, cupPath } from "@/utils/routes";
@@ -114,6 +127,8 @@ const router = useRouter();
 const { t } = useI18n();
 const { mdAndUp } = useDisplay();
 const { locale, isDark, toggleLocale, toggleDark } = usePreferences();
+
+const passwordOpen = ref(false);
 
 const railed = computed(() => props.rail && mdAndUp.value);
 
@@ -284,6 +299,9 @@ async function logout() {
 .fs-sidebar__role {
   font-size: 13px;
   color: #a9becb;
+}
+.fs-sidebar__password {
+  padding: 0 12px 8px;
 }
 .fs-sidebar__actions {
   display: flex;

@@ -176,7 +176,10 @@
     "network": "No connection to the server. Check the network and try again.",
     "load-failed": "Loading failed. Try again by refreshing the page.",
     "save-failed": "Saving failed. Try again!",
-    "delete-failed": "Deleting failed. Try again!"
+    "delete-failed": "Deleting failed. Try again!",
+    "missing-current-password": "Type your current password!",
+    "password-too-short": "The password needs at least 8 characters!",
+    "wrong-password": "The current password is wrong!"
   },
   "finished": "Finished",
   "fish": "Fish",
@@ -484,7 +487,11 @@
   },
   "admin-page": {
     "eyebrow": "Administration",
-    "own": "{n} of your own"
+    "own": "{n} of your own",
+    "new-password": "New password",
+    "remove-title": "Remove the user {name}?",
+    "remove-help": "The user can't log in any more. Their competitions ({competitions}) and cups ({cups}) move to you. This can't be undone.",
+    "user-removed": "{name} removed. {competitions} competitions and {cups} cups moved to you."
   },
   "auth-page": {
     "tagline": "Fishing competitions from signing up to results.",
@@ -669,5 +676,18 @@
     "with-fish": "caught fish ({n}/{total} boats)",
     "total-kg": "kg of fish in total",
     "heaviest": "biggest fish: {fish}, boat {boat}"
+  },
+  "password-dialog": {
+    "title": "Change password",
+    "title-other": "New password: {name}",
+    "help": "Your other browsers and devices are logged out.",
+    "help-other": "Tell the password to the user yourself. The user is logged out everywhere and logs in with the new password.",
+    "current": "Current password",
+    "new": "New password",
+    "again": "New password again",
+    "hint": "At least {n} characters",
+    "save": "Change password",
+    "saved": "Password changed",
+    "saved-other": "Password of {name} changed"
   }
 }

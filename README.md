@@ -15,16 +15,16 @@ The results used as example data come from [savo-karjalacup](https://www.savokar
 - **Results**: individual and team results, podium, biggest fishes, biggest catches and statistics charts
 - **Cup overview**: standings and statistics across all competitions in a cup; a new competition can copy its settings from the cup's previous one
 - **Sharing**: PDF and CSV export, plus phone-friendly public result pages for competitions and cups marked as public (shareable link or the phone's share sheet) and a public page listing what is live now and what just finished
-- **Accounts**: login with httpOnly cookies and login rate limiting; admins create users and see everyone's cups and competitions
+- **Accounts**: login with httpOnly cookies and login rate limiting; everyone can change their own password; admins create users, give them a new password, remove them (their cups and competitions move to the admin) and see everyone's cups and competitions
 - Finnish and English UI, light and dark theme
 
 ## Tech stack
 
-|          |                                                                        |
-| -------- | ---------------------------------------------------------------------- |
-| Frontend | Vue 3.5, Vuetify 4, Pinia, Vue Router, vue-i18n, Chart.js, jsPDF, Vite |
-| Backend  | Node.js, Express 4, MongoDB with Mongoose 9, Passport (JWT)            |
-| Tests    | Node's built-in test runner (API), Vitest (client helpers)             |
+|          |                                                                                  |
+| -------- | -------------------------------------------------------------------------------- |
+| Frontend | Vue 3.5, Vuetify 4, Pinia, Vue Router, vue-i18n, Chart.js, jsPDF, Vite           |
+| Backend  | Node.js, Express 4, MongoDB with Mongoose 9, Passport (JWT)                      |
+| Tests    | Node's built-in test runner (API), Vitest (client helpers), Playwright (browser) |
 
 ## Getting started
 
@@ -74,8 +74,13 @@ This finds the duplicates, and what older versions left wrong: boats that aren't
 ```bash
 npm test              # server and client suites
 npm run test:server   # API routes only; they run against in-memory stand-ins, no MongoDB needed
+npm run test:e2e      # clicks through a race day and the accounts in a browser
 cd client && npm run lint
 ```
+
+The browser tests in `e2e` build the client into `e2e/dist` and start their own server with made-up users. They never read `server/.env`: the data is in memory, or in a local MongoDB named by `E2E_MONGODB_URI` (its `fisustaja-e2e` database is emptied first). On Windows they use Edge; elsewhere run `npx playwright install chromium` once.
+
+GitHub runs all of these on every push, the browser tests against a real MongoDB ([.github/workflows/checks.yml](.github/workflows/checks.yml)).
 
 ### Environment variables
 
@@ -100,7 +105,9 @@ client/          Vue app (Vite)
   src/utils/       scoring, standings and statistics helpers, with tests
   src/pdf/         PDF export
   src/locales/     fi / en translations
+e2e/             browser tests of the whole app
 server/          Express API
+  app.js           the app itself; index.js connects the database and starts it
   routes/api/      competitions, cups, results, fishes, users
   utils/scoring.js points, placements, cup points and status (the only place they are calculated)
   utils/liveUpdates.js  tells the open pages about changes right away (Server-Sent Events)
