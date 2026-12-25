@@ -123,6 +123,15 @@
         <p v-else class="fs-muted">{{ $t("names-page.no-biggest") }}</p>
       </FsSection>
     </div>
+
+    <FsSection
+      v-if="species.length"
+      flush
+      icon="mdi-table"
+      :title="$t('names-page.weights')"
+    >
+      <FishWeights :rows="rows" :name="name" />
+    </FsSection>
     <p class="fs-muted text-body-medium mb-0">
       {{ $t("names-page.stats-help") }}
     </p>
@@ -133,6 +142,7 @@
 import { computed, ref, watch } from "vue";
 import { useI18n } from "vue-i18n";
 import { useTheme } from "vuetify";
+import FishWeights from "./FishWeights.vue";
 import PdfSettingsMenu from "@/components/PdfSettingsMenu.vue";
 import FsChart from "@/components/charts/FsChart.vue";
 import FsSection from "@/components/ui/FsSection.vue";
