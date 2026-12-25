@@ -254,7 +254,7 @@
 </template>
 
 <script setup>
-import { computed, defineAsyncComponent, h, ref, watch } from "vue";
+import { computed, defineAsyncComponent, h, provide, ref, watch } from "vue";
 import LiveStatus from "./LiveStatus.vue";
 import { useI18n } from "vue-i18n";
 import { useCompetitionResults } from "@/composables/useCompetitionResults";
@@ -290,6 +290,8 @@ const props = defineProps({
   liveIntervalMs: { type: Number, default: 30000 },
 });
 const emit = defineEmits(["loaded"]);
+// NameLink: on the public page the names open their other results
+provide("linkNames", props.publicOnly);
 const { t, locale } = useI18n();
 
 const {

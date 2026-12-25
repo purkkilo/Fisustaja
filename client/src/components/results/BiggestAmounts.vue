@@ -11,7 +11,9 @@
       <PlacementBadge :placement="item.placement" />
     </template>
     <template #[`item.captain_name`]="{ item }">
-      <span class="font-weight-bold">{{ item.captain_name }}</span>
+      <span class="font-weight-bold"
+        ><NameLink :name="item.captain_name"
+      /></span>
     </template>
     <template #[`item.weight`]="{ item }">
       <span class="font-weight-bold fs-num"
@@ -27,6 +29,7 @@
 <script setup>
 import { computed } from "vue";
 import { useI18n } from "vue-i18n";
+import NameLink from "./NameLink.vue";
 import PlacementBadge from "./PlacementBadge.vue";
 
 defineOptions({ name: "BiggestAmounts" });

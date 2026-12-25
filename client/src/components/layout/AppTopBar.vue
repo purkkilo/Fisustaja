@@ -30,6 +30,13 @@
         prepend-icon="mdi-medal-outline"
         >{{ $t("shell.public-cups") }}</v-btn
       >
+      <v-btn
+        v-if="mdAndUp"
+        to="/public-names"
+        variant="text"
+        prepend-icon="mdi-account-search-outline"
+        >{{ $t("shell.public-names") }}</v-btn
+      >
     </template>
     <v-btn
       variant="outlined"
@@ -58,7 +65,7 @@ import FishLogo from "./FishLogo.vue";
 
 defineProps({ loggedIn: Boolean });
 const emit = defineEmits(["menu"]);
-const { smAndUp } = useDisplay();
+const { smAndUp, mdAndUp } = useDisplay();
 const { locale, toggleLocale } = usePreferences();
 </script>
 

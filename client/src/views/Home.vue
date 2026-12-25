@@ -68,6 +68,13 @@ const links = computed(() => [
     text: "home-page.cups",
     tone: "weighing",
   },
+  {
+    path: "/public-names",
+    icon: "mdi-account-search-outline",
+    title: "shell.public-names",
+    text: "home-page.names",
+    tone: "results",
+  },
 ]);
 </script>
 

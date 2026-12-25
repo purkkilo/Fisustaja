@@ -16,6 +16,15 @@ class ResultService {
     return (res.data || []).map(mapDates);
   }
 
+  /**
+   * Public results of everyone with the name, newest first.
+   * @returns {Promise<{ total: number, results: object[] }>}
+   */
+  static async byName(name) {
+    const res = await axios.get(`${url}by-name`, { params: { name } });
+    return res.data;
+  }
+
   /** Fetch one result by id. Throws on 404. */
   static async getById(id, extra = {}) {
     const res = await axios.get(url, { params: { _id: id, ...extra } });

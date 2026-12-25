@@ -186,6 +186,12 @@ const sections = computed(() => {
           title: t("shell.public-cups"),
           to: "/public-cups",
         },
+        {
+          key: "public-names",
+          icon: "mdi-account-search-outline",
+          title: t("shell.public-names"),
+          to: "/public-names",
+        },
       ],
     },
   ];

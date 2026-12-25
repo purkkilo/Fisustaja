@@ -9,7 +9,9 @@
     >
       <PlacementBadge :placement="row.placement" />
       <div class="podium__who">
-        <span class="font-weight-bold">{{ row.captain_name }}</span>
+        <span class="font-weight-bold"
+          ><NameLink :name="row.captain_name"
+        /></span>
         <span class="text-body-small podium__meta"
           >{{ $t("results-page.boat", { n: row.boat_number })
           }}{{
@@ -27,6 +29,7 @@
 </template>
 
 <script setup>
+import NameLink from "./NameLink.vue";
 import PlacementBadge from "./PlacementBadge.vue";
 
 defineProps({ rows: { type: Array, default: () => [] } });

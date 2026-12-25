@@ -403,6 +403,7 @@
     "public": "Julkiset sivut",
     "public-comps": "Julkiset kilpailut",
     "public-cups": "Julkiset cupit",
+    "public-names": "Hae nimellä",
     "admin": "Ylläpito",
     "register-user": "Lisää käyttäjä",
     "language": "Vaihda kieli",
@@ -572,11 +573,28 @@
     "is-admin": "Ylläpitäjä (näkee kaikkien kilpailut)"
   },
   "home-page": {
+    "names": "Kaikki julkiset tulokset nimen mukaan",
     "lead": "Kalastuskilpailujen ilmoittautuminen, punnitus ja tulokset yhdessä paikassa.",
     "dashboard": "Omat kilpailut ja cupit",
     "login": "Järjestäjille",
     "results": "Julkiset kilpailujen tulokset",
     "cups": "Julkiset cuppien pistetilanteet"
+  },
+  "names-page": {
+    "lead": "Kaikki julkisten kilpailujen tulokset kapteenin tai varakapteenin nimellä.",
+    "label": "Nimi",
+    "hint": "Vähintään kolme kirjainta. Osakin nimestä riittää, missä järjestyksessä tahansa.",
+    "results": "Tulokset nimellä {name}",
+    "open": "Kaikki tulokset nimellä {name}",
+    "competitions": "Kilpailuja",
+    "competition": "Kilpailu",
+    "best": "Paras sijoitus",
+    "wins": "Voittoja",
+    "places": "Paikkakunta:",
+    "provisional": "väliaikainen",
+    "none": "Tällä nimellä ei löytynyt julkisia tuloksia. Tarkista kirjoitusasu.",
+    "too-many": "Näytetään uusimmat {n} tulosta, yhteensä {total}. Tarkenna nimeä.",
+    "same-name": "Haku perustuu vain nimeen, joten mukana voi olla samannimisiä ihmisiä."
   },
   "notfound-page": {
     "title": "Sivua ei löytynyt",

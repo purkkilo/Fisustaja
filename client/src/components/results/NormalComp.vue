@@ -16,7 +16,9 @@
       <span class="fs-num fs-muted">{{ item.boat_number }}</span>
     </template>
     <template #[`item.captain_name`]="{ item }">
-      <span class="font-weight-bold">{{ item.captain_name }}</span>
+      <span class="font-weight-bold"
+        ><NameLink :name="item.captain_name"
+      /></span>
     </template>
     <template
       v-for="column in weightColumns"
@@ -65,6 +67,7 @@
 <script setup>
 import { computed } from "vue";
 import { useI18n } from "vue-i18n";
+import NameLink from "./NameLink.vue";
 import PlacementBadge from "./PlacementBadge.vue";
 
 defineOptions({ name: "NormalComp" });

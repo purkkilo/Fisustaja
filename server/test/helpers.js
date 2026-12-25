@@ -15,6 +15,7 @@ const clone = (value) => JSON.parse(JSON.stringify(value));
 // ---- in-memory models ----------------------------------------------------
 
 function valueMatches(actual, expected) {
+  if (expected instanceof RegExp) return expected.test(String(actual ?? ""));
   if (expected && typeof expected === "object" && !expected._bsontype) {
     if ("$in" in expected)
       return expected.$in.map(String).includes(String(actual));
@@ -29,6 +30,7 @@ function valueMatches(actual, expected) {
 function matches(doc, filter = {}) {
   return Object.entries(filter).every(([key, expected]) => {
     if (key === "$or") return expected.some((f) => matches(doc, f));
+    if (key === "$and") return expected.every((f) => matches(doc, f));
     if (key.includes(".")) {
       const [arrayKey, field] = key.split(".");
       return (doc[arrayKey] || []).some((item) =>

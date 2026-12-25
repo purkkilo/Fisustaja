@@ -55,6 +55,15 @@ const routes = [
     },
   },
   {
+    // /public-names?name=<name>: public results by name
+    path: "/public-names",
+    name: "PublicNames",
+    component: () => import("../views/PublicNames.vue"),
+    meta: {
+      requiresAuth: false,
+    },
+  },
+  {
     // the big screen at the venue: own competitions with a login, public
     // ones without (a TV doesn't need to log in)
     path: "/screen/:id",

@@ -10,6 +10,7 @@ const {
 } = require("../../utils/boatNumbers");
 const { ok, created, mutated, fail } = require("../../utils/responses");
 const { resultsFor } = require("../../utils/crew");
+const { namePatterns, searchByName } = require("../../utils/nameSearch");
 const { requireParentCompetitionAccess } = require("../../utils/ownership");
 const router = express.Router();
 const Result = require("../../models/Result");
@@ -86,6 +87,20 @@ router.get("/", optionalAuth, async (req, res, next) => {
       return ok(res, (await resultsFor(req.user, [doc]))[0]);
     }
     return ok(res, await resultsFor(req.user, await Result.find(filter)));
+  } catch (err) {
+    return next(err);
+  }
+});
+
+/**
+ * Public results of everyone with the name, for all visitors:
+ * { total, results }. Only public competitions, also when logged in.
+ */
+router.get("/by-name", async (req, res, next) => {
+  try {
+    const patterns = namePatterns(req.query.name);
+    if (!patterns) return fail(res, 400, "Give at least three letters");
+    return ok(res, await searchByName(patterns));
   } catch (err) {
     return next(err);
   }

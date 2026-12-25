@@ -9,7 +9,7 @@
     <li v-for="row in list" :key="row.key" class="pboard__row">
       <PlacementBadge :placement="row.placement" />
       <span class="pboard__who">
-        <span class="font-weight-bold">{{ row.captain }}</span>
+        <span class="font-weight-bold"><NameLink :name="row.captain" /></span>
         <span class="fs-muted text-body-small">{{ detailText(row) }}</span>
       </span>
       <span class="fs-num pboard__points">{{
@@ -25,6 +25,7 @@
 <script setup>
 import { computed } from "vue";
 import { useI18n } from "vue-i18n";
+import NameLink from "./NameLink.vue";
 import PlacementBadge from "./PlacementBadge.vue";
 import { phoneLeaderboardRows } from "@/utils/phoneLeaderboard";
 

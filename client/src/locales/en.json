@@ -403,6 +403,7 @@
     "public": "Public pages",
     "public-comps": "Public competitions",
     "public-cups": "Public cups",
+    "public-names": "Search by name",
     "admin": "Admin",
     "register-user": "Add user",
     "language": "Change language",
@@ -572,11 +573,28 @@
     "is-admin": "Administrator (sees everyone's competitions)"
   },
   "home-page": {
+    "names": "All public results by name",
     "lead": "Signing up, weighing and results of fishing competitions in one place.",
     "dashboard": "Your competitions and cups",
     "login": "For organizers",
     "results": "Public competition results",
     "cups": "Public cup standings"
+  },
+  "names-page": {
+    "lead": "All results of public competitions by the captain's or replacement captain's name.",
+    "label": "Name",
+    "hint": "At least three letters. Part of the name is enough, in any order.",
+    "results": "Results for the name {name}",
+    "open": "All results for the name {name}",
+    "competitions": "Competitions",
+    "competition": "Competition",
+    "best": "Best placement",
+    "wins": "Wins",
+    "places": "Place:",
+    "provisional": "provisional",
+    "none": "No public results with this name. Check the spelling.",
+    "too-many": "Showing the latest {n} results of {total}. Try a more exact name.",
+    "same-name": "The search goes by name only, so different people with the same name may be included."
   },
   "notfound-page": {
     "title": "Page not found",
