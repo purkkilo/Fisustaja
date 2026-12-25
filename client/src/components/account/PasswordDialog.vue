@@ -3,6 +3,7 @@
        to `user` -->
   <v-dialog v-model="open" max-width="460">
     <v-card
+      class="password"
       :title="
         user
           ? $t('password-dialog.title-other', { name: user.name })
@@ -10,7 +11,7 @@
       "
     >
       <form novalidate @submit.prevent="submit">
-        <v-card-text class="d-flex flex-column ga-4">
+        <v-card-text class="d-flex flex-column ga-5 pt-1">
           <p class="fs-muted">
             {{
               $t(user ? "password-dialog.help-other" : "password-dialog.help")
@@ -143,3 +144,10 @@ function errorOf(err) {
   return "errors.something-wrong";
 }
 </script>
+
+<style scoped>
+/* in line with the text and the fields */
+.password :deep(.v-card-item) {
+  padding-inline: 16px;
+}
+</style>

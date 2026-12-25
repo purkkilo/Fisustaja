@@ -51,6 +51,16 @@ body {
   color: rgb(var(--v-theme-muted));
 }
 
+/* The browser paints fields it fills in (olive in the dark theme, over the
+   label too) and doesn't let the colour be changed: cut it to the letters,
+   which are drawn on top of it */
+.v-field input:autofill {
+  -webkit-background-clip: text;
+  background-clip: text;
+  -webkit-text-fill-color: rgb(var(--v-theme-on-surface));
+  caret-color: rgb(var(--v-theme-on-surface));
+}
+
 /* Page content width and spacing */
 .fs-page {
   padding: 28px 40px 48px;
