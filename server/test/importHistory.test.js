@@ -136,6 +136,88 @@ test("names are corrected in the app's own results and cups too", () => {
   ]);
 });
 
+test("a cup's list gets the captain who raced with the number", () => {
+  const cup = {
+    _id: "cup",
+    year: "2022",
+    imported_year: 2022,
+    meaningful_competitions: 5,
+    signees: [
+      { boat_number: 1, captain_name: "Test Boat" },
+      { boat_number: 2, captain_name: "Olli Niemi" },
+      { boat_number: 3, captain_name: "Anna Laine" },
+    ],
+  };
+  const raced = [
+    { boat_number: 1, captain_name: "Matti Virtanen", competition_id: "c" },
+    // a substitute: the table still has the list's captain
+    { boat_number: 2, captain_name: "Liisa Koski", competition_id: "c" },
+    // the table has it misspelled: nobody of that name raced
+    { boat_number: 3, captain_name: "Anna Laine", competition_id: "c" },
+  ];
+  const tables = new Map([
+    [
+      2022,
+      [
+        row(1, "Virtanen Matti Kitee", {}, 0),
+        row(2, "Niemi Olli Kitee", {}, 0),
+        row(3, "Laihne Anna Kitee", {}, 0),
+      ],
+    ],
+  ]);
+  const [change] = correctApp(
+    { competitions: [], cups: [cup] },
+    new Map([["cup", raced]]),
+    {},
+    tables,
+  );
+  assert.deepEqual(
+    change.after.signees.map((s) => s.captain_name),
+    ["Matti Virtanen", "Olli Niemi", "Anna Laine"],
+  );
+});
+
+test("a captain can be corrected in one competition only", () => {
+  const second = "comp-2013-02";
+  const plan = build({
+    competitions: [
+      competition(ID, "Kerimäki-uistelu"),
+      competition(second, "Linnanveto"),
+    ],
+    results: [
+      boat(ID, 1, "Matti Virtanen", 5000),
+      boat(second, 1, "Matti Virtanen", 5000),
+      boat(second, 2, "Liisa Koski", 4000),
+    ],
+    corrections: {
+      captains: [{ competition: second, number: 1, name: "Mauri Virtanen" }],
+    },
+  });
+  assert.deepEqual(captains(plan), [
+    "Matti Virtanen",
+    "Mauri Virtanen",
+    "Liisa Koski",
+  ]);
+});
+
+test("the review finds a wrong name with the right points", () => {
+  const plan = build({
+    competitions: [competition(ID, "Kerimäki-uistelu")],
+    results: [boat(ID, 1, "Matti Virtanen", 5000)],
+    cupTables: [row(1, "Virtanen Matti Kitee", { [ID]: 35 }, 35)],
+  });
+  const named = (captain_name) =>
+    cupDifferences(plan.tables, {
+      ...plan,
+      cups: plan.cups.map((cup) => ({
+        ...cup,
+        signees: [{ boat_number: 1, captain_name }],
+      })),
+    }).map((c) => [c.wrong.length, c.names.map((n) => n.app)]);
+  assert.deepEqual(named("Matti Virtanen"), [[0, []]]);
+  assert.deepEqual(named("Test Boat"), [[0, ["Test Boat"]]]);
+});
+
 test("several people in one text are told apart", () => {
   const book = nameBook(KNOWN);
   const all = (text) => people(text, book);

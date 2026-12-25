@@ -1,12 +1,13 @@
 // The list of what the organizer should check after an import.
-const { similarNames } = require("./clean");
+const { inText, similarNames } = require("./clean");
 
 const yearOf = (cup) => Number(cup.year);
 
 /**
  * Compares every cup's standings, counted by the app's rules, with the
- * printed table.
- * @returns {{ year, rows, wrong: { boat_number, text, printed, app }[] }[]}
+ * printed table: the totals, and the names the standings show.
+ * @returns {{ year, rows, wrong: { boat_number, text, printed, app }[],
+ *   names: { boat_number, text, app }[] }[]}
  */
 function cupDifferences(tables, { cups, competitions, results }) {
   return cups
@@ -22,6 +23,7 @@ function cupDifferences(tables, { cups, competitions, results }) {
         ]),
       );
       const byBoat = new Map();
+      const captains = new Map();
       for (const r of results) {
         if (!participation.has(r.competition_id)) continue;
         const list = byBoat.get(r.boat_number) ?? [];
@@ -30,6 +32,13 @@ function cupDifferences(tables, { cups, competitions, results }) {
           least: participation.get(r.competition_id),
         });
         byBoat.set(r.boat_number, list);
+        captains.set(r.boat_number, r.captain_name);
+      }
+      // the standings show the name of the cup's list, when it has the boat
+      for (const s of cup.signees ?? []) {
+        if (captains.has(s.boat_number)) {
+          captains.set(s.boat_number, s.captain_name);
+        }
       }
       const best =
         cup.meaningful_competitions > 0
@@ -51,6 +60,14 @@ function cupDifferences(tables, { cups, competitions, results }) {
             app: total(row.boat_number),
           }))
           .filter((row) => Math.abs(row.printed - row.app) > 0.01),
+        names: rows
+          .filter((row) => captains.has(row.boat_number))
+          .map((row) => ({
+            boat_number: row.boat_number,
+            text: row.text,
+            app: captains.get(row.boat_number),
+          }))
+          .filter((row) => !inText(row.app, row.text)),
       };
     })
     .sort((a, b) => a.year - b.year);
@@ -169,6 +186,14 @@ function reviewText({ plan, changed, cups }) {
           )
         : []),
     ]),
+    "## Captains whose name differs from the printed table",
+    "",
+    ...table(
+      ["Year", "Boat", "Printed as", "App"],
+      cups.flatMap((c) =>
+        c.names.map((n) => [c.year, n.boat_number, n.text, n.app]),
+      ),
+    ),
     `## Boats added from the cup tables, without a catch (${open.added.length})`,
     "",
     ...table(

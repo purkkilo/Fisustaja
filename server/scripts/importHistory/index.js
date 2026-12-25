@@ -134,7 +134,12 @@ async function importHistory(files, { local, log = console.log }) {
     throw new Error("The app has none of the cup's competitions");
   const userId = app.competitions[0].user_id;
   const plan = buildImport(files, app, userId);
-  const changed = correctApp(app, plan.signees, files.corrections.names);
+  const changed = correctApp(
+    app,
+    plan.signees,
+    files.corrections.names,
+    plan.tables,
+  );
 
   // written first: if the import stops half way, undo still knows it all
   await records().insertOne({

@@ -252,12 +252,18 @@ function dayOf(source, corrections) {
 function buildImport(printed, app, userId) {
   const { corrections } = printed;
   const correct = nameCorrector(corrections.names ?? {});
+  // one boat of one competition: elsewhere the same name can be right
+  const captains = corrections.captains ?? [];
+  const captainOf = (r) =>
+    captains.find(
+      (c) => c.competition === r.competition_id && c.number === r.boat_number,
+    )?.name ?? correct(r.captain_name);
   // corrected first, so that a boat is found by its captain everywhere
   const files = {
     ...printed,
     results: printed.results.map((r) => ({
       ...r,
-      captain_name: correct(r.captain_name),
+      captain_name: captainOf(r),
     })),
     cupTables: printed.cupTables.map((row) => {
       const name = tableName(row);
@@ -276,7 +282,11 @@ function buildImport(printed, app, userId) {
   };
   const { fix, book } = nameFixer(
     files,
-    [...app.names, ...Object.values(corrections.names ?? {})],
+    [
+      ...app.names,
+      ...Object.values(corrections.names ?? {}),
+      ...captains.map((c) => c.name),
+    ],
     corrections.names ?? {},
   );
   const places = new Map(
@@ -755,6 +765,7 @@ module.exports = {
   kindOf,
   bestOf,
   idFor,
+  inText,
   nameBook,
   nameCorrector,
   people,
