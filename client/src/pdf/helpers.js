@@ -1,5 +1,6 @@
 import { jsPDF } from "jspdf";
 import { applyPlugin } from "jspdf-autotable";
+import { fitTable } from "./fitTable";
 import { getPdfInkSaver, setPdfInkSaver } from "../utils/pdfPreferences";
 import spaceRegularUrl from "./fonts/SpaceGrotesk-Regular.ttf?url";
 import spaceBoldUrl from "./fonts/SpaceGrotesk-Bold.ttf?url";
@@ -177,7 +178,7 @@ function tableDefaults(headRow = []) {
 
   const styles = {
     overflow: "linebreak",
-    cellWidth: "wrap",
+    cellWidth: "auto", // long names wrap to stay on the page
     rowPageBreak: "avoid",
     halign: "left",
     valign: "middle",
@@ -394,10 +395,47 @@ export function addChartFrame(doc, x, y, w, h) {
   doc.roundedRect(x - 3, y - 3, w + 6, h + 6, 2, 2, "F");
 }
 
-/** autoTable with active theme defaults + smart column alignment. */
+/** Styles for the size that lets the whole table fit between the margins. */
+function fittedStyles(doc, { head, body = [] }, defaults) {
+  const { styles, headStyles, margin } = defaults;
+  const width = doc.internal.pageSize.getWidth() - margin.left - margin.right;
+  const side = styles.cellPadding.left + styles.cellPadding.right;
+  const measure = (word, bold) => {
+    doc.setFont(PDF.font, bold ? "bold" : "normal");
+    doc.setFontSize(bold ? headStyles.fontSize : styles.fontSize);
+    return doc.getTextWidth(word);
+  };
+  const { scale, split } = fitTable(
+    head?.[0] || [],
+    body,
+    width,
+    side,
+    measure,
+  );
+  doc.setFont(PDF.font, "normal");
+  const scaled = ({ fontSize, cellPadding: p }) => ({
+    fontSize: fontSize * scale,
+    cellPadding: { ...p, left: p.left * scale, right: p.right * scale },
+  });
+  return {
+    styles: scaled(styles),
+    headStyles: scaled(headStyles),
+    // the placement, number and captain are on each page
+    ...(split && {
+      horizontalPageBreak: true,
+      horizontalPageBreakRepeat: [0, 1, 2],
+    }),
+  };
+}
+
+/**
+ * autoTable with active theme defaults + smart column alignment. Long names
+ * wrap, and a wide table gets smaller text to stay on the page.
+ */
 export function addAutoTable(doc, options = {}) {
   const headRow = options.head?.[0] || [];
   const defaults = tableDefaults(headRow);
+  const fitted = fittedStyles(doc, options, defaults);
   const {
     styles,
     headStyles,
@@ -412,11 +450,16 @@ export function addAutoTable(doc, options = {}) {
   const userDidParse = didParseCell;
   return doc.autoTable({
     ...defaults,
+    ...fitted,
     ...rest,
     theme: "plain",
     // the caller's styles win over the defaults
-    styles: { ...defaults.styles, ...styles },
-    headStyles: { ...defaults.headStyles, ...headStyles },
+    styles: { ...defaults.styles, ...fitted.styles, ...styles },
+    headStyles: {
+      ...defaults.headStyles,
+      ...fitted.headStyles,
+      ...headStyles,
+    },
     bodyStyles: { ...defaults.bodyStyles, ...bodyStyles },
     alternateRowStyles: {
       ...defaults.alternateRowStyles,
