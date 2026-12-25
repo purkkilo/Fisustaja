@@ -3,11 +3,14 @@
 // built. Only reports, unless run with --fix. That is a command of its own
 // because PowerShell drops the "--" of "npm run check-data -- --fix".
 //
-//   npm run check-data
+//   npm run check-data        the real data (server/.env)
 //   npm run fix-data
+//   npm run check-data:dev    the development database (server/dev.env)
+//   npm run fix-data:dev
 const mongoose = require("mongoose");
 const { models } = require("../utils/indexes");
 const { cupIdOf } = require("../utils/copies");
+const { databaseFrom } = require("../utils/database");
 
 const { competitions, cups, fishes, results, users } = models;
 
@@ -114,19 +117,20 @@ async function checkData({ fix = false, log = console.log } = {}) {
 
 async function main() {
   const fix = process.argv.includes("--fix");
-  const { MONGODB_URI, TESTING, DEV_DB, DB } = process.env;
-  const dbName = TESTING === "true" ? DEV_DB : DB;
+  const { uri, dbName, label } = databaseFrom(process.env);
   // looking changes nothing, not even the indexes
-  await mongoose.connect(MONGODB_URI, {
+  await mongoose.connect(uri, {
     dbName,
     autoIndex: false,
     autoCreate: false,
   });
-  console.log(`Checking the database ${dbName}`);
+  console.log(`Checking the database ${label}`);
   const { fixable, manual } = await checkData({ fix });
   if (!fixable && !manual) console.log("Everything is fine.");
   else if (fixable && !fix)
-    console.log(`\nTo fix ${fixable}: npm run fix-data`);
+    console.log(
+      `\nTo fix ${fixable}: npm run fix-data${process.env.LOCAL_ONLY === "true" ? ":dev" : ""}`,
+    );
   await mongoose.disconnect();
 }
 

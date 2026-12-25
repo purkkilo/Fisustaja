@@ -31,11 +31,12 @@ The results used as example data come from [savo-karjalacup](https://www.savokar
 ### Requirements
 
 - Node.js 22.18+ or 24.11+ (needed by the client build tools)
-- A MongoDB database, either [local](https://www.mongodb.com/docs/manual/installation/) or [MongoDB Atlas](https://www.mongodb.com/docs/atlas/getting-started/)
+- MongoDB 8 on your own computer for development: `winget install MongoDB.Server --version 8.0.23` on Windows, or see [the instructions](https://www.mongodb.com/docs/manual/installation/)
+- For the real data, a MongoDB of your choice, such as [MongoDB Atlas](https://www.mongodb.com/docs/atlas/getting-started/)
 
 ### Setup
 
-1. Copy [server/template.env](server/template.env) to `server/.env` and fill it in (see the table below).
+1. Copy [server/template.env](server/template.env) to `server/.env` and fill it in with the real database (see the table below). Development doesn't need it.
 2. Install dependencies in both the root and the client:
 
    ```bash
@@ -49,7 +50,15 @@ The results used as example data come from [savo-karjalacup](https://www.savokar
 npm run dev
 ```
 
-This runs the API on port 5000 and the Vite dev server on http://localhost:8080, which proxies `/api` to the API. The API restarts by itself when its code or `server/.env` changes (Node's watch mode). You can also run them separately with `npm run dev:server` and `npm run dev:client`.
+This runs the API on port 5000 and the Vite dev server on http://localhost:8080, which proxies `/api` to the API. The API restarts by itself when its code or `server/dev.env` changes (Node's watch mode). You can also run them separately with `npm run dev:server` and `npm run dev:client`.
+
+Development uses the database `fisustaja-dev` on your own computer ([server/dev.env](server/dev.env)) and refuses to start with any other computer's database. To fill it with a copy of the real data:
+
+```bash
+npm run copy-data
+```
+
+This only reads the real database (`server/.env`) and replaces everything in the development one. The same users and passwords work in the copy.
 
 ### Production
 
@@ -67,7 +76,7 @@ npm run check-data   # only reports
 npm run fix-data     # repairs what it can
 ```
 
-This finds the duplicates, and what older versions left wrong: boats that aren't in their competition's cup, old cup names, and biggest fishes with an old captain. `fix-data` repairs those and deletes all but the heaviest of repeated biggest fishes. Repeated boat numbers and users are only listed. Take a backup before it, and start the server again after it to build the indexes.
+This finds the duplicates, and what older versions left wrong: boats that aren't in their competition's cup, old cup names, and biggest fishes with an old captain. `fix-data` repairs those and deletes all but the heaviest of repeated biggest fishes. Repeated boat numbers and users are only listed. These use the real database; `npm run check-data:dev` and `npm run fix-data:dev` do the same to the development one. Take a backup before `fix-data`, and start the server again after it to build the indexes.
 
 ### Tests and linting
 
@@ -92,8 +101,6 @@ GitHub runs all of these on every push, the browser tests against a real MongoDB
 | -------------- | ------------------------------------------------------------------------------------------ |
 | `MONGODB_URI`  | MongoDB connection string                                                                  |
 | `DB`           | Database name                                                                              |
-| `DEV_DB`       | Second database for testing, used when `TESTING=true`                                      |
-| `TESTING`      | `true` to use `DEV_DB` instead of `DB`                                                     |
 | `SECRET`       | Secret for signing auth tokens                                                             |
 | `NODE_ENV`     | `development` or `production` (production needs HTTPS: auth cookies are sent only over it) |
 | `PORT`         | Optional, defaults to 5000                                                                 |
@@ -116,7 +123,8 @@ server/          Express API
   utils/scoring.js points, placements, cup points and status (the only place they are calculated)
   utils/liveUpdates.js  tells the open pages about changes right away (Server-Sent Events)
   utils/inTurn.js  makes the changes to one competition one at a time
-  scripts/         npm run check-data and fix-data
+  scripts/         npm run check-data, fix-data and copy-data
+  dev.env          settings of npm run dev; the real ones are in .env
   models/          Mongoose models
   test/            API tests
 ```
@@ -127,7 +135,6 @@ If I would start this project from 0 right now, I would probably use Go for the 
 
 ## Todo (if I want to dedicate more time on this)
 
-- Local database for development
 - More time on API design
 - Remove remaining duplicate code
 - Faster first load

@@ -2,20 +2,20 @@ const mongoose = require("mongoose");
 const app = require("./app");
 const { migrateCompetitions } = require("./utils/recompute");
 const { buildIndexes } = require("./utils/indexes");
+const { databaseFrom } = require("./utils/database");
 
-const url = process.env.MONGODB_URI;
-const db = process.env.TESTING === "true" ? process.env.DEV_DB : process.env.DB;
+const { uri, dbName, label } = databaseFrom(process.env);
 
 mongoose
-  .connect(url, { dbName: db })
+  .connect(uri, { dbName })
   .then(async () => {
-    console.log(`Database connected successfully!`);
+    console.log(`Connected to the database ${label}`);
     await buildIndexes();
     const migrated = await migrateCompetitions();
     if (migrated) console.log(`Moved ${migrated} competitions to status`);
   })
   .catch((error) => {
-    console.log(`Unable to connect with the database ${error}`);
+    console.log(`Unable to connect to the database ${label}: ${error}`);
   });
 
 // A rejected promise nobody awaited must not take the whole server down

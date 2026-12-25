@@ -137,8 +137,11 @@ test("a race day from a new competition to public results", async ({
     await page.goto(`/c/${id}/results`);
     await expectStandings(page);
     await page.getByRole("button", { name: "Ei julkinen" }).click();
-    await page.getByLabel("Tulokset ovat julkisia").check();
-    await page.getByLabel("Kilpailu on päättynyt").check();
+    // the switches turn when the server has answered, not at once
+    for (const name of ["Tulokset ovat julkisia", "Kilpailu on päättynyt"]) {
+      await page.getByLabel(name).click();
+      await expect(page.getByLabel(name)).toBeChecked();
+    }
     await expect(page.locator(".publish-menu__btn")).toContainText("Julkinen");
     await expect(page.getByText("Päättynyt", { exact: true })).toBeVisible();
   });
