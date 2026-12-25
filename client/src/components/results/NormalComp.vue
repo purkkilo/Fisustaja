@@ -114,6 +114,11 @@ const columns = computed(() =>
 .normal-comp :deep(th:last-child .v-data-table-header__sort-icon) {
   margin-inline-end: -7px;
 }
+/* numbers: the arrow is before the title */
+.normal-comp
+  :deep(th.v-data-table-column--align-end .v-data-table-header__sort-icon) {
+  margin-inline: -14px 0;
+}
 .cup-points {
   display: inline-block;
   min-width: 32px;
