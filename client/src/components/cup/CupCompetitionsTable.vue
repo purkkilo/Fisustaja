@@ -7,9 +7,10 @@
     :search="search"
     :loading="loading"
     density="comfortable"
+    class="cup-comps"
   >
     <template v-if="!competitions.length" #loading>
-      <SkeletonRows :rows="skeletonRows" :row-height="phone ? 96 : 54" />
+      <SkeletonRows :rows="skeletonRows" :row-height="narrow ? 78 : 54" />
     </template>
     <template #[`item.start_date`]="{ item }">
       <span class="fs-num">{{
@@ -18,35 +19,35 @@
     </template>
     <template #[`item.name`]="{ item }">
       <span class="d-flex flex-column py-2">
-        <strong>{{ item.name }}</strong>
+        <router-link :to="competitionPath(item._id)" class="cup-comps__link">{{
+          item.name
+        }}</router-link>
         <span class="fs-muted text-body-small">{{ item.locality }}</span>
+        <!-- phones: the columns that don't fit -->
+        <span v-if="narrow" class="fs-muted text-body-small fs-num"
+          >{{ formatDateToLocaleDateString(item.start_date) }} · ×
+          {{ item.cup_points_multiplier }}</span
+        >
       </span>
     </template>
     <template #[`item.status`]="{ item }">
-      <v-chip
-        size="small"
-        variant="tonal"
-        :color="item.status === 'final' ? 'results' : undefined"
-        :prepend-icon="
-          item.status === 'final' ? 'mdi-trophy' : 'mdi-timer-sand'
-        "
-        :to="publishLink(item)"
-        :title="$t('publish-menu.change')"
-        >{{ item.status === "final" ? $t("yes") : $t("no") }}</v-chip
-      >
+      <span class="cup-comps__chips">
+        <v-chip
+          size="small"
+          variant="tonal"
+          :color="item.status === 'final' ? 'results' : undefined"
+          :prepend-icon="
+            item.status === 'final' ? 'mdi-trophy' : 'mdi-timer-sand'
+          "
+          :to="publishLink(item)"
+          :title="$t('publish-menu.change')"
+          >{{ finishedText(item) }}</v-chip
+        >
+        <PublicChip v-if="narrow" :item="item" :to="publishLink(item)" />
+      </span>
     </template>
     <template #[`item.isPublic`]="{ item }">
-      <v-chip
-        size="small"
-        variant="tonal"
-        :color="item.isPublic ? 'signing' : undefined"
-        :prepend-icon="item.isPublic ? 'mdi-earth' : 'mdi-lock-outline'"
-        :to="publishLink(item)"
-        :title="$t('publish-menu.change')"
-        >{{
-          item.isPublic ? $t("dashboard.public") : $t("dashboard.private")
-        }}</v-chip
-      >
+      <PublicChip :item="item" :to="publishLink(item)" />
     </template>
     <template #[`item.cup_points_multiplier`]="{ item }">
       <span class="fs-num font-weight-bold"
@@ -57,11 +58,13 @@
       <v-btn
         variant="text"
         color="weighing"
-        append-icon="mdi-arrow-right"
+        icon="mdi-arrow-right"
+        density="comfortable"
         :disabled="loading"
         :to="competitionPath(item._id)"
-        >{{ $t("dashboard.open") }}</v-btn
-      >
+        :title="$t('dashboard.open')"
+        :aria-label="`${$t('dashboard.open')}: ${item.name}`"
+      />
     </template>
   </v-data-table>
 </template>
@@ -70,6 +73,7 @@
 import { computed } from "vue";
 import { useI18n } from "vue-i18n";
 import { useDisplay } from "vuetify";
+import PublicChip from "./PublicChip.vue";
 import SkeletonRows from "../skeleton/SkeletonRows.vue";
 import { formatDateToLocaleDateString } from "@/utils/format";
 import { competitionPath } from "@/utils/routes";
@@ -85,14 +89,62 @@ const publishLink = (item) =>
   competitionPath(item._id, "overview", { publish: 1 });
 
 const { t } = useI18n();
-const { smAndDown: phone } = useDisplay();
+const { smAndDown: narrow } = useDisplay();
 
-const columns = computed(() => [
-  { key: "start_date", title: t("date") },
-  { key: "name", title: t("name") },
-  { key: "status", title: t("ended"), width: 110 },
-  { key: "isPublic", title: t("public"), width: 110 },
-  { key: "cup_points_multiplier", title: t("overview-page.cup-multiplier") },
-  { key: "choose", title: "", sortable: false, align: "end" },
-]);
+// "yes" under the heading "Finished"; on phones the heading is "Status"
+const finishedText = (item) => {
+  const finished = item.status === "final";
+  if (narrow.value) return t(finished ? "ended" : "cup-page.unfinished");
+  return t(finished ? "yes" : "no");
+};
+
+const columns = computed(() => {
+  const open = { key: "choose", title: "", sortable: false, align: "end" };
+  if (narrow.value) {
+    return [
+      { key: "name", title: t("name") },
+      { key: "status", title: t("dashboard.col-status") },
+      open,
+    ];
+  }
+  return [
+    { key: "start_date", title: t("dashboard.col-date") },
+    { key: "name", title: t("name") },
+    { key: "status", title: t("ended") },
+    { key: "isPublic", title: t("public") },
+    { key: "cup_points_multiplier", title: t("cup-page.multiplier") },
+    open,
+  ];
+});
 </script>
+
+<style scoped>
+/* six columns fit next to the side panel */
+.cup-comps :deep(th),
+.cup-comps :deep(td) {
+  padding-inline: 12px;
+}
+.cup-comps :deep(th:first-child),
+.cup-comps :deep(td:first-child) {
+  padding-left: 24px;
+}
+.cup-comps__link {
+  color: inherit;
+  font-weight: 700;
+  text-decoration: none;
+}
+.cup-comps__link:hover {
+  text-decoration: underline;
+}
+.cup-comps__link:focus-visible {
+  outline: 3px solid rgb(var(--v-theme-primary));
+  outline-offset: 2px;
+  border-radius: 4px;
+}
+.cup-comps__chips {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 6px;
+}
+</style>

@@ -129,12 +129,19 @@
               :search="signeeSearch || ''"
               :loading="saving || loading"
               density="comfortable"
+              class="cup__boats"
             >
               <template v-if="!signees.length" #loading>
-                <SkeletonRows :rows="expected.boats" />
+                <SkeletonRows
+                  :rows="expected.boats"
+                  :row-height="narrow ? 77 : 54"
+                />
               </template>
               <template #[`item.boat_number`]="{ item }">
                 <span class="cup__boat fs-num">{{ item.boat_number }}</span>
+              </template>
+              <template v-if="narrow" #[`item.captain_name`]="{ item }">
+                <BoatCell :boat="item" />
               </template>
               <template #[`item.temp_captain_name`]="{ item }">
                 <MatesCell :boat="item" />
@@ -266,12 +273,14 @@
 import { computed, defineAsyncComponent, ref, watch } from "vue";
 import { useI18n } from "vue-i18n";
 import { useRoute, useRouter } from "vue-router";
+import { useDisplay } from "vuetify";
 import { useQueryTab } from "@/composables/useQueryTab";
 import { rememberCup } from "@/utils/routes";
 import { confirm } from "@/plugins/alerts";
 import { useCupOverview } from "@/composables/useCupOverview";
 import PdfSettingsDialog from "../components/PdfSettingsDialog.vue";
 import CupPoints from "../components/CupPoints.vue";
+import BoatCell from "../components/cup/BoatCell.vue";
 import CupCompetitionsTable from "../components/cup/CupCompetitionsTable.vue";
 import MatesCell from "../components/signing/MatesCell.vue";
 import { matesText } from "@/utils/signees";
@@ -391,17 +400,39 @@ const subtitle = computed(() =>
     : "",
 );
 
-const signeeColumns = computed(() => [
-  { key: "boat_number", title: t("boat-number-short"), width: 80 },
-  { key: "captain_name", title: t("captain-name") },
-  {
-    key: "temp_captain_name",
-    title: t("temp-captain-name"),
-    value: matesText, // the search finds the crew too
-  },
-  { key: "locality", title: t("locality-team") },
-  { key: "actions", title: "", sortable: false, align: "end" },
-]);
+const { smAndDown: narrow } = useDisplay();
+const signeeColumns = computed(() => {
+  const number = {
+    key: "boat_number",
+    title: t("boat-number-short"),
+    width: 80,
+  };
+  const actions = { key: "actions", title: "", sortable: false, align: "end" };
+  if (narrow.value) {
+    return [
+      number,
+      {
+        key: "captain_name",
+        title: t("captain-name"),
+        // the search finds everything in the cell
+        value: (boat) =>
+          [boat.captain_name, matesText(boat), boat.locality].join(" "),
+      },
+      actions,
+    ];
+  }
+  return [
+    number,
+    { key: "captain_name", title: t("captain-name") },
+    {
+      key: "temp_captain_name",
+      title: t("temp-captain-name"),
+      value: matesText, // the search finds the crew too
+    },
+    { key: "locality", title: t("locality-team") },
+    actions,
+  ];
+});
 
 watch(cup, (c) => {
   cupName.value = c?.name ?? "";
@@ -478,6 +509,15 @@ watch(
 }
 .cup__search {
   width: 220px;
+}
+/* five columns fit next to the side panel */
+.cup__boats :deep(th),
+.cup__boats :deep(td) {
+  padding-inline: 9px;
+}
+.cup__boats :deep(th:first-child),
+.cup__boats :deep(td:first-child) {
+  padding-left: 24px;
 }
 .cup__boat {
   display: inline-flex;

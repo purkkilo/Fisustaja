@@ -548,6 +548,8 @@
     "copied": "Asetukset kopioitu kilpailusta {name}. Tarkista kalat ja kertoimet."
   },
   "cup-page": {
+    "multiplier": "Kerroin",
+    "unfinished": "Kesken",
     "views": "Cupin näkymät",
     "boats": "Cupin veneet",
     "details": "Cupin tiedot",

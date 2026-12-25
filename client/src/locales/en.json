@@ -548,6 +548,8 @@
     "copied": "Settings copied from {name}. Check the fish and multipliers."
   },
   "cup-page": {
+    "multiplier": "Multiplier",
+    "unfinished": "Unfinished",
     "views": "Cup views",
     "boats": "Cup boats",
     "details": "Cup details",

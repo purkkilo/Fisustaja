@@ -25,10 +25,11 @@
       item-value="_id"
       hover
       density="comfortable"
+      :class="{ 'comps__table--narrow': narrow }"
       @click:row="(event, { item }) => emit('open', item)"
     >
       <template v-if="!competitions.length" #loading>
-        <SkeletonRows :rows="skeletonRows" :row-height="phone ? 75 : 54" />
+        <SkeletonRows :rows="skeletonRows" :row-height="narrow ? 78 : 54" />
       </template>
       <template #[`item.name`]="{ item }">
         <div class="py-2">
@@ -40,6 +41,10 @@
             >{{ item.name }}</router-link
           >
           <div class="fs-muted text-body-small">{{ item.locality }}</div>
+          <!-- phones: the columns that don't fit -->
+          <div v-if="narrow" class="fs-muted text-body-small fs-num">
+            {{ dateAndCup(item) }}
+          </div>
         </div>
       </template>
       <template #[`item.start_date`]="{ item }">
@@ -80,18 +85,36 @@ defineProps({
 });
 const emit = defineEmits(["open"]);
 const { t, locale } = useI18n();
-const { smAndDown: phone } = useDisplay();
+const { smAndDown: narrow } = useDisplay();
 const search = ref("");
-
-const headers = computed(() => [
-  { key: "name", title: t("dashboard.col-competition") },
-  { key: "start_date", title: t("dashboard.col-date") },
-  { key: "cup_name", title: t("dashboard.col-cup") },
-  { key: "status", title: t("dashboard.col-status"), sortable: false },
-]);
 
 const formatDate = (d) =>
   new Date(d).toLocaleDateString(locale.value === "fi" ? "fi-FI" : "en-GB");
+const dateAndCup = (item) =>
+  [formatDate(item.start_date), item.isCupCompetition && item.cup_name]
+    .filter(Boolean)
+    .join(" · ");
+
+const headers = computed(() => {
+  const name = { key: "name", title: t("dashboard.col-competition") };
+  const status = {
+    key: "status",
+    title: t("dashboard.col-status"),
+    sortable: false,
+  };
+  if (narrow.value) {
+    // the search finds everything in the cell
+    const value = (item) =>
+      [item.name, item.locality, dateAndCup(item)].join(" ");
+    return [{ ...name, value }, status];
+  }
+  return [
+    name,
+    { key: "start_date", title: t("dashboard.col-date") },
+    { key: "cup_name", title: t("dashboard.col-cup") },
+    status,
+  ];
+});
 </script>
 
 <style scoped>
@@ -109,6 +132,16 @@ const formatDate = (d) =>
   .comps__search {
     flex-basis: 100%;
   }
+}
+/* phones: the box has its own padding, so the cells need none at the edges */
+.comps__table--narrow :deep(:is(th, td):first-child) {
+  padding-left: 0;
+}
+.comps__table--narrow :deep(:is(th, td):last-child) {
+  padding-right: 0;
+}
+.comps__table--narrow :deep(:is(th, td)) {
+  padding-inline: 8px;
 }
 .comps :deep(tbody tr) {
   cursor: pointer;
