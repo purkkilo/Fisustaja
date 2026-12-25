@@ -10,12 +10,15 @@
         :is-team-competition="isTeamCompetition"
         :selected-id="selectedId"
         :clash-number="clashState.clash?.boat_number ?? null"
+        :locked="locked"
         @select="openSignee"
         @export="exportCsv"
         @import="importOpen = true"
         @refresh="refresh"
       />
+      <!-- what was typed stays, and is back when the competition is opened -->
       <SigneeForm
+        v-if="!locked"
         id="signee-form"
         v-model:form="form"
         class="signing__form"
@@ -63,6 +66,7 @@ import {
   signeeFormChanged,
   signeeToForm,
 } from "@/utils/signees";
+import { isFinal } from "@/utils/competitionStatus";
 import { downloadCsv, toCsv } from "@/utils/csv";
 import ErrorList from "../components/ErrorList.vue";
 import SigneeForm from "../components/signing/SigneeForm.vue";
@@ -101,6 +105,9 @@ const savedForm = ref(emptySigneeForm());
 const replaceTarget = ref(null);
 const errors = ref([]);
 const notification = ref(null);
+
+// finished: the boats can only be looked at
+const locked = computed(() => isFinal(store.competition));
 
 const editing = computed(() =>
   selectedId.value ? findById(selectedId.value) : null,
@@ -184,6 +191,7 @@ function searchCup() {
 
 /** Opens a boat in the form, unless the user stays with unsaved changes. */
 async function openSignee(signee) {
+  if (locked.value) return;
   if (signee._id !== selectedId.value) {
     if (!(await confirmDiscard())) return;
     fillForm(signee, null);

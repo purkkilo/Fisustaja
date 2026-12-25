@@ -3,8 +3,8 @@
   <div class="fs-page settings">
     <Teleport defer :to="HEADER_ACTIONS">
       <v-btn
-        v-if="!editing"
-        :disabled="!competition"
+        v-if="!shownForm"
+        :disabled="!competition || locked"
         variant="outlined"
         prepend-icon="mdi-pencil"
         @click="startEditing"
@@ -15,7 +15,7 @@
     <SkeletonPanel v-if="loading && !competition" :rows="9" />
 
     <!-- Saved settings -->
-    <div v-else-if="competition && !editing" class="settings__grid">
+    <div v-else-if="competition && !shownForm" class="settings__grid">
       <FsSection
         class="settings__main"
         icon="mdi-information-outline"
@@ -53,6 +53,7 @@
             variant="outlined"
             prepend-icon="mdi-delete-forever-outline"
             :loading="updating"
+            :disabled="locked"
             @click="askDelete"
             >{{ $t("button.delete-comp") }}</v-btn
           >
@@ -62,7 +63,7 @@
 
     <!-- Edit form -->
     <form
-      v-else-if="competition && editing"
+      v-else-if="competition && shownForm"
       class="settings__form"
       @submit.prevent="saveSettings"
     >
@@ -161,9 +162,11 @@
 </template>
 
 <script setup>
+import { computed } from "vue";
 import { useI18n } from "vue-i18n";
 import { useRoute, useRouter } from "vue-router";
 import { confirm } from "@/plugins/alerts";
+import { isFinal } from "@/utils/competitionStatus";
 import { useRules } from "@/composables/useRules";
 import { useCompetitionSettings } from "@/composables/useCompetitionSettings";
 import { useUnsavedChanges } from "@/composables/useUnsavedChanges";
@@ -218,6 +221,10 @@ const {
   remove,
 } = useCompetitionSettings();
 useUnsavedChanges(hasUnsaved);
+// finished: the settings can only be looked at. A form that was open comes
+// back when the competition is opened.
+const locked = computed(() => isFinal(competition.value));
+const shownForm = computed(() => editing.value && !locked.value);
 
 async function saveSettings() {
   if (await save(t)) notify("notification.updated");

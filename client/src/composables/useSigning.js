@@ -113,8 +113,8 @@ export function useSigning() {
     } catch (err) {
       console.error(err.response?.data?.error || err.message);
       const error = signeeSaveError(err);
-      // someone else took the number: show their boat in the list
-      if (error === "errors.number-used") {
+      // someone else took the number, or finished the competition: show it
+      if (["errors.number-used", "lock.refused"].includes(error)) {
         saving.value = false;
         await load(comp._id, { quiet: true });
       }

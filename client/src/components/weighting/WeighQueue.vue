@@ -48,7 +48,7 @@
       </p>
     </div>
     <v-btn
-      v-if="onWater.length"
+      v-if="onWater.length && !locked"
       variant="outlined"
       :loading="saving"
       @click="emit('all-returned')"
@@ -104,6 +104,8 @@ const props = defineProps({
   returned: { type: Array, default: () => [] },
   selectedId: { type: String, default: null },
   saving: Boolean,
+  // the competition is finished
+  locked: Boolean,
 });
 const emit = defineEmits(["select", "all-returned"]);
 

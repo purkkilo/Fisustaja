@@ -50,11 +50,14 @@
             hide-details
             @update:model-value="setFinished"
           />
-          <span class="fs-muted text-body-medium">{{
-            competition.isTest
-              ? $t("test-mark.not-counted")
-              : $t("settings-page.finished-help")
-          }}</span>
+          <span class="fs-muted text-body-medium"
+            >{{
+              competition.isTest
+                ? $t("test-mark.not-counted")
+                : $t("settings-page.finished-help")
+            }}
+            {{ $t("lock.finish-help") }}</span
+          >
         </div>
         <ShareLinkButton
           :to="{ name: 'PublicResults', params: { id: competition._id } }"

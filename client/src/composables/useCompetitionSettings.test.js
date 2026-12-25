@@ -102,6 +102,19 @@ describe("useCompetitionSettings: fish species", () => {
     expect(store.competition).toMatchObject({ isTest: true, isPublic: false });
   });
 
+  it("shows a competition that was finished on another laptop", async () => {
+    vi.spyOn(console, "error").mockImplementation(() => {});
+    CompetitionService.updateCompetition.mockRejectedValueOnce({
+      response: { status: 409, data: { code: "competition-locked" } },
+    });
+    settings.startEditing();
+    settings.name.value = "Toinen";
+    expect(await settings.save(t)).toBe(false);
+    expect(store.competition.status).toBe("final");
+    // what was typed is there when the competition is opened
+    expect(settings.name.value).toBe("Toinen");
+  });
+
   it("knows when the form has unsaved changes", () => {
     settings.startEditing();
     expect(settings.hasUnsaved.value).toBe(false);

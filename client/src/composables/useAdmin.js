@@ -89,8 +89,7 @@ export function useAdmin() {
         (c) => c._id !== competition._id,
       );
     } catch (err) {
-      console.error(err.message);
-      notify("errors.something-wrong");
+      toast.failed(err, "errors.something-wrong");
     } finally {
       deleting.value = false;
     }

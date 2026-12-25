@@ -1,7 +1,7 @@
 import { computed, ref } from "vue";
 import FishService from "@/services/FishService";
 import ResultService from "@/services/ResultService";
-import { toast } from "@/composables/useToast";
+import { isLockedError, toast } from "@/composables/useToast";
 
 // Weighings on their way to the server. One that gets no answer waits here
 // and is sent again until it gets through, also after the page is reloaded
@@ -12,7 +12,8 @@ import { toast } from "@/composables/useToast";
 //   weighing: { fishes } | { returned: false },
 //   biggest: [{ fish_id, weight, name }],
 //   expected: weighings of the boat this laptop knows about,
-//   state: "waiting" | "conflict" (weighed elsewhere) | "failed",
+//   state: "waiting" | "conflict" (weighed elsewhere) | "failed" |
+//     "locked" (the competition was finished: sent when it is opened),
 //   theirs: the other laptop's result, on a conflict }
 
 const PREFIX = "weighing:";
@@ -134,6 +135,7 @@ async function flush() {
         if (isCurrent(item)) {
           if (!isTemporary(err)) changes.value++;
           if (isConflict(err)) put(conflictOf(item, err));
+          else if (isLockedError(err)) put({ ...item, state: "locked" });
           else if (!isTemporary(err)) put({ ...item, state: "failed" });
           else put(item); // what was sent of it isn't sent again
         }
@@ -212,6 +214,17 @@ function useMine(item) {
   return flush();
 }
 
+/** The competition was opened again: send the weighings that it refused. */
+function sendLocked(competitionId) {
+  const locked = items.value.filter(
+    (i) => i.state === "locked" && i.competition_id === competitionId,
+  );
+  if (!locked.length) return Promise.resolve();
+  for (const item of locked) put({ ...item, state: "waiting" });
+  changes.value++;
+  return flush();
+}
+
 /** Forget an item that can't be saved, or that the other laptop's replaces. */
 function discard(item) {
   remove(item);
@@ -246,6 +259,7 @@ export function useWeighingOutbox() {
     submit,
     flush,
     useMine,
+    sendLocked,
     discard,
     setUser,
   };

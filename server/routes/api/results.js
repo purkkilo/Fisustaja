@@ -20,6 +20,11 @@ const { inTurn } = require("../../utils/inTurn");
 const { notifyChange } = require("../../utils/liveUpdates");
 const { namePatterns, searchByName } = require("../../utils/nameSearch");
 const { requireParentCompetitionAccess } = require("../../utils/ownership");
+const {
+  isLocked,
+  failLocked,
+  requireOpenCompetition,
+} = require("../../utils/lock");
 const router = express.Router();
 const Result = require("../../models/Result");
 const Fish = require("../../models/Fish");
@@ -98,11 +103,7 @@ router.post("/", requireAuth, (req, res, next) => {
   }
 
   return inTurn(competitionId, async () => {
-    const competition = await requireParentCompetitionAccess(
-      req,
-      res,
-      competitionId,
-    );
+    const competition = await requireOpenCompetition(req, res, competitionId);
     if (!competition) return;
 
     const numbers = req.body.map((item) => item.boat_number);
@@ -138,7 +139,7 @@ router.put("/:id/update", requireAuth, async (req, res, next) => {
     const { update, error } = sanitizeUpdate(req.body, PROTECTED);
 
     return await inTurn(found.competition_id, async () => {
-      const competition = await requireParentCompetitionAccess(
+      const competition = await requireOpenCompetition(
         req,
         res,
         found.competition_id,
@@ -209,11 +210,7 @@ router.put("/update-many", requireAuth, async (req, res, next) => {
     }
 
     return await inTurn(competitionId, async () => {
-      const competition = await requireParentCompetitionAccess(
-        req,
-        res,
-        competitionId,
-      );
+      const competition = await requireOpenCompetition(req, res, competitionId);
       if (!competition) return;
       if (Object.keys(update).length) {
         await Result.updateMany({ _id: { $in: objectIds } }, update);
@@ -304,6 +301,9 @@ function replaces(saved, changes, expected) {
  * one from another laptop isn't replaced: the answer is a 409 with the code
  * "weighed-elsewhere" and the saved result. `waited` is how many ms ago the
  * boat was weighed, when there was no connection.
+ *
+ * In a finished competition only the weighing that is already saved is
+ * accepted; others are a 409 with the code "competition-locked".
  * Answers { success, result, status }.
  */
 router.put("/:id/weigh", requireAuth, async (req, res, next) => {
@@ -324,6 +324,13 @@ router.put("/:id/weigh", requireAuth, async (req, res, next) => {
         found.weighed_at,
       );
       if (error) return fail(res, 400, error);
+      if (isLocked(competition)) {
+        // it may have been saved before, and only the answer got lost
+        const saved = await Result.findById(found._id);
+        return saved && weighingKey(saved) === weighingKey(changes)
+          ? ok(res, { success: true, result: saved, status: "final" })
+          : failLocked(res);
+      }
       if (Array.isArray(req.body.expected)) {
         // what is saved now, not before waiting for this turn
         const saved = await Result.findById(found._id);
@@ -354,7 +361,7 @@ router.delete("/:id", requireAuth, async (req, res, next) => {
     if (!found) return;
 
     return await inTurn(found.competition_id, async () => {
-      const competition = await requireParentCompetitionAccess(
+      const competition = await requireOpenCompetition(
         req,
         res,
         found.competition_id,

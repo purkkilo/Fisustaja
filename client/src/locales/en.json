@@ -611,6 +611,18 @@
     "by-competition-lead": "Each competition's catch in kilograms, split by species."
   },
   "undo": "Undo",
+  "lock": {
+    "title": "The competition is finished and locked",
+    "text": "Boats, weighings and settings can be changed after opening it.",
+    "open": "Open the competition",
+    "open-help": "It can be edited again, and isn't counted in the cup standings until it is finished again.",
+    "finish": "Finish the competition",
+    "finish-help": "A finished competition is locked until it is opened.",
+    "unweighed": "{n} boat hasn't been weighed yet. Finish the competition anyway? It will be locked. | {n} boats haven't been weighed yet. Finish the competition anyway? It will be locked.",
+    "refused": "Not saved: the competition is finished and locked. Open it first.",
+    "waiting-title": "{n} weighing arrived after the competition was finished | {n} weighings arrived after the competition was finished",
+    "waiting-text": "Boats: {boats}. They are kept on this computer and sent when the competition is opened."
+  },
   "test-mark": {
     "chip": "Test",
     "competition": "Test competition",

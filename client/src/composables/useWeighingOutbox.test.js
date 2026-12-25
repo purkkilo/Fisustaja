@@ -85,6 +85,28 @@ describe("useWeighingOutbox", () => {
     expect(sent()).toHaveLength(2);
   });
 
+  it("keeps the ones a finished competition refused until it is opened", async () => {
+    ResultService.weigh.mockRejectedValue(offline);
+    await outbox.submit(entry(1, grams(500)));
+    ResultService.weigh.mockRejectedValue(
+      failure(409, { code: "competition-locked" }),
+    );
+    await later();
+    expect(boats()).toEqual([[1, "locked"]]);
+    const calls = sent().length;
+    await later();
+    expect(sent()).toHaveLength(calls); // not again before it is opened
+
+    outbox.setUser(null);
+    outbox.setUser("u1"); // a reload
+    ResultService.weigh.mockReset().mockResolvedValue({ result: {} });
+    await outbox.sendLocked("another");
+    expect(boats()).toEqual([[1, "locked"]]);
+    await outbox.sendLocked("c1");
+    expect(sent()).toEqual([["b1", 500]]);
+    expect(boats()).toEqual([]);
+  });
+
   it("sends them after a reload, only for the same user", async () => {
     ResultService.weigh.mockRejectedValue(offline);
     await outbox.submit(entry(1, grams(500)));

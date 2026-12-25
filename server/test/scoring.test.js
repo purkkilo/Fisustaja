@@ -217,9 +217,9 @@ test("finishing and reopening a competition", async () => {
       body: { final },
     });
   assert.equal((await finish(true)).body.status, "final");
-  // weighing a correction keeps it final
-  assert.equal((await weigh(boat2, { fishes: [] })).body.status, "final");
-  assert.equal((await finish(false)).body.status, "all-in");
+  // locked: see lock.test.js
+  assert.equal((await weigh(boat2, { fishes: [] })).statusCode, 409);
+  assert.equal((await finish(false)).body.status, "weighing");
   assert.equal((await finish("yes")).statusCode, 400);
 });
 

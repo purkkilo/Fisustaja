@@ -136,13 +136,13 @@ const routes = [
       {
         path: "signing",
         name: "Signing",
-        meta: { title: "steps.signing" },
+        meta: { title: "steps.signing", changes: true },
         component: () => import("../views/Signing.vue"),
       },
       {
         path: "weighing",
         name: "Weighting",
-        meta: { title: "steps.weighing" },
+        meta: { title: "steps.weighing", changes: true },
         component: () => import("../views/Weighting.vue"),
       },
       {
@@ -154,7 +154,7 @@ const routes = [
       {
         path: "settings",
         name: "CompSettings",
-        meta: { title: "steps.settings" },
+        meta: { title: "steps.settings", changes: true },
         component: () => import("../views/CompSettings.vue"),
       },
     ],

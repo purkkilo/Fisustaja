@@ -150,6 +150,8 @@
 }
 
 .swal2-container.fs-swal-container {
+  /* above Vuetify's open menus and dialogs (from 2000 up) */
+  z-index: 3000;
   backdrop-filter: blur(2px);
 }
 

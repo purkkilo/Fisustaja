@@ -12,6 +12,7 @@
         :returned="returnedSorted"
         :selected-id="selectedBoat?._id ?? null"
         :saving="saving"
+        :locked="locked"
         @select="pick"
         @all-returned="allReturnedClicked"
       />
@@ -36,7 +37,7 @@
 
           <form class="boat__body" @submit.prevent="saveAndNext">
             <v-alert
-              v-if="selectedBoat.returned"
+              v-if="selectedBoat.returned && !locked"
               type="info"
               variant="tonal"
               density="compact"
@@ -58,11 +59,12 @@
                 :multiplier="w.multiplier"
                 :minsize="w.minsize"
                 :input-id="i === 0 ? 'first-weight' : undefined"
-                :disabled="saving"
+                :disabled="saving || locked"
               />
             </div>
 
             <BiggestFishForm
+              v-if="!locked"
               v-model:fish-name="biggestFishName"
               v-model:weight="biggestFishWeight"
               :fishes="competition?.fishes ?? []"
@@ -71,7 +73,7 @@
               :disabled="saving"
             />
 
-            <div class="d-flex flex-wrap ga-2">
+            <div v-if="!locked" class="d-flex flex-wrap ga-2">
               <v-btn
                 type="submit"
                 color="weighing"
@@ -96,10 +98,10 @@
                 prepend-icon="mdi-close"
                 :disabled="saving"
                 @click="clear"
-                >{{ $t("cancel") }}</v-btn
+                >{{ locked ? $t("close") : $t("cancel") }}</v-btn
               >
               <v-btn
-                v-if="selectedBoat.returned"
+                v-if="selectedBoat.returned && !locked"
                 variant="outlined"
                 color="error"
                 prepend-icon="mdi-arrow-u-left-top"
@@ -134,6 +136,7 @@ import { useRoute } from "vue-router";
 import { useWeighting } from "@/composables/useWeighting";
 import { useUnsavedChanges } from "@/composables/useUnsavedChanges";
 import { crewText } from "@/utils/signees";
+import { isFinal } from "@/utils/competitionStatus";
 import { useLiveCompetition } from "@/composables/useLiveCompetition";
 import SkeletonPanel from "../components/skeleton/SkeletonPanel.vue";
 import WeighQueue from "../components/weighting/WeighQueue.vue";
@@ -172,6 +175,8 @@ const {
   markAllReturned,
 } = useWeighting();
 const { confirmDiscard } = useUnsavedChanges(hasUnsaved);
+// finished: the catches can only be looked at
+const locked = computed(() => isFinal(competition.value));
 
 const byNumber = (a, b) => Number(a.boat_number) - Number(b.boat_number);
 const onWaterSorted = computed(() => [...stillOnWater.value].sort(byNumber));

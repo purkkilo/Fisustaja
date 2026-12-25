@@ -1,6 +1,10 @@
 <template>
   <!-- Signed boats; a row opens that boat in the form -->
-  <section aria-labelledby="signed-title" class="fs-panel signed">
+  <section
+    aria-labelledby="signed-title"
+    class="fs-panel signed"
+    :class="{ 'signed--locked': locked }"
+  >
     <div class="signed__head">
       <h2 id="signed-title">
         {{ $t("signing-page.signed") }}
@@ -16,6 +20,7 @@
         class="signed__search"
       />
       <v-btn
+        v-if="!locked"
         variant="outlined"
         prepend-icon="mdi-file-upload-outline"
         @click="emit('import')"
@@ -47,12 +52,16 @@
       item-value="_id"
       density="comfortable"
       class="fs-tight"
-      hover
+      :hover="!locked"
       @click:row="(event, { item }) => emit('select', item)"
     >
       <template #[`item.boat_number`]="{ item }">
         <!-- the row works by mouse, this button by keyboard too -->
+        <span v-if="locked" class="signed__number fs-num">{{
+          item.boat_number
+        }}</span>
         <button
+          v-else
           type="button"
           class="signed__number fs-num"
           :aria-label="
@@ -76,7 +85,7 @@
         <span class="fs-muted">{{ $t("comp-overview.no-signees") }}</span>
       </template>
     </v-data-table>
-    <span class="fs-muted text-body-small">{{
+    <span v-if="!locked" class="fs-muted text-body-small">{{
       $t("signing-page.row-hint")
     }}</span>
   </section>
@@ -94,6 +103,8 @@ const props = defineProps({
   signees: { type: Array, default: () => [] },
   loading: Boolean,
   isTeamCompetition: Boolean,
+  // the competition is finished: no boat can be opened
+  locked: Boolean,
   // _id of the boat open in the form
   selectedId: { type: String, default: null },
   // boat number of a boat the form's number clashes with
@@ -210,10 +221,13 @@ function rowProps({ item }) {
   font-weight: 700;
   cursor: pointer;
 }
+span.signed__number {
+  cursor: default;
+}
 .signed__number:focus-visible {
   outline: 3px solid rgb(var(--v-theme-primary));
 }
-.signed :deep(tbody tr) {
+.signed:not(.signed--locked) :deep(tbody tr) {
   cursor: pointer;
 }
 .signed :deep(.signed__row--selected) {

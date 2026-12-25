@@ -20,6 +20,7 @@
       </v-alert>
     </div>
     <template v-else>
+      <LockedBar v-if="isFinal(competition) && route.meta.changes" />
       <UnsentWeighings :competition="competition" />
       <router-view :key="id" />
     </template>
@@ -36,6 +37,8 @@ import CompetitionHeader from "@/components/layout/CompetitionHeader.vue";
 import UnsentWeighings from "@/components/weighting/UnsentWeighings.vue";
 import CompetitionPageSkeleton from "@/components/skeleton/CompetitionPageSkeleton.vue";
 import { usePageTitle } from "@/composables/usePageTitle";
+import LockedBar from "@/components/layout/LockedBar.vue";
+import { isFinal } from "@/utils/competitionStatus";
 import { rememberCompetition } from "@/utils/routes";
 
 defineOptions({ name: "CompetitionLayout" });

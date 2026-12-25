@@ -12,7 +12,7 @@ import {
 } from "@/utils/competition";
 import constants from "@/data/constants";
 import { forgetCompetition } from "@/utils/routes";
-import { toast } from "@/composables/useToast";
+import { isLockedError, toast } from "@/composables/useToast";
 
 const copy = (value) => JSON.parse(JSON.stringify(value));
 
@@ -254,7 +254,11 @@ export function useCompetitionSettings() {
       editing.value = false;
       return true;
     } catch (err) {
-      showError(err.message);
+      if (isLockedError(err)) {
+        // finished on another laptop: the page shows it instead of the form
+        competition.value.status = "final";
+        toast.failed(err);
+      } else showError(err.message);
       return false;
     } finally {
       loading.value = false;

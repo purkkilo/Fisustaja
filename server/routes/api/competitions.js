@@ -23,6 +23,7 @@ const { recomputeCompetition } = require("../../utils/recompute");
 const { cupIdOf, moveToCup } = require("../../utils/copies");
 const { addToCup } = require("../../utils/cupBoats");
 const { withTestMark, inTestCup, markUpdate } = require("../../utils/testMark");
+const { isLocked, failLocked } = require("../../utils/lock");
 const { inTurn } = require("../../utils/inTurn");
 const {
   listen,
@@ -145,6 +146,10 @@ router.put("/:id/update", requireAuth, (req, res, next) =>
       ...SERVER_OWNED,
     ]);
     if (error) return fail(res, 400, error);
+    const onlyPublishing = Object.values(update).every((changes) =>
+      Object.keys(changes).every((key) => key === "isPublic"),
+    );
+    if (isLocked(competition) && !onlyPublishing) return failLocked(res);
     const link = await requireCupLink(req, res, updatedValue(update, "cup_id"));
     if (!link) return;
     if (!Object.keys(update).length) return mutated(res);
@@ -186,6 +191,7 @@ router.put("/:id/replace", requireAuth, (req, res, next) =>
     const competition = await requireCompetitionAccess(req, res, req.params.id);
     if (!competition) return;
 
+    if (isLocked(competition)) return failLocked(res);
     const link = await requireCupLink(req, res, req.body?.cup_id);
     if (!link) return;
     const replacement = withTestMark(
@@ -212,7 +218,7 @@ router.put("/:id/replace", requireAuth, (req, res, next) =>
 );
 
 /**
- * Finish the competition ({ final: true }) or open it again ({ final:
+ * Finish (and lock) the competition ({ final: true }) or open it ({ final:
  * false }, the status then follows the boats). Answers { success, status }.
  */
 router.put("/:id/finish", requireAuth, (req, res, next) =>
@@ -243,6 +249,7 @@ router.delete("/:id", requireAuth, (req, res, next) =>
   inTurn(req.params.id, async () => {
     const competition = await requireCompetitionAccess(req, res, req.params.id);
     if (!competition) return;
+    if (isLocked(competition)) return failLocked(res);
 
     const competitionId = String(competition._id);
     await Promise.all([

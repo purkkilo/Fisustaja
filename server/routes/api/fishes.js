@@ -6,6 +6,8 @@ const { isDuplicateKeyError } = require("../../utils/boatNumbers");
 const { cupIdOf } = require("../../utils/copies");
 const { notifyChange } = require("../../utils/liveUpdates");
 const { requireParentCompetitionAccess } = require("../../utils/ownership");
+const { isLocked, failLocked } = require("../../utils/lock");
+const { inTurn } = require("../../utils/inTurn");
 const router = express.Router();
 const Fish = require("../../models/Fish");
 const Result = require("../../models/Result");
@@ -27,13 +29,14 @@ router.get("/", optionalAuth, async (req, res, next) => {
  * Save a boat's biggest fish of a species: { competition_id, boat_number,
  * fish_id, weight }. Replaces the earlier one. Answers the saved fish.
  */
-router.put("/biggest", requireAuth, async (req, res, next) => {
-  try {
-    const { competition_id, boat_number, fish_id, weight } = req.body || {};
-    const grams = Number(weight);
-    if (!Number.isInteger(grams) || grams <= 0) {
-      return fail(res, 400, "Weights must be whole grams");
-    }
+router.put("/biggest", requireAuth, (req, res, next) => {
+  const { competition_id, boat_number, fish_id, weight } = req.body || {};
+  const grams = Number(weight);
+  if (!Number.isInteger(grams) || grams <= 0) {
+    return fail(res, 400, "Weights must be whole grams");
+  }
+
+  return inTurn(competition_id, async () => {
     const competition = await requireParentCompetitionAccess(
       req,
       res,
@@ -50,13 +53,19 @@ router.put("/biggest", requireAuth, async (req, res, next) => {
     });
     if (!boat) return fail(res, 404, "Not found");
 
+    const place = {
+      competition_id: String(competition._id),
+      boat_number: boat.boat_number,
+      fish_id: species.id,
+    };
+    if (isLocked(competition)) {
+      // it may have been saved before, and only the answer got lost
+      const same = await Fish.findOne({ ...place, weight: grams });
+      return same ? ok(res, same) : failLocked(res);
+    }
     const save = () =>
       Fish.findOneAndUpdate(
-        {
-          competition_id: String(competition._id),
-          boat_number: boat.boat_number,
-          fish_id: species.id,
-        },
+        place,
         {
           $set: {
             name: species.name,
@@ -67,16 +76,14 @@ router.put("/biggest", requireAuth, async (req, res, next) => {
         },
         { upsert: true, returnDocument: "after" },
       );
-    // two laptops adding the same fish at once: the second one updates it
+    // another server adding the same fish at once: the second one updates it
     const saved = await save().catch((err) => {
       if (isDuplicateKeyError(err)) return save();
       throw err;
     });
     notifyChange(competition._id);
     return ok(res, saved);
-  } catch (err) {
-    return next(err);
-  }
+  }).catch(next);
 });
 
 module.exports = router;

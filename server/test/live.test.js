@@ -142,16 +142,16 @@ test("fish, finishing and settings count as changes too", async () => {
   });
   assert.equal(fish.statusCode, 200);
   await until(() => screen.changes() === 1);
-  await call(competitions, "PUT", "/:id/finish", {
-    params,
-    cookies: matti,
-    body: { final: true },
-  });
-  await until(() => screen.changes() === 2);
   await call(competitions, "PUT", "/:id/update", {
     params,
     cookies: matti,
     body: { $set: { name: "New name" } },
+  });
+  await until(() => screen.changes() === 2);
+  await call(competitions, "PUT", "/:id/finish", {
+    params,
+    cookies: matti,
+    body: { final: true },
   });
   await until(() => screen.changes() === 3);
 });

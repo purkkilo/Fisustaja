@@ -212,6 +212,89 @@ test("a test competition stays out of the public pages and the cup", async ({
   await expectAccessible(page, "a dashboard with a test");
 });
 
+test("a finished competition is locked until it is opened", async ({
+  page,
+  context,
+}) => {
+  await login(page, users.admin);
+  const { id } = await addCompetition(context.request, "Lukittu kisa");
+  const bar = page.getByText("Kilpailu on päättynyt ja lukittu");
+  const answer = (name) =>
+    page.locator(".fs-swal").getByRole("button", { name }).click();
+  const weights = page.getByLabel("Hauki: paino grammoina");
+  const openBoat = async (n) => {
+    await page.getByLabel("Hae vene").fill(String(n));
+    await page.getByLabel("Hae vene").press("Enter");
+  };
+
+  await test.step("finishing asks about a boat that isn't weighed", async () => {
+    await page.goto(`/c/${id}/weighing`);
+    const menu = page.locator(".publish-menu__btn");
+    const finished = page.getByLabel("Kilpailu on päättynyt", { exact: true });
+    await menu.click();
+    await finished.click();
+    await expect(page.getByText("1 vene on vielä punnitsematta")).toBeVisible();
+    await answer("Peruuta");
+    // answering closes the menu
+    await expect(finished).toBeHidden();
+    await expect(bar).toBeHidden();
+    await menu.click();
+    await expect(finished).not.toBeChecked();
+    await finished.click();
+    await answer("Päätä kilpailu");
+    await expect(bar).toBeVisible();
+  });
+
+  await test.step("the pages can only be looked at", async () => {
+    await page.reload();
+    await openBoat(1);
+    await expect(weights).toHaveValue("1000");
+    await expect(weights).toBeDisabled();
+    await expect(
+      page.getByRole("button", { name: "Tallenna ja seuraava" }),
+    ).toBeHidden();
+    await expectAccessible(page, "locked weighing");
+    await page.goto(`/c/${id}/signing`);
+    await expect(bar).toBeVisible();
+    await expect(page.getByText("Kippari 1")).toBeVisible();
+    await expect(page.locator("#signee-form")).toBeHidden();
+    await expectAccessible(page, "locked signing");
+    await page.goto(`/c/${id}/settings`);
+    for (const name of ["Muokkaa tietoja", "Poista kilpailu"]) {
+      await expect(page.getByRole("button", { name })).toBeDisabled();
+    }
+    await expectAccessible(page, "locked settings");
+  });
+
+  await test.step("a weighing that was late waits for the opening", async () => {
+    await page.getByRole("button", { name: "Avaa kilpailu" }).click();
+    await answer("Avaa kilpailu");
+    await expect(bar).toBeHidden();
+    await page.goto(`/c/${id}/weighing`);
+    await openBoat(4);
+    await context.setOffline(true);
+    await weights.fill("4000");
+    await page.getByRole("button", { name: "Tallenna ja seuraava" }).click();
+    await expect(page.getByText("1 punnitus odottaa")).toBeVisible();
+    // finished on another laptop meanwhile (these requests aren't offline)
+    const finish = (final) =>
+      context.request.put(`/api/competitions/${id}/finish`, {
+        data: { final },
+      });
+    expect((await finish(true)).ok()).toBe(true);
+    await context.setOffline(false);
+    const late = page.getByText("1 punnitus ehti perille vasta");
+    await expect(late).toBeVisible();
+    await expect(bar).toBeVisible();
+    await expectAccessible(page, "a late weighing");
+    // opened on the other laptop
+    expect((await finish(false)).ok()).toBe(true);
+    await expect(late).toBeHidden();
+    await expect(bar).toBeHidden();
+    await expect(page.getByText("Punnitut (4)")).toBeVisible();
+  });
+});
+
 test("the app works with the keyboard", async ({ page, context }) => {
   const errors = watchErrors(context);
   await login(page, users.admin);

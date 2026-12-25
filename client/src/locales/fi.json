@@ -611,6 +611,18 @@
     "by-competition-lead": "Kunkin kilpailun saalis kiloina, jaettuna lajeittain."
   },
   "undo": "Kumoa",
+  "lock": {
+    "title": "Kilpailu on päättynyt ja lukittu",
+    "text": "Veneitä, punnituksia ja asetuksia voi muuttaa, kun kilpailu avataan.",
+    "open": "Avaa kilpailu",
+    "open-help": "Kilpailua voi taas muokata, eikä sitä lasketa cupin pistetilanteeseen ennen kuin se päätetään uudelleen.",
+    "finish": "Päätä kilpailu",
+    "finish-help": "Päättynyt kilpailu on lukittu, kunnes se avataan.",
+    "unweighed": "{n} vene on vielä punnitsematta. Päätetäänkö kilpailu silti? Se lukitaan. | {n} venettä on vielä punnitsematta. Päätetäänkö kilpailu silti? Se lukitaan.",
+    "refused": "Ei tallennettu: kilpailu on päättynyt ja lukittu. Avaa kilpailu ensin.",
+    "waiting-title": "{n} punnitus ehti perille vasta kilpailun päätyttyä | {n} punnitusta ehti perille vasta kilpailun päätyttyä",
+    "waiting-text": "Veneet: {boats}. Ne ovat tallessa tällä koneella ja lähetetään, kun kilpailu avataan."
+  },
   "test-mark": {
     "chip": "Testi",
     "competition": "Testikilpailu",

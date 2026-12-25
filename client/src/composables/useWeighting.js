@@ -5,7 +5,7 @@ import FishService from "@/services/FishService";
 import { useWeighingOutbox } from "@/composables/useWeighingOutbox";
 import { useMainStore } from "@/store";
 import { rankByPoints } from "@/utils/results";
-import { toast } from "@/composables/useToast";
+import { isLockedError, toast } from "@/composables/useToast";
 import { catchPoints, typedCatch, undoWeighing } from "@/utils/weighing";
 import { readDraft, removeDraft, saveDraft } from "@/utils/weighingDraft";
 
@@ -375,7 +375,11 @@ export function useWeighting() {
       typedBiggest(),
     );
     if (error) {
-      toast.error("weighing-page.save-failed");
+      toast.error(
+        isLockedError(error) ? "lock.refused" : "weighing-page.save-failed",
+      );
+      // finished on another laptop: show it
+      if (isLockedError(error)) refresh();
       return null;
     }
     clear();

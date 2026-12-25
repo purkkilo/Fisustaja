@@ -23,6 +23,28 @@
       }}</v-btn>
     </div>
 
+    <!-- finished before these got through -->
+    <div v-if="locked.length" class="unsent__row">
+      <v-icon icon="mdi-lock-outline" />
+      <div class="unsent__text">
+        <strong>{{
+          $t("lock.waiting-title", { n: locked.length }, locked.length)
+        }}</strong>
+        <span>{{
+          $t("lock.waiting-text", {
+            boats: locked.map((i) => i.boat_number).join(", "),
+          })
+        }}</span>
+      </div>
+      <v-btn
+        variant="outlined"
+        prepend-icon="mdi-lock-open-variant-outline"
+        :loading="updating || sending"
+        @click="openAndSend"
+        >{{ $t("lock.open") }}</v-btn
+      >
+    </div>
+
     <div v-for="item in problems" :key="item.id" class="unsent__row">
       <v-icon icon="mdi-alert-outline" />
       <div class="unsent__text">
@@ -52,16 +74,20 @@
 </template>
 
 <script setup>
-import { computed } from "vue";
+import { computed, watch } from "vue";
 import { t } from "@/i18n";
 import { formatNumber } from "@/utils/format";
 import { catchPoints } from "@/utils/weighing";
 import { useWeighingOutbox } from "@/composables/useWeighingOutbox";
+import { useCompetitionPublishing } from "@/composables/useCompetitionPublishing";
+import { isFinal } from "@/utils/competitionStatus";
 
 const props = defineProps({
   competition: { type: Object, required: true },
 });
-const { items, sending, flush, useMine, discard } = useWeighingOutbox();
+const { items, sending, flush, useMine, sendLocked, discard } =
+  useWeighingOutbox();
+const { updating, setFinished } = useCompetitionPublishing();
 
 const own = computed(() =>
   items.value
@@ -69,7 +95,20 @@ const own = computed(() =>
     .sort((a, b) => a.boat_number - b.boat_number),
 );
 const waiting = computed(() => own.value.filter((i) => i.state === "waiting"));
-const problems = computed(() => own.value.filter((i) => i.state !== "waiting"));
+const locked = computed(() => own.value.filter((i) => i.state === "locked"));
+const problems = computed(() =>
+  own.value.filter((i) => !["waiting", "locked"].includes(i.state)),
+);
+
+// opened, here or on another laptop
+watch(
+  () => !isFinal(props.competition) && props.competition._id,
+  (id) => id && sendLocked(id),
+  { immediate: true },
+);
+async function openAndSend() {
+  if (await setFinished(false)) sendLocked(props.competition._id);
+}
 
 const pointsOf = (weighing) =>
   weighing?.returned === false

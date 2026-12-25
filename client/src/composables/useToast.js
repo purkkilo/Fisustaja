@@ -53,6 +53,10 @@ export function hideToast() {
   state.open = false;
 }
 
+/** Did the server refuse a change because the competition is finished? */
+export const isLockedError = (err) =>
+  err?.response?.data?.code === "competition-locked";
+
 /**
  * Translation key for a failed request: a known server message, or the
  * given fallback. Also logs the error for debugging.
@@ -60,6 +64,7 @@ export function hideToast() {
 export function errorKey(err, fallback = "errors.in-saving") {
   if (err) console.error(err.response?.data?.error || err.message || err);
   if (!err?.response) return err ? "errors.network" : fallback;
+  if (isLockedError(err)) return "lock.refused";
   return fallback;
 }
 

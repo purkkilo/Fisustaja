@@ -72,6 +72,10 @@ Competitions made for trying things out are marked with _Testikilpailu_ in their
 
 The results of the years before the app come from PDFs. `npm run import-history:dev` adds them to the development database from the git-ignored `import/` folder and writes what to check to `import/review.md`; `npm run undo-import:dev` takes them back. Without `:dev` both work on the real database (`server/.env`). Corrections go to `import/corrections.json`, after which the import can be run again.
 
+### Finished competitions
+
+Finishing a competition (_Kilpailu on päättynyt_ in its publish menu) locks it: the server refuses changes to its boats, weighings, fishes and settings, and deleting it, until it is opened again. Publishing still works. A weighing that was made without a connection and arrives after the lock stays on its laptop and is sent when the competition is opened.
+
 ### Production
 
 ```bash

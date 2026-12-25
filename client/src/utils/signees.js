@@ -1,4 +1,5 @@
 // Signee (boat) form helpers shared by the signing views.
+import { isLockedError } from "@/composables/useToast";
 import { capitalize_words } from "./format";
 import { parseCsv } from "./csv";
 
@@ -128,6 +129,7 @@ export function signeeSaveError(err) {
   if (err?.response?.data?.code === "boat-number-taken") {
     return "errors.number-used";
   }
+  if (isLockedError(err)) return "lock.refused";
   if (err && !err.response) return "errors.network";
   return "errors.in-saving";
 }
