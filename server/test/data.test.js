@@ -272,6 +272,40 @@ test("a failed change doesn't block the next one", async () => {
   assert.deepEqual(order, ["fails", "next"]);
 });
 
+// ---- a weighing that waited for the connection -----------------------------
+
+test("a late weighing doesn't replace a newer one from another laptop", async () => {
+  const { boats } = addCompetition([null]);
+  const [boat] = boats;
+  const send = (grams, expected, extra = {}) =>
+    put(results, "/:id/weigh", boat._id, {
+      fishes: [{ id: 0, weights: grams }],
+      expected,
+      ...extra,
+    });
+  const onWater = { returned: false };
+  const first = { fishes: [{ id: 0, weights: 500 }] };
+
+  const hour = 60 * 60 * 1000;
+  assert.equal((await send(500, [onWater], { waited: hour })).statusCode, 200);
+  const ago = Date.now() - new Date(boat.weighed_at);
+  assert.ok(ago >= hour && ago < hour + 5000);
+  // the answer got lost: the same one again
+  assert.equal((await send(500, [onWater])).statusCode, 200);
+  // corrected on the same laptop, which knows about the first one
+  assert.equal((await send(600, [onWater, first])).statusCode, 200);
+
+  const late = await send(700, [onWater, first]);
+  assert.equal(late.statusCode, 409);
+  assert.equal(late.body.code, "weighed-elsewhere");
+  assert.deepEqual(late.body.result.fishes, [{ id: 0, weights: 600 }]);
+  assert.equal(boat.total_points, 600);
+
+  // marked as returned with the others, but never weighed
+  Object.assign(boat, { returned: true, fishes: [], weighed_at: null });
+  assert.equal((await send(700, [onWater])).statusCode, 200);
+});
+
 // ---- the cup's boats --------------------------------------------------------
 
 const cupBoats = (method, number, body, cookies = matti) =>

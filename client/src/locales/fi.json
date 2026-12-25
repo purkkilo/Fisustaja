@@ -401,7 +401,22 @@
     "back-on-water-done": "Vene {n} palautettu vesille.",
     "filtered": "{n} vesillä olevaa venettä täsmää",
     "no-match": "Ei vesillä olevaa venettä tällä haulla.",
-    "undone": "Veneen {n} tallennus kumottu."
+    "undone": "Veneen {n} tallennus kumottu.",
+    "queued": "Vene {n} odottaa yhteyttä. Punnitus tallentuu itsestään.",
+    "all-sent": "Yhteys palasi, odottaneet punnitukset on tallennettu.",
+    "draft-restored": "Jatketaan keskeneräistä punnitusta: vene {n}.",
+    "conflict": "Vene {n} on jo punnittu toisella koneella. Valitse, kumpi jää voimaan.",
+    "waiting-title": "Ei yhteyttä: 1 punnitus odottaa tallennusta | Ei yhteyttä: {n} punnitusta odottaa tallennusta",
+    "waiting-text": "Veneet: {boats}. Ne tallentuvat itsestään, kun yhteys palaa. Voit jatkaa punnitsemista.",
+    "retry": "Yritä nyt",
+    "conflict-title": "Vene {n} on punnittu kahdella koneella",
+    "conflict-text": "Tällä koneella {mine}, toisella koneella {theirs}. Kumpi jää voimaan?",
+    "on-water": "vesillä",
+    "use-mine": "Tämän koneen",
+    "use-theirs": "Toisen koneen",
+    "failed-title": "Veneen {n} punnitusta ei voitu tallentaa",
+    "failed-text": "Palvelin ei hyväksynyt sitä ({mine}). Vene on ehkä poistettu. Punnitse vene uudelleen tai hylkää punnitus.",
+    "discard": "Hylkää"
   },
   "results-page": {
     "points-value": "{n} p",

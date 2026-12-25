@@ -1,4 +1,4 @@
-import axios from "./http";
+import axios, { SAVE_TIMEOUT_MS } from "./http";
 
 const url = "api/results/";
 
@@ -32,10 +32,11 @@ class ResultService {
   }
 
   static async updateManyResults(ids, valueToSet) {
-    await axios.put(`${url}update-many`, {
-      ids,
-      valueToSet,
-    });
+    await axios.put(
+      `${url}update-many`,
+      { ids, valueToSet },
+      { timeout: SAVE_TIMEOUT_MS },
+    );
   }
 
   static async updateValues(id, newvalues) {
@@ -44,11 +45,14 @@ class ResultService {
 
   /**
    * Record a weighing: { fishes: [{ id, weights }] }, or { returned: false }
-   * to put the boat back on the water. The server scores it.
+   * to put the boat back on the water. The server scores it. For `expected`
+   * and `waited` see the route.
    * @returns {Promise<{ result: object, status: string }>}
    */
   static async weigh(id, weighing) {
-    const res = await axios.put(`${url}${id}/weigh`, weighing);
+    const res = await axios.put(`${url}${id}/weigh`, weighing, {
+      timeout: SAVE_TIMEOUT_MS,
+    });
     return { result: mapDates(res.data.result), status: res.data.status };
   }
 

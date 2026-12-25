@@ -6,6 +6,11 @@ axios.defaults.withCredentials = true;
 // they would otherwise become /public-results/api/... (the app's HTML).
 axios.defaults.baseURL = import.meta.env?.BASE_URL || "/";
 
+// A stalled connection never answers: give up, so the page can tell about it
+axios.defaults.timeout = 30000;
+/** The time limit when somebody is waiting to weigh the next boat. */
+export const SAVE_TIMEOUT_MS = 8000;
+
 let refreshPromise = null;
 
 function isAuthUrl(url = "") {
@@ -34,9 +39,11 @@ export function setupAuthInterceptor({ onUnauthorized }) {
 
       try {
         if (!refreshPromise) {
-          refreshPromise = axios.post("api/users/refresh").finally(() => {
-            refreshPromise = null;
-          });
+          refreshPromise = axios
+            .post("api/users/refresh", null, { timeout: SAVE_TIMEOUT_MS })
+            .finally(() => {
+              refreshPromise = null;
+            });
         }
         await refreshPromise;
       } catch (refreshError) {

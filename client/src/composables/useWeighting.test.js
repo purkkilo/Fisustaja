@@ -1,10 +1,13 @@
-import { beforeEach, describe, expect, it, vi } from "vitest";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import { effectScope, nextTick } from "vue";
 import { createPinia, setActivePinia } from "pinia";
 import { useMainStore } from "@/store";
 import CompetitionService from "@/services/CompetitionService";
 import FishService from "@/services/FishService";
 import ResultService from "@/services/ResultService";
 import { useWeighting } from "./useWeighting";
+import { useWeighingOutbox } from "./useWeighingOutbox";
+import { fakeStorage } from "@/utils/fakeStorage";
 
 vi.mock("@/services/CompetitionService", () => ({
   default: { getById: vi.fn() },
@@ -16,6 +19,8 @@ vi.mock("@/services/ResultService", () => ({
   default: { list: vi.fn(), weigh: vi.fn() },
 }));
 
+vi.mock("@/i18n", () => ({ t: (key) => key }));
+
 const boat = (n) => ({
   _id: `b${n}`,
   boat_number: n,
@@ -26,11 +31,12 @@ const boat = (n) => ({
 });
 
 describe("useWeighting: changing the boat on the scale", () => {
-  let weighing;
+  let weighing, scope;
 
   beforeEach(async () => {
     setActivePinia(createPinia());
     vi.clearAllMocks();
+    vi.stubGlobal("localStorage", fakeStorage());
     CompetitionService.getById.mockResolvedValue({
       _id: "c1",
       fishes: [{ id: 0, name: "Hauki", multiplier: 1, minsize: "40" }],
@@ -40,10 +46,21 @@ describe("useWeighting: changing the boat on the scale", () => {
       result: { returned: true, fishes },
       status: "weighing",
     }));
-    useMainStore();
-    weighing = useWeighting();
-    await weighing.start("c1");
+    await open();
   });
+  afterEach(() => {
+    scope.stop();
+    useWeighingOutbox().setUser(null);
+  });
+
+  /** Opens the page, as after a reload when it was open already. */
+  async function open() {
+    useMainStore().setSession({ _id: "u1" });
+    useWeighingOutbox().setUser("u1");
+    scope = effectScope();
+    weighing = scope.run(() => useWeighting());
+    await weighing.start("c1");
+  }
 
   const onList = (n) => weighing.signees.value.find((s) => s.boat_number === n);
 
@@ -69,9 +86,13 @@ describe("useWeighting: changing the boat on the scale", () => {
     weighing.selectBoat(onList(4));
     weighing.weights.value[0].value = 300;
     await weighing.saveCatch();
-    expect(ResultService.weigh).toHaveBeenCalledWith("b4", {
-      fishes: [{ id: 0, weights: 300 }],
-    });
+    expect(ResultService.weigh).toHaveBeenCalledWith(
+      "b4",
+      expect.objectContaining({
+        fishes: [{ id: 0, weights: 300 }],
+        expected: [{ returned: false }],
+      }),
+    );
     expect(FishService.saveBiggest).not.toHaveBeenCalled();
   });
 
@@ -88,5 +109,90 @@ describe("useWeighting: changing the boat on the scale", () => {
     expect(weighing.hasUnsaved.value).toBe(false);
     weighing.biggestFishWeight.value = "500";
     expect(weighing.hasUnsaved.value).toBe(true);
+  });
+
+  it("keeps the typed weights over a reload", async () => {
+    typeForBoat3();
+    await nextTick();
+    // a reload doesn't close the page in order: nothing is cleaned up
+    setActivePinia(createPinia());
+    await open();
+    expect(weighing.selectedBoat.value.boat_number).toBe(3);
+    expect(weighing.weights.value[0]).toMatchObject({
+      value: 1500,
+      parts: [1000, 500],
+    });
+    expect(weighing.biggestFishWeight.value).toBe("900");
+    expect(weighing.hasUnsaved.value).toBe(true);
+
+    FishService.saveBiggest.mockResolvedValue({ boat_number: 3, fish_id: 0 });
+    await weighing.saveCatch();
+    await nextTick();
+    await open();
+    expect(weighing.selectedBoat.value).toBeNull();
+  });
+
+  it("forgets them when the page is left, but not when logged out", async () => {
+    typeForBoat3();
+    await nextTick();
+    scope.stop(); // after the "unsaved" question
+    await open();
+    expect(weighing.selectedBoat.value).toBeNull();
+
+    typeForBoat3();
+    await nextTick();
+    useMainStore().clearSession();
+    scope.stop();
+    await open();
+    expect(weighing.weights.value[0].value).toBe(1500);
+  });
+
+  it("goes on with the next boat when there is no connection", async () => {
+    ResultService.weigh.mockRejectedValue(new Error("timeout"));
+    typeForBoat3();
+    FishService.saveBiggest.mockRejectedValue(new Error("timeout"));
+    const saved = await weighing.saveCatch();
+    expect(saved).toMatchObject({ queued: true, boat: { boat_number: 3 } });
+    expect(weighing.selectedBoat.value).toBeNull();
+    const shown = () => ({
+      returned: onList(3).returned,
+      points: onList(3).total_points,
+      biggest: weighing.biggestByName.value.Hauki,
+    });
+    const asSaved = {
+      returned: true,
+      points: 1500,
+      biggest: { weight: 900, boat_number: 3 },
+    };
+    expect(shown()).toEqual(asSaved);
+
+    // also in a list loaded before the server has it
+    ResultService.list.mockResolvedValue([boat(3), boat(4)]);
+    await weighing.refresh();
+    expect(shown()).toEqual(asSaved);
+  });
+
+  it("keeps the weights in the form when the server refuses them", async () => {
+    ResultService.weigh.mockRejectedValue({ response: { status: 400 } });
+    weighing.selectBoat(onList(3));
+    weighing.weights.value[0].value = 700;
+    expect(await weighing.saveCatch()).toBeNull();
+    expect(weighing.weights.value[0].value).toBe(700);
+    expect(onList(3).returned).toBe(false);
+  });
+
+  it("shows the other laptop's weighing on a conflict", async () => {
+    const theirs = { returned: true, fishes: [{ id: 0, weights: 5 }] };
+    ResultService.weigh.mockRejectedValue({
+      response: {
+        status: 409,
+        data: { code: "weighed-elsewhere", result: theirs },
+      },
+    });
+    weighing.selectBoat(onList(3));
+    weighing.weights.value[0].value = 700;
+    expect(await weighing.saveCatch()).toBeNull();
+    expect(onList(3)).toMatchObject(theirs);
+    expect(useWeighingOutbox().items.value[0].state).toBe("conflict");
   });
 });

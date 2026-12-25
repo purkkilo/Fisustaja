@@ -226,6 +226,9 @@ router.put("/update-many", requireAuth, async (req, res, next) => {
   }
 });
 
+const WEIGHED_ELSEWHERE = "weighed-elsewhere";
+const MAX_WAIT_MS = 24 * 60 * 60 * 1000;
+
 /**
  * The catch and return a weighing saves.
  * @returns {{ changes?: object, error?: string }}
@@ -252,9 +255,42 @@ function weighing(body, competition, weighedAt) {
     seen.add(key);
     if (weights > 0) fishes.push({ id: species.get(key), weights });
   }
+  // a weighing that waited for the connection was made that much earlier
+  const waited = Math.min(Math.max(Number(body.waited) || 0, 0), MAX_WAIT_MS);
   return {
-    changes: { returned: true, fishes, weighed_at: weighedAt || new Date() },
+    changes: {
+      returned: true,
+      fishes,
+      weighed_at: weighedAt || new Date(Date.now() - waited),
+    },
   };
+}
+
+/** A boat's weighing as text, to compare two of them. */
+const weighingKey = ({ returned, fishes }) =>
+  returned === false
+    ? "on water"
+    : (fishes || [])
+        .filter((f) => Number(f?.weights) > 0)
+        .map((f) => `${f.id}:${Number(f.weights)}`)
+        .sort()
+        .join(" ");
+
+/**
+ * May a weighing replace what is saved? Not when another laptop has weighed
+ * the boat after the sender last saw it: `expected` lists the weighings the
+ * sender knows about. A boat only marked as returned hasn't been weighed.
+ */
+function replaces(saved, changes, expected) {
+  const now = weighingKey({
+    returned: !!saved.returned,
+    fishes: saved.fishes,
+  });
+  const onlyReturned = saved.returned && !saved.weighed_at && now === "";
+  return (
+    onlyReturned ||
+    [changes, ...expected].some((known) => weighingKey(known || {}) === now)
+  );
 }
 
 /**
@@ -263,6 +299,11 @@ function weighing(body, competition, weighedAt) {
  * The server sets the weigh-in time (kept when a catch is corrected),
  * calculates the points and placements and updates the competition's
  * status. Sending the same weighing again changes nothing.
+ *
+ * With `expected`, a list of the weighings the sender knows about, a newer
+ * one from another laptop isn't replaced: the answer is a 409 with the code
+ * "weighed-elsewhere" and the saved result. `waited` is how many ms ago the
+ * boat was weighed, when there was no connection.
  * Answers { success, result, status }.
  */
 router.put("/:id/weigh", requireAuth, async (req, res, next) => {
@@ -283,6 +324,18 @@ router.put("/:id/weigh", requireAuth, async (req, res, next) => {
         found.weighed_at,
       );
       if (error) return fail(res, 400, error);
+      if (Array.isArray(req.body.expected)) {
+        // what is saved now, not before waiting for this turn
+        const saved = await Result.findById(found._id);
+        if (saved && !replaces(saved, changes, req.body.expected)) {
+          return res.status(409).json({
+            success: false,
+            error: "The boat has been weighed elsewhere",
+            code: WEIGHED_ELSEWHERE,
+            result: saved,
+          });
+        }
+      }
 
       await Result.updateOne({ _id: found._id }, { $set: changes });
       const { status, results } = await recomputeCompetition(competition);

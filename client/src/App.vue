@@ -33,6 +33,7 @@ import { useDisplay, useTheme } from "vuetify";
 import { useI18n } from "vue-i18n";
 import { useRoute, useRouter } from "vue-router";
 import { useMainStore } from "@/store";
+import { useWeighingOutbox } from "@/composables/useWeighingOutbox";
 import { useDocumentTitle } from "@/composables/usePageTitle";
 import AppSidebar from "./components/layout/AppSidebar.vue";
 import AppTopBar from "./components/layout/AppTopBar.vue";
@@ -69,6 +70,10 @@ useDocumentTitle((name) => {
   const alone = name && !route.meta.competition;
   return route.meta.title && !alone ? t(route.meta.title) : "";
 });
+
+// weighings that waited for the connection are sent whatever page is open
+const { setUser } = useWeighingOutbox();
+watch(() => store.user?._id ?? null, setUser, { immediate: true });
 
 watch(
   () => store.isDark,

@@ -10,7 +10,7 @@ The results used as example data come from [savo-karjalacup](https://www.savokar
 
 - **Competitions and cups**: create competitions with their own fish species, multipliers and schedule, and link them into a cup with cumulative points
 - **Signing**: register boats and teams into a competition, or import them from a CSV file; a boat number can only be used once per competition
-- **Weighing**: weigh queue that narrows down as you type, per-species weight inputs, biggest fish entries, live standings and Undo after a save. Signing and weighing show the other laptops' changes right away, so several can work at once
+- **Weighing**: weigh queue that narrows down as you type, per-species weight inputs, biggest fish entries, live standings and Undo after a save. Signing and weighing show the other laptops' changes right away, so several can work at once. Without a connection the weighings wait in the browser and are sent again by themselves, and typed weights are kept over a reload
 - **Race-day status**: the server keeps one status per competition (draft, signing, weighing, all in, final) and calculates all points, placements and cup points
 - **Results**: individual and team results, podium, biggest fishes, biggest catches and statistics charts
 - **Cup overview**: standings and statistics across all competitions in a cup; a new competition can copy its settings from the cup's previous one

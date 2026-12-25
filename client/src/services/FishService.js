@@ -1,4 +1,4 @@
-import axios from "./http";
+import axios, { SAVE_TIMEOUT_MS } from "./http";
 
 const url = "api/fishes/";
 
@@ -22,7 +22,9 @@ class FishService {
    * @returns {Promise<object>} the saved fish
    */
   static async saveBiggest(fish) {
-    const res = await axios.put(`${url}biggest`, fish);
+    const res = await axios.put(`${url}biggest`, fish, {
+      timeout: SAVE_TIMEOUT_MS,
+    });
     return mapDates(res.data);
   }
 }

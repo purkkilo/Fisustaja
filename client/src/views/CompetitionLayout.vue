@@ -19,7 +19,10 @@
         </template>
       </v-alert>
     </div>
-    <router-view v-else :key="id" />
+    <template v-else>
+      <UnsentWeighings :competition="competition" />
+      <router-view :key="id" />
+    </template>
   </div>
 </template>
 
@@ -30,6 +33,7 @@ import { useMainStore } from "@/store";
 import CompetitionService from "@/services/CompetitionService";
 import ResultService from "@/services/ResultService";
 import CompetitionHeader from "@/components/layout/CompetitionHeader.vue";
+import UnsentWeighings from "@/components/weighting/UnsentWeighings.vue";
 import CompetitionPageSkeleton from "@/components/skeleton/CompetitionPageSkeleton.vue";
 import { usePageTitle } from "@/composables/usePageTitle";
 import { rememberCompetition } from "@/utils/routes";

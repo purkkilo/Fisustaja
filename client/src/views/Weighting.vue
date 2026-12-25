@@ -68,7 +68,7 @@
               :fishes="competition?.fishes ?? []"
               :best-by-name="biggestByName"
               :is-new="isNewBiggest"
-              :disabled="saving || savingFish"
+              :disabled="saving"
             />
 
             <div class="d-flex flex-wrap ga-2">
@@ -150,8 +150,6 @@ const {
   signees,
   loadingSite,
   saving,
-  busy,
-  savingFish,
   notification,
   selectedBoat,
   hasUnsaved,
@@ -203,9 +201,10 @@ async function pick(boat, opened) {
   focus("first-weight");
 }
 
-// A saved boat's toast has "Undo": the boat goes back as it was
-function savedToast(text, { boat, previous }) {
-  notify(text, {
+// A saved boat's toast has "Undo": the boat goes back as it was. Without a
+// connection it says that the weighing is waiting.
+function savedToast(text, { boat, previous, queued }) {
+  notify(queued ? "weighing-page.queued" : text, {
     params: { n: boat.boat_number },
     action: {
       text: "undo",
@@ -244,9 +243,14 @@ async function backOnWater() {
   if (!ok) return;
   const saved = await saveCatch({ reset: true });
   if (saved) {
-    notify("weighing-page.back-on-water-done", {
-      params: { n: saved.boat.boat_number },
-    });
+    notify(
+      saved.queued
+        ? "weighing-page.queued"
+        : "weighing-page.back-on-water-done",
+      {
+        params: { n: saved.boat.boat_number },
+      },
+    );
   }
 }
 
@@ -262,7 +266,7 @@ async function allReturnedClicked() {
 start(String(route.params.id));
 
 // Other laptops weigh too: pick up their weighings
-useLiveCompetition(() => competition.value?._id, refresh, busy);
+useLiveCompetition(() => competition.value?._id, refresh, saving);
 </script>
 
 <style scoped>

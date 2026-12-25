@@ -8,6 +8,14 @@ export function typedCatch(weights) {
     .filter((f) => f.weights > 0);
 }
 
+/** Points of a weighing's catch, before the server has scored it. */
+export function catchPoints(fishes, species) {
+  return (fishes ?? []).reduce((sum, caught) => {
+    const fish = (species ?? []).find((f) => f.id === caught.id);
+    return sum + (fish ? caught.weights * fish.multiplier : 0);
+  }, 0);
+}
+
 /** The weighing that puts a boat back as it is now (for "Undo"). */
 export function undoWeighing(boat) {
   return boat.returned

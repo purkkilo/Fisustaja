@@ -401,7 +401,22 @@
     "back-on-water-done": "Boat {n} is back on the water.",
     "filtered": "{n} boats on the water match",
     "no-match": "No boat on the water matches.",
-    "undone": "Boat {n}: the save was undone."
+    "undone": "Boat {n}: the save was undone.",
+    "queued": "Boat {n} is waiting for the connection. The weighing is saved by itself.",
+    "all-sent": "The connection is back, the waiting weighings have been saved.",
+    "draft-restored": "Continuing the unfinished weighing: boat {n}.",
+    "conflict": "Boat {n} has already been weighed on another laptop. Choose which one stays.",
+    "waiting-title": "No connection: 1 weighing is waiting to be saved | No connection: {n} weighings are waiting to be saved",
+    "waiting-text": "Boats: {boats}. They are saved by themselves when the connection is back. You can go on weighing.",
+    "retry": "Try now",
+    "conflict-title": "Boat {n} has been weighed on two laptops",
+    "conflict-text": "{mine} on this laptop, {theirs} on the other one. Which one stays?",
+    "on-water": "on the water",
+    "use-mine": "This laptop's",
+    "use-theirs": "The other laptop's",
+    "failed-title": "The weighing of boat {n} couldn't be saved",
+    "failed-text": "The server didn't accept it ({mine}). The boat may have been deleted. Weigh the boat again or discard the weighing.",
+    "discard": "Discard"
   },
   "results-page": {
     "points-value": "{n} p",
