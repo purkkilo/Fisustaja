@@ -315,6 +315,7 @@ test("the app's own cup keeps its boats and gets the new ones", () => {
   const cup = {
     _id: "cup",
     year: "2125",
+    isPublic: false,
     imported_year: 2025,
     signees: [{ boat_number: 1, captain_name: "Matti Virtanen" }],
   };
@@ -329,10 +330,12 @@ test("the app's own cup keeps its boats and gets the new ones", () => {
   assert.equal(rest.length, 0);
   assert.deepEqual(change.before, {
     year: "2125",
+    isPublic: false,
     meaningful_competitions: null,
     signees: cup.signees,
   });
   assert.equal(change.after.year, "2025");
+  assert.equal(change.after.isPublic, true);
   assert.equal(change.after.meaningful_competitions, 5);
   assert.deepEqual(
     change.after.signees.map((s) => s.captain_name),

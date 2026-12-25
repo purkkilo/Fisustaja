@@ -22,12 +22,16 @@ const COMPETITIONS = {
       points: p.points * c.cup_points_multiplier,
     })),
   }),
-  // over, but never ended: only ended ones count in the cup
-  "2025 Kerimäki-uistelu": () => ({ status: "final" }),
+  // over, but never ended: only ended ones count in the cup. A public cup
+  // also leaves private ones out.
+  "2025 Kerimäki-uistelu": () => ({ status: "final", isPublic: true }),
   // nothing for taking part in 2026
   "2026 Suur-Saimaan lohimestaruus": () => ({ cup_participation_points: 0 }),
   "2026 Kerimäki-uistelu": () => ({ cup_participation_points: 0 }),
 };
+
+// complete with the import, but were still private
+const PUBLISHED_CUPS = [2019, 2025, 2026];
 
 /**
  * @param {{ competitions: object[], cups: object[] }} app
@@ -71,6 +75,7 @@ function correctApp(app, signees, names = {}) {
       (s) => !numbers.has(s.boat_number),
     );
     const fields = { year: String(year) };
+    if (PUBLISHED_CUPS.includes(year)) fields.isPublic = true;
     if (!(cup.meaningful_competitions > 0))
       fields.meaningful_competitions = bestOf(year);
     fields.signees = [...listed.map(corrected), ...boats];
