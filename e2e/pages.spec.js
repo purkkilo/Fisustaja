@@ -143,6 +143,7 @@ for (const isDark of [false, true]) {
       "/public-results",
       `/public-results/${id}`,
       `/public-cups/${cup_id}`,
+      `/public-cups/${cup_id}?tab=competitions`,
       "/public-names?name=Kippari",
       `/screen/${id}`,
     ];
@@ -157,6 +158,24 @@ for (const isDark of [false, true]) {
     await context.close();
   });
 }
+
+test("a cup leads to its competitions and back", async ({ page, context }) => {
+  await login(page, users.admin);
+  const name = "Cupin kisa";
+  const { id, cup_id } = await addCompetition(context.request, name);
+  await page.goto(`/public-cups/${cup_id}`);
+  await page.getByRole("button", { name: "Kilpailut" }).click();
+  await page
+    .getByRole("table")
+    .getByRole("link", { name, exact: true })
+    .click();
+  await expect(page).toHaveURL(new RegExp(`/public-results/${id}`));
+  await page.getByRole("main").getByRole("link", { name, exact: true }).click();
+  await expect(page).toHaveURL(new RegExp(`/public-cups/${cup_id}`));
+  await expect(
+    page.getByRole("table").getByRole("link", { name, exact: true }),
+  ).toBeVisible();
+});
 
 test("the app works with the keyboard", async ({ page, context }) => {
   const errors = watchErrors(context);

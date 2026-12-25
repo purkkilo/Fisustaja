@@ -480,6 +480,9 @@
     "copied": "Asetukset kopioitu kilpailusta {name}. Tarkista kalat ja kertoimet."
   },
   "cup-page": {
+    "winner": "Voittaja",
+    "boat-count": "Veneitä",
+    "no-public": "Cupissa ei ole julkisia kilpailuja.",
     "multiplier": "Kerroin",
     "unfinished": "Kesken",
     "views": "Cupin näkymät",

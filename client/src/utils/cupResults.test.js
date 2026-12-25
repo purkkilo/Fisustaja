@@ -3,6 +3,7 @@ import {
   calculateCupStandings,
   competitionCupPoints,
   cupHeaders,
+  cupRaces,
   withCatchTotals,
 } from "./cupResults";
 import { scored } from "./serverScoring.testutil";
@@ -194,6 +195,38 @@ describe("cupHeaders", () => {
       (h) => h.highlight,
     );
     expect(column.title).toBe("Kisa 1");
+  });
+});
+
+describe("cupRaces", () => {
+  const race = (catches, overrides) =>
+    cupRaces(
+      [competition(overrides)],
+      [
+        ...scored(
+          competition(),
+          catches.map((weight, i) =>
+            result(i + 1, weight ? [[1, weight]] : []),
+          ),
+        ),
+        result(9, [[1, 999]], { competition_id: "other", placement: 1 }),
+      ],
+    )[0];
+
+  it("has the winner and counts the competition's own boats", () => {
+    const { boats, winners } = race([100, 500, 0]);
+    expect(boats).toBe(3);
+    expect(winners.map((w) => w.captain_name)).toEqual(["Captain 2"]);
+  });
+
+  it("has everyone who won after a tie", () => {
+    const { winners } = race([500, 500, 100]);
+    expect(winners.map((w) => w.boat_number)).toEqual([1, 2]);
+  });
+
+  it("has no winner without a catch or before the end", () => {
+    expect(race([0, 0]).winners).toEqual([]);
+    expect(race([500], { status: "weighting" }).winners).toEqual([]);
   });
 });
 

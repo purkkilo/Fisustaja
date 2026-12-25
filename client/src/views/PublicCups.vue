@@ -82,6 +82,12 @@
         @save="(options) => savePdf('Tulokset', options)"
         @sort="setShowUnfinished"
       />
+      <CupRaces
+        v-else-if="tab === 'competitions'"
+        :competitions="allCompetitions"
+        :results="allResults"
+        :loading="loading"
+      />
       <CupStats
         v-else-if="tab === 'stats'"
         :competitions="competitions"
@@ -144,6 +150,7 @@ import { cupProgress, cupsByYear } from "@/utils/publicBrowse";
 import { useQueryTab } from "@/composables/useQueryTab";
 import { useSkeletonCount } from "@/composables/useSkeletonCount";
 import BrowseGroup from "../components/public/BrowseGroup.vue";
+import CupRaces from "../components/public/CupRaces.vue";
 import PublicCupCard from "../components/public/PublicCupCard.vue";
 import { useCupStandings } from "@/composables/useCupStandings";
 import CupPoints from "../components/CupPoints.vue";
@@ -221,6 +228,11 @@ const waiting = computed(() => loading.value && !allCompetitions.value.length);
 
 const tabs = computed(() => [
   { value: "points", label: t("point-status"), icon: "mdi-podium" },
+  {
+    value: "competitions",
+    label: t("comp.plural"),
+    icon: "mdi-calendar-multiple",
+  },
   {
     value: "stats",
     label: t("general-statistics"),

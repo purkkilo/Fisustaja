@@ -169,3 +169,25 @@ export function withCatchTotals(competitions, results) {
     return { ...competition, fishes, total_weights: total };
   });
 }
+
+/**
+ * The cup's competitions with their number of boats and the winners: more
+ * than one after a tie, none before the competition is finished or without
+ * any catch.
+ */
+export function cupRaces(competitions, results) {
+  return competitions.map((competition) => {
+    const rows = results.filter((r) => r.competition_id === competition._id);
+    const final = competition.status === "final";
+    return {
+      ...competition,
+      final,
+      boats: rows.length,
+      winners: final
+        ? competitionCupPoints(competition, rows).filter(
+            (r) => r.placement === 1 && r.total_points > 0,
+          )
+        : [],
+    };
+  });
+}

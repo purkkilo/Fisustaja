@@ -480,6 +480,9 @@
     "copied": "Settings copied from {name}. Check the fish and multipliers."
   },
   "cup-page": {
+    "winner": "Winner",
+    "boat-count": "Boats",
+    "no-public": "The cup has no public competitions.",
     "multiplier": "Multiplier",
     "unfinished": "Unfinished",
     "views": "Cup views",

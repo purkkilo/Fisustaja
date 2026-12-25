@@ -4,11 +4,13 @@
   <div class="fs-page public">
     <router-link
       v-if="competitionId"
-      :to="{ name: 'PublicResults' }"
+      :to="fromCup || { name: 'PublicResults' }"
       class="public__back fs-tap"
     >
       <v-icon icon="mdi-arrow-left" size="18" />
-      {{ $t("public-page.all") }}
+      {{
+        fromCup ? shown?.cup_name || $t("cup.normal") : $t("public-page.all")
+      }}
     </router-link>
     <PageHead
       v-else
@@ -195,6 +197,16 @@ const shown = computed(() =>
   loaded.value?._id === competitionId.value ? loaded.value : listed.value,
 );
 usePageTitle(() => shown.value?.name);
+
+// opened from a cup's list of competitions: the way back is to the list
+const fromCup = computed(
+  () =>
+    route.query.cup && {
+      name: "PublicCups",
+      params: { id: route.query.cup },
+      query: { tab: "competitions" },
+    },
+);
 
 const meta = (c) =>
   [c.locality, formatDate(c.start_date), c.cup_name]
