@@ -23,7 +23,7 @@ export const isWeighing = (competition) =>
 
 /**
  * Status shown as a chip. `color` is a theme colour: the step colours
- * signing / weighing / results, or "grey" for an unfinished competition.
+ * signing / weighing / results, or "muted" for an unfinished competition.
  * Before weighing starts, the clock tells upcoming, running and overdue apart.
  * @returns {{ key: string, label: string, color: string }}
  */
@@ -35,7 +35,7 @@ export function competitionStatus(competition, now = new Date()) {
     return status("all-returned", "weighing");
   }
   const phase = competitionPhase(competition, now);
-  if (phase === "ended") return status("unfinished", "grey");
+  if (phase === "ended") return status("unfinished", "muted");
   if (phase === "running") return status("running", "weighing");
   return status("upcoming", "signing");
 }

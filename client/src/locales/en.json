@@ -4,7 +4,6 @@
   "all": "All",
   "all-correct-info": "all information is correct",
   "all-finished": "All boats have returned!",
-  "available": "Available",
   "back": "Back",
   "basic-info": "Basic info",
   "best": "best",
@@ -30,7 +29,6 @@
   "cancel": "Cancel",
   "captain-name": "Captain name",
   "choose": "Choose",
-  "choose-comp": "Choose a competition",
   "choose-or-type-team": "Choose, or type team name",
   "close": "Close",
   "comp": {
@@ -72,7 +70,6 @@
     "create": "Create cup",
     "is": "Cup's",
     "normal": "Cup",
-    "not-found": "No cups",
     "plural": "Cups",
     "show-important-amount": "Show how many competitions affect participation points",
     "to": "Cup"
@@ -578,6 +575,7 @@
     "upcoming": "Coming up",
     "open-results": "Open results",
     "nothing-now": "There are no live or recently finished public competitions right now.",
+    "search": "Search by name, locality or date",
     "search-older": "Find older competitions with the search field.",
     "all": "All public competitions",
     "on-water": "on the water",

@@ -108,6 +108,29 @@ test("a cup leads to its competitions and back", async ({ page, context }) => {
   ).toBeVisible();
 });
 
+test("the public search finds a competition by its locality", async ({
+  page,
+  context,
+}) => {
+  await login(page, users.owner);
+  const { id } = await addCompetition(context.request, "Hakukisa");
+  await page.goto("/public-results");
+  const search = page.getByRole("combobox", {
+    name: "Hae nimellä, paikkakunnalla tai päivällä",
+  });
+  await search.fill("kuopio hakukisa");
+  const found = page.getByRole("option");
+  await expect(found).toHaveCount(1);
+  await expect(found).toContainText("Kuopio");
+  await expectAccessible(page, "the open search");
+  await search.fill("kuopio 1999");
+  await expect(page.getByText("Haulla ei löytynyt kilpailuja.")).toBeVisible();
+  await search.fill("hakukisa");
+  await expect(found).toHaveCount(1);
+  await found.click();
+  await expect(page).toHaveURL(new RegExp(`/public-results/${id}`));
+});
+
 test("a test competition stays out of the public pages and the cup", async ({
   page,
   context,

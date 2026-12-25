@@ -1003,7 +1003,7 @@ onBeforeUnmount(() => {
   font-weight: 700;
   color: var(--gold);
 }
-.screen__status--grey {
+.screen__status--muted {
   color: #c3d5e0;
 }
 .screen__figures {

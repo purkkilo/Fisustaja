@@ -20,33 +20,13 @@
       tone="results"
     >
       <template #actions>
-        <v-autocomplete
-          :model-value="listed ? competitionId : null"
-          :items="competitions"
-          item-title="select"
-          item-value="_id"
-          :label="$t('choose-comp')"
+        <PublicSearch
+          :items="searchItems"
+          :label="$t('public-page.search')"
           :loading="loadingList"
-          :no-data-text="$t('no') + ' ' + $t('comp.plural')"
-          hide-details
-          clearable
-          prepend-inner-icon="mdi-magnify"
-          class="public__select"
-          @update:model-value="open"
-        >
-          <template #item="{ item, props }">
-            <v-list-item v-bind="props">
-              <template #prepend>
-                <v-icon
-                  :color="item.status === 'final' ? 'results' : 'weighing'"
-                  :icon="
-                    item.status === 'final' ? 'mdi-trophy' : 'mdi-timer-sand'
-                  "
-                />
-              </template>
-            </v-list-item>
-          </template>
-        </v-autocomplete>
+          :empty-text="$t('dashboard.no-competition-match')"
+          @open="open"
+        />
       </template>
     </PageHead>
 
@@ -169,6 +149,8 @@ import { useSkeletonCount } from "@/composables/useSkeletonCount";
 import SkeletonBar from "@/components/skeleton/SkeletonBar.vue";
 import BrowseGroup from "@/components/public/BrowseGroup.vue";
 import PublicCompetitionCard from "@/components/public/PublicCompetitionCard.vue";
+import PublicSearch from "@/components/public/PublicSearch.vue";
+import { competitionStatus } from "@/utils/competitionStatus";
 
 defineOptions({ name: "PublicResults" });
 const route = useRoute();
@@ -218,6 +200,21 @@ function open(id) {
   router.replace({ name: "PublicResults", params: { id: id || undefined } });
 }
 
+const searchItems = computed(() =>
+  competitions.value.map((c) => {
+    const lines = [formatDate(c.start_date), c.locality, c.cup_name];
+    const final = c.status === "final";
+    return {
+      id: c._id,
+      title: c.name,
+      meta: lines.filter(Boolean).join(" · "),
+      text: [c.name, ...lines].join(" "),
+      icon: final ? "mdi-trophy" : "mdi-timer-sand",
+      status: final ? null : competitionStatus(c),
+    };
+  }),
+);
+
 watch(competitionId, () => (loaded.value = null));
 
 const groups = computed(() => browseGroups(competitions.value));
@@ -260,9 +257,6 @@ async function loadList({ quiet = false } = {}) {
     for (const c of list) {
       c.start_date = new Date(c.start_date);
       c.end_date = new Date(c.end_date);
-      c.select = [c.name, formatDate(c.start_date), c.cup_name]
-        .filter(Boolean)
-        .join(" · ");
     }
     competitions.value = list.sort((a, b) => b.start_date - a.start_date);
     listFailed.value = false;
@@ -291,11 +285,6 @@ useLivePolling(() => loadList({ quiet: true }), {
 .public__browse-head :deep(.page-head__actions) {
   flex: 1 1 280px;
   justify-content: flex-end;
-}
-.public__select {
-  flex: 1 1 auto;
-  min-width: 0;
-  max-width: 460px;
 }
 /* phones: the card on a row of its own, the buttons under it */
 @media (max-width: 599px) {

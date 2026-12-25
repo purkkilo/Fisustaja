@@ -17,19 +17,12 @@
       tone="results"
     >
       <template #actions>
-        <v-autocomplete
-          :model-value="null"
-          :items="cups"
-          item-title="select"
-          item-value="_id"
-          :label="`${$t('choose')} ${$t('cup.normal')}`"
+        <PublicSearch
+          :items="searchItems"
+          :label="$t('dashboard.search-cups')"
           :loading="loadingList"
-          :no-data-text="`${$t('cup.not-found')} ${$t('available')}`"
-          hide-details
-          clearable
-          prepend-inner-icon="mdi-magnify"
-          class="public__select"
-          @update:model-value="open"
+          :empty-text="$t('dashboard.no-cup-match')"
+          @open="open"
         />
       </template>
     </PageHead>
@@ -152,6 +145,7 @@ import { useSkeletonCount } from "@/composables/useSkeletonCount";
 import BrowseGroup from "../components/public/BrowseGroup.vue";
 import CupRaces from "../components/public/CupRaces.vue";
 import PublicCupCard from "../components/public/PublicCupCard.vue";
+import PublicSearch from "../components/public/PublicSearch.vue";
 import { useCupStandings } from "@/composables/useCupStandings";
 import CupPoints from "../components/CupPoints.vue";
 import PillTabs from "../components/ui/PillTabs.vue";
@@ -213,6 +207,15 @@ const notPublic = computed(
 usePageTitle(() => (cupId.value && cup.value ? cup.value.name : ""));
 
 const years = computed(() => cupsByYear(cups.value));
+const searchItems = computed(() =>
+  cups.value.map((c) => ({
+    id: c._id,
+    title: c.name,
+    meta: String(c.year),
+    text: `${c.name} ${c.year}`,
+    icon: "mdi-trophy",
+  })),
+);
 const expectedCups = useSkeletonCount(
   "public-cups",
   () => (loadingList.value || listFailed.value ? null : cups.value.length),
@@ -257,7 +260,6 @@ onMounted(async () => {
       // the cards do without the counts if these don't load
       CompetitionService.list({ isPublic: true }).catch(() => []),
     ]);
-    for (const c of list) c.select = `${c.name} (${c.year})`;
     // newest first
     cups.value = list.sort((a, b) => Number(b.year) - Number(a.year));
     progress.value = cupProgress(competitions);
@@ -279,11 +281,6 @@ onMounted(async () => {
 .public__browse-head :deep(.page-head__actions) {
   flex: 1 1 280px;
   justify-content: flex-end;
-}
-.public__select {
-  flex: 1 1 auto;
-  min-width: 0;
-  max-width: 460px;
 }
 .public__back {
   display: inline-flex;

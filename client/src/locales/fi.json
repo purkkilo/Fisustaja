@@ -4,7 +4,6 @@
   "all": "Kaikki",
   "all-correct-info": "kaikki tiedot oikein",
   "all-finished": "Kaikki maalissa!",
-  "available": "Saatavilla",
   "back": "Takaisin",
   "basic-info": "Perustiedot",
   "best": "parasta",
@@ -30,7 +29,6 @@
   "cancel": "Peruuta",
   "captain-name": "Kapteeni",
   "choose": "Valitse",
-  "choose-comp": "Valitse näytettävä kilpailu",
   "choose-or-type-team": "Valitse, tai kirjoita tiimin nimi",
   "close": "Sulje",
   "comp": {
@@ -72,7 +70,6 @@
     "create": "Luo cup",
     "is": "Cupin",
     "normal": "Cup",
-    "not-found": "Ei cuppeja",
     "plural": "Cupit",
     "show-important-amount": "Näytä pdf:ssä kuinka monta parasta kilpailua otettu huomioon pisteissä",
     "to": "Cuppiin"
@@ -578,6 +575,7 @@
     "upcoming": "Tulossa",
     "open-results": "Avaa tulokset",
     "nothing-now": "Juuri nyt ei ole käynnissä olevia tai äskettäin päättyneitä julkisia kilpailuja.",
+    "search": "Hae nimellä, paikkakunnalla tai päivällä",
     "search-older": "Vanhemmat kilpailut löytyvät hakukentästä.",
     "all": "Kaikki julkiset kilpailut",
     "on-water": "vesillä",
