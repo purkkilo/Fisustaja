@@ -60,8 +60,23 @@ async function addCompetition(request, name) {
   return { id, cup_id };
 }
 
+/**
+ * Tables are dimmed while they load, and texts fade in: their colours are
+ * right only after that. Animations that never end (spinners) don't count.
+ */
+const settled = () =>
+  !document.querySelector(".v-data-table--loading") &&
+  document
+    .getAnimations()
+    .every(
+      (animation) =>
+        animation.playState !== "running" ||
+        animation.effect.getComputedTiming().endTime === Infinity,
+    );
+
 /** axe finds no accessibility faults on the page. */
 async function expectAccessible(page, name) {
+  await expect.poll(() => page.evaluate(settled)).toBe(true);
   const { violations } = await new AxeBuilder({ page })
     .withTags(RULES)
     .analyze();
