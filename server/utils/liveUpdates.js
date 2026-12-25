@@ -78,6 +78,13 @@ function dropPublicListeners(competitionId) {
   }
 }
 
+/** The server is going down: the pages connect again to the next one. */
+function endAll() {
+  for (const set of listeners.values()) {
+    for (const { res } of set) res.end();
+  }
+}
+
 const listenerCount = () => total;
 
 module.exports = {
@@ -85,5 +92,6 @@ module.exports = {
   listen,
   notifyChange,
   dropPublicListeners,
+  endAll,
   listenerCount,
 };

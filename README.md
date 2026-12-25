@@ -4,7 +4,7 @@ A web app for running fishing competitions, either standalone or linked together
 
 I built it for myself, on and off since 2020, mainly to learn Node, MongoDB, JavaScript and Vue. It's definitely not the most efficient or the most clever design, because I wanted to explore different things along the way. In 2026 the frontend was migrated from Vue 2 to Vue 3.5, Vuetify 4 and Vite (see [MIGRATION.md](MIGRATION.md)), and the auth, API and UI were reworked.
 
-The results used as example data come from [savo-karjalacup](https://www.savokarjalacup.com/tulokset/). The app used to run on Render, but it isn't hosted anywhere at the moment.
+The results used as example data come from [savo-karjalacup](https://www.savokarjalacup.com/tulokset/). The app runs at https://fisustaja.onrender.com (see [Hosting on Render](#hosting-on-render)).
 
 ## Features
 
@@ -97,6 +97,26 @@ npm start           # Express serves the API and the built client
 
 On start the server builds the missing indexes and moves competitions saved by older versions from `state` / `isFinished` to `status`, storing their points and placements. Some indexes are unique: a boat number in a competition, a boat's biggest fish per species, and a user's name and email. MongoDB can't build one while the database has duplicates; the server logs it and keeps running.
 
+### Hosting on Render
+
+[render.yaml](render.yaml) has the settings for [Render](https://render.com): how to build and start the app, the region and the plan. The app needs a server that stays on, and only one of them, because the live updates, the save queue and the login limiter are in its memory.
+
+1. In Render, choose _New > Blueprint_ and pick this repository. It asks for `MONGODB_URI` and `DB`; the same values as in `server/.env` use the real database. It makes a `SECRET` of its own.
+2. In the service's _Connect > Outbound_ tab, copy the addresses to MongoDB Atlas under _Network Access_. Until then the server can't reach the database, and the deploy waits and fails: try it again after adding them.
+3. Check that the login limiter sees each visitor's own address. `/api/health` shows the address it sees; it has to be your own public address, also when you try to make one up:
+
+   ```bash
+   curl -H "X-Forwarded-For: 1.2.3.4" https://<your app>.onrender.com/api/health
+   ```
+
+   If it shows `1.2.3.4`, make `TRUST_PROXY` in `render.yaml` smaller; if it shows some other address that isn't yours, make it larger.
+
+A service that was made by hand doesn't read `render.yaml`: copy the same values to its _Settings_ and _Environment_ pages, and change them there.
+
+After that a push to `master` goes live by itself once GitHub's checks have passed. The old server finishes the saves it is doing before it stops, but it's still best not to push during a race.
+
+The `free` plan sleeps after 15 minutes without visitors, and the next one waits about a minute. For the race season change `plan` in `render.yaml` to `0.5c-512mb`.
+
 ### Checking the data
 
 ```bash
@@ -132,7 +152,7 @@ GitHub runs all of these on every push, the browser tests against a real MongoDB
 | `SECRET`       | Secret for signing auth tokens                                                             |
 | `NODE_ENV`     | `development` or `production` (production needs HTTPS: auth cookies are sent only over it) |
 | `PORT`         | Optional, defaults to 5000                                                                 |
-| `TRUST_PROXY`  | Optional, set to `1` behind a reverse proxy so the login limiter sees real client IPs      |
+| `TRUST_PROXY`  | Optional, the number of proxies in front, so the login limiter sees real client IPs        |
 | `CORS_ORIGINS` | Optional, comma separated origins allowed to call the API from another site                |
 
 ## Project structure

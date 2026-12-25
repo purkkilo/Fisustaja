@@ -1,0 +1,32 @@
+# How Render runs the app (https://render.com/docs/blueprint-spec). The steps
+# are in README.md under "Hosting on Render".
+services:
+  - type: web
+    name: fisustaja
+    runtime: node
+    # the closest one to Finland; can't be changed later
+    region: frankfurt
+    # free sleeps after 15 quiet minutes. For the race season: 0.5c-512mb
+    plan: free
+    # live updates and the save queue live in the server's memory: only one
+    numInstances: 1
+    branch: master
+    # a push goes live only after GitHub's checks have passed
+    autoDeployTrigger: checksPass
+    buildCommand: npm ci --omit=dev && npm ci --prefix client --include=dev && npm run build-app
+    # not "npm start": npm would stand between Render and the server's shutdown
+    startCommand: node server/index.js
+    healthCheckPath: /api/health
+    envVars:
+      # Render asks for these two when the service is created
+      - key: MONGODB_URI
+        sync: false
+      - key: DB
+        sync: false
+      - key: SECRET
+        generateValue: true
+      - key: NODE_ENV
+        value: production
+      # proxies in front of the app; README tells how to check the number
+      - key: TRUST_PROXY
+        value: "3"

@@ -3,6 +3,7 @@ const app = require("./app");
 const { migrateCompetitions } = require("./utils/recompute");
 const { buildIndexes } = require("./utils/indexes");
 const { databaseFrom } = require("./utils/database");
+const { shutDown } = require("./utils/shutdown");
 
 const { uri, dbName, label } = databaseFrom(process.env);
 
@@ -25,8 +26,16 @@ process.on("unhandledRejection", (reason) => {
 
 const PORT = process.env.PORT || 5000;
 
-app.listen(PORT, (error) => {
+const server = app.listen(PORT, (error) => {
   // e.g. the port is taken; Express hands the error here
   if (error) throw error;
   console.log(`Server started on port http://localhost:${PORT}`);
 });
+
+// Node closes a quiet connection after 5 seconds. A host's proxy may be sending
+// a request on it at that moment, which the visitor sees as an error 502.
+server.keepAliveTimeout = 120 * 1000;
+server.headersTimeout = 125 * 1000;
+
+// the host stops the old server this way when a new version is up
+process.once("SIGTERM", () => shutDown(server, () => process.exit(0)));

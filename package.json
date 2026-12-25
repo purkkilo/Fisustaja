@@ -6,6 +6,9 @@
   "description": "server for fisustaja",
   "main": "index.js",
   "private": true,
+  "engines": {
+    "node": "^22.18.0 || ^24.11.0"
+  },
   "scripts": {
     "start": "node --env-file=server/.env server/index.js",
     "dev": "concurrently -k -n server,client -c blue,green npm:dev:server npm:dev:client",

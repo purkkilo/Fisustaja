@@ -44,12 +44,14 @@ const users = require("./routes/api/users");
 const cups = require("./routes/api/cups");
 const results = require("./routes/api/results");
 const fishes = require("./routes/api/fishes");
+const health = require("./routes/api/health");
 
 app.use("/api/competitions", competitions);
 app.use("/api/users", users);
 app.use("/api/cups", cups);
 app.use("/api/results", results);
 app.use("/api/fishes", fishes);
+app.use("/api/health", health);
 app.use(history());
 
 // Static folder. The files in assets have a hash of their content in the
