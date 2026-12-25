@@ -131,11 +131,16 @@ test("a weighing reaches the competition's listeners, without its data", async (
 test("fish, finishing and settings count as changes too", async () => {
   const screen = await connect(open._id);
   const params = { id: open._id };
-  const fish = await call(fishes, "POST", "/", {
+  const fish = await call(fishes, "PUT", "/biggest", {
     cookies: matti,
-    body: [{ competition_id: String(open._id), name: "Hauki", weight: 900 }],
+    body: {
+      competition_id: String(open._id),
+      boat_number: 1,
+      fish_id: 1,
+      weight: 900,
+    },
   });
-  assert.equal(fish.statusCode, 201);
+  assert.equal(fish.statusCode, 200);
   await until(() => screen.changes() === 1);
   await call(competitions, "PUT", "/:id/finish", {
     params,

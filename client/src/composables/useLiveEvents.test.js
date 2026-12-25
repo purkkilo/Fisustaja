@@ -79,16 +79,21 @@ describe("useLiveEvents", () => {
     expect(live.connected.value).toBe(true);
   });
 
-  it("catches up once when a hidden page is shown", () => {
+  it("doesn't listen while the page is hidden, and catches up after", async () => {
     sources[0].connect();
     onChange.mockClear();
     page.hidden = true;
-    sources[0].listeners.change();
-    sources[0].listeners.change();
-    expect(onChange).not.toHaveBeenCalled();
+    page.show();
+    expect(sources[0].readyState).toBe(2);
+    expect(live.connected.value).toBe(false);
+    url.value = "/b/events";
+    await nextTick();
+    expect(sources).toHaveLength(1);
+
     page.hidden = false;
     page.show();
-    page.show();
+    expect(sources[1].url).toBe("/b/events");
+    sources[1].connect();
     expect(onChange).toHaveBeenCalledTimes(1);
   });
 

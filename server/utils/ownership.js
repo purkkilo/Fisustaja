@@ -92,13 +92,15 @@ async function requireParentCompetitionAccess(req, res, competitionId) {
 /**
  * A competition may only be linked to a cup the user can access, so nobody
  * can add competitions to someone else's cup standings. Empty or "-" means
- * no cup. Sends the response on failure and returns false.
+ * no cup. Sends the response and returns null when it isn't allowed.
+ * @returns {Promise<{ cup: object | null } | null>}
  */
-async function checkCupLink(req, res, cupId) {
+async function requireCupLink(req, res, cupId) {
   if (cupId === undefined || cupId === null || cupId === "" || cupId === "-") {
-    return true;
+    return { cup: null };
   }
-  return !!(await requireCupAccess(req, res, cupId));
+  const cup = await requireCupAccess(req, res, cupId);
+  return cup && { cup };
 }
 
 /** Force user_id on create payloads to the session user. */
@@ -116,6 +118,6 @@ module.exports = {
   requireCupAccess,
   requireCompetitionAccess,
   requireParentCompetitionAccess,
-  checkCupLink,
+  requireCupLink,
   withOwner,
 };

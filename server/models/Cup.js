@@ -16,6 +16,11 @@ const CupSchema = new Schema({
     type: String,
     required: true,
   },
+  // how many of a boat's best competitions count in full; -1: all of them
+  meaningful_competitions: {
+    type: Number,
+    default: -1,
+  },
   signees: { type: [Schema.Types.Mixed], required: true, default: [] },
   isPublic: {
     type: Boolean,
@@ -26,5 +31,9 @@ const CupSchema = new Schema({
     default: Date.now,
   },
 });
+
+// listed per organizer, and the public ones
+CupSchema.index({ user_id: 1 });
+CupSchema.index({ isPublic: 1 });
 
 module.exports = Cup = mongoose.model("cups", CupSchema);

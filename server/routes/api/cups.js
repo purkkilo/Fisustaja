@@ -2,7 +2,14 @@ const express = require("express");
 const { pickQuery, parseObjectId, parseBoolean } = require("../../utils/query");
 const { ok, created, mutated, fail } = require("../../utils/responses");
 const { cupFor } = require("../../utils/crew");
-const { sanitizeUpdate } = require("../../utils/updates");
+const {
+  sanitizeUpdate,
+  updatedValue,
+  changesAny,
+} = require("../../utils/updates");
+const { failTaken } = require("../../utils/boatNumbers");
+const { sameNumber, changeBoats } = require("../../utils/cupBoats");
+const { renameCup } = require("../../utils/copies");
 const {
   isAdmin,
   scopeOwnerFilter,
@@ -39,11 +46,8 @@ router.get("/", requireAuthUnlessPublic, async (req, res, next) => {
     if (isPublic !== true && req.user && !isAdmin(req.user)) {
       scopeOwnerFilter(req, filter);
     }
-    const cups = await Cup.find(filter);
-    return ok(
-      res,
-      cups.map((cup) => cupFor(req.user, cup)),
-    );
+    // the lists don't show the boats, which are most of a cup's size
+    return ok(res, await Cup.find(filter, "-signees"));
   } catch (err) {
     return next(err);
   }
@@ -73,41 +77,96 @@ router.put("/:id/update", requireAuth, async (req, res, next) => {
 
     const { update, error } = sanitizeUpdate(req.body, ["user_id"]);
     if (error) return fail(res, 400, error);
+    // a whole list would undo what was added on another laptop
+    if (changesAny(update, ["signees"])) {
+      return fail(res, 400, "Change the boats one at a time");
+    }
     if (!Object.keys(update).length) return mutated(res);
 
     const result = await Cup.updateOne({ _id: cup._id }, update);
     if (result.matchedCount === 0) return fail(res, 404, "Not found");
+    const name = updatedValue(update, "name");
+    if (name !== undefined && name !== cup.name) await renameCup(cup._id, name);
     return mutated(res);
   } catch (err) {
     return next(err);
   }
 });
 
-router.put("/:id/replace", requireAuth, async (req, res, next) => {
+// ---- the cup's boats, one at a time; all answer with the new list ----
+
+const EDITABLE = [
+  "captain_name",
+  "temp_captain_name",
+  "crew",
+  "locality",
+  "starting_place",
+];
+function boatDetails(body) {
+  const details = {};
+  for (const field of EDITABLE) {
+    if (body?.[field] !== undefined) details[field] = body[field];
+  }
+  return details;
+}
+const hasName = (name) => typeof name === "string" && !!name.trim();
+
+router.post("/:id/boats", requireAuth, async (req, res, next) => {
   try {
     const cup = await requireCupAccess(req, res, req.params.id);
     if (!cup) return;
+    const boat_number = Number(req.body?.boat_number);
+    if (!Number.isInteger(boat_number) || boat_number < 1) {
+      return fail(res, 400, "Invalid boat number");
+    }
+    const boat = { boat_number, ...boatDetails(req.body) };
+    if (!hasName(boat.captain_name)) {
+      return fail(res, 400, "captain_name is required");
+    }
 
-    const replacement = { ...req.body };
-    delete replacement._id;
-    replacement.user_id = cup.user_id;
-
-    const result = await Cup.replaceOne({ _id: cup._id }, replacement);
-    if (result.matchedCount === 0) return fail(res, 404, "Not found");
-    return mutated(res);
+    const boats = await changeBoats(cup._id, (list) =>
+      list.some((b) => sameNumber(b.boat_number, boat_number))
+        ? null
+        : [...list, boat],
+    );
+    return boats ? created(res, boats) : failTaken(res, boat_number);
   } catch (err) {
     return next(err);
   }
 });
 
-router.delete("/:id", requireAuth, async (req, res, next) => {
+router.put("/:id/boats/:number", requireAuth, async (req, res, next) => {
   try {
     const cup = await requireCupAccess(req, res, req.params.id);
     if (!cup) return;
+    const details = boatDetails(req.body);
+    if ("captain_name" in details && !hasName(details.captain_name)) {
+      return fail(res, 400, "captain_name is required");
+    }
 
-    const result = await Cup.deleteOne({ _id: cup._id });
-    if (result.deletedCount === 0) return fail(res, 404, "Not found");
-    return mutated(res);
+    const isBoat = (b) => sameNumber(b.boat_number, req.params.number);
+    const boats = await changeBoats(cup._id, (list) =>
+      list.some(isBoat)
+        ? list.map((b) => (isBoat(b) ? { ...b, ...details } : b))
+        : null,
+    );
+    if (!boats) return fail(res, 404, "Not found");
+    return ok(res, { success: true, data: boats });
+  } catch (err) {
+    return next(err);
+  }
+});
+
+router.delete("/:id/boats/:number", requireAuth, async (req, res, next) => {
+  try {
+    const cup = await requireCupAccess(req, res, req.params.id);
+    if (!cup) return;
+    // already deleted on another laptop: that's fine too
+    const boats = await changeBoats(cup._id, (list) =>
+      list.filter((b) => !sameNumber(b.boat_number, req.params.number)),
+    );
+    if (!boats) return fail(res, 404, "Not found");
+    return ok(res, { success: true, data: boats });
   } catch (err) {
     return next(err);
   }

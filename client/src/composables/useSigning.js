@@ -1,15 +1,11 @@
 // Data side of the signing view: loading the competition, saving and
-// deleting signees, and keeping the cup's signee list in sync.
+// deleting signees. The server adds them to the cup's list of boats too.
 import { computed, ref } from "vue";
 import { useMainStore } from "@/store";
 import CompetitionService from "@/services/CompetitionService";
 import ResultService from "@/services/ResultService";
 import CupService from "@/services/CupService";
-import {
-  mergeCupSignees,
-  nextBoatNumber,
-  signeeSaveError,
-} from "@/utils/signees";
+import { nextBoatNumber, signeeSaveError, teamNames } from "@/utils/signees";
 import { toast } from "@/composables/useToast";
 
 export function useSigning() {
@@ -24,9 +20,8 @@ export function useSigning() {
   const signees = computed(() =>
     competition.value?.signees ? store.sortedSignees : [],
   );
-  const teams = computed(() =>
-    (competition.value?.teams ?? []).filter((t) => t && t !== "-"),
-  );
+  // suggested when signing the next boat
+  const teams = computed(() => teamNames(competition.value));
   const isTeamCompetition = computed(
     () => !!competition.value?.isTeamCompetition,
   );
@@ -38,6 +33,8 @@ export function useSigning() {
   /**
    * Load the competition and its boats. `quiet` is the background refresh
    * (boats signed on other laptops): no spinner, no error toast.
+   * @returns {Promise<boolean | void>} false: something was saved during a
+   *   quiet load, so what it got is already old
    */
   async function load(id = competitionId.value, { quiet = false } = {}) {
     if (!id) return;
@@ -49,7 +46,7 @@ export function useSigning() {
       const results = await ResultService.list({
         competition_id: comp._id,
       });
-      if (quiet && (writes !== writesBefore || saving.value)) return;
+      if (quiet && (writes !== writesBefore || saving.value)) return false;
       comp.signees = results;
       store.refreshCompetition(comp);
       cup.value = comp.isCupCompetition
@@ -65,7 +62,7 @@ export function useSigning() {
 
   /** Background refresh while the page is open. */
   function refresh() {
-    if (!competitionId.value || saving.value) return Promise.resolve();
+    if (!competitionId.value) return Promise.resolve();
     return load(competitionId.value, { quiet: true });
   }
 
@@ -84,28 +81,6 @@ export function useSigning() {
     return cup.value?.signees?.find((s) =>
       sameNumber(s.boat_number, boatNumber),
     );
-  }
-
-  function rememberTeam(team) {
-    if (!team || team === "-") return;
-    const all = competition.value.teams ?? [];
-    if (!all.includes(team)) store.setTeams([...all, team]);
-  }
-
-  // A boat's details live in the cup list too. New boats are added there;
-  // details are updated only from the competition where the boat first signed.
-  async function syncCupSignees(saved) {
-    const comp = competition.value;
-    if (!comp.isCupCompetition || !cup.value) return;
-    const list = mergeCupSignees(cup.value.signees, saved, comp._id);
-    if (!list) return;
-    try {
-      await CupService.updateValues(comp.cup_id, { $set: { signees: list } });
-      cup.value.signees = list;
-    } catch (err) {
-      // the boats themselves are saved; only the cup's list is behind
-      toast.failed(err, "errors.save-failed");
-    }
   }
 
   /**
@@ -129,7 +104,6 @@ export function useSigning() {
           returned: false,
           ...details,
           competition_id: comp._id,
-          cup_id: comp.cup_id,
         };
         const created = await ResultService.insertResults([signee]);
         signee._id = created._id;
@@ -148,8 +122,6 @@ export function useSigning() {
     } finally {
       saving.value = false;
     }
-    rememberTeam(signee.team);
-    await syncCupSignees([signee]);
     return { signee };
   }
 
@@ -167,7 +139,6 @@ export function useSigning() {
       crew: [],
       ...details,
       competition_id: comp._id,
-      cup_id: comp.cup_id,
     }));
     saving.value = true;
     try {
@@ -179,8 +150,6 @@ export function useSigning() {
     } finally {
       saving.value = false;
     }
-    rows.forEach((r) => rememberTeam(r.team));
-    await syncCupSignees(rows);
     await load(comp._id, { quiet: true });
     return { count: rows.length };
   }

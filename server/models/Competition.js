@@ -81,6 +81,11 @@ const CompetitionSchema = new Schema({
   },
 });
 
+// listed per organizer and per cup, and the public ones
+CompetitionSchema.index({ user_id: 1 });
+CompetitionSchema.index({ cup_id: 1 });
+CompetitionSchema.index({ isPublic: 1 });
+
 module.exports = Competition = mongoose.model(
   "competitions",
   CompetitionSchema,

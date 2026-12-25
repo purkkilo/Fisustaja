@@ -29,15 +29,6 @@ class CompetitionService {
     return `${axios.defaults.baseURL}${url}${id}/events`;
   }
 
-  /** @deprecated Prefer list() or getById() */
-  static async getCompetitions(query = {}) {
-    if (query._id) {
-      const { _id, ...extra } = query;
-      return this.getById(_id, extra);
-    }
-    return this.list(query);
-  }
-
   /** Create competitions; returns created doc or array. */
   static async insertCompetitions(competitions) {
     const res = await axios.post(url, competitions);
@@ -50,10 +41,6 @@ class CompetitionService {
 
   static async updateValues(id, newvalues) {
     await axios.put(`${url}${id}/update`, newvalues);
-  }
-
-  static async replaceManyCompetitions(competitions) {
-    await axios.put(`${url}replace-many`, competitions);
   }
 
   /** Finish (true) or reopen (false); returns the new status. */

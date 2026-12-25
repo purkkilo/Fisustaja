@@ -10,10 +10,12 @@ const plain = (doc) =>
 
 /**
  * Recalculate the points, placements and cup points of every result of a
- * competition and its status. Writes only what changed, and tells the open
- * big screens that the competition changed.
+ * competition and its status. Writes only what changed, all at once, and
+ * tells the open pages that the competition changed. Call it inside
+ * inTurn(), together with the change that made it necessary.
  * @param {object|string} competitionOrId
- * @returns {Promise<{ status: string } | null>}
+ * @returns {Promise<{ status: string, results: object[] } | null>} results:
+ *   every boat with its new scores
  */
 async function recomputeCompetition(competitionOrId) {
   const competition = plain(
@@ -24,17 +26,23 @@ async function recomputeCompetition(competitionOrId) {
   if (!competition) return null;
   const competitionId = String(competition._id);
 
-  const results = (
+  const saved = (
     await Result.find({ competition_id: competitionId }).lean()
   ).map(plain);
-  const scores = scoreCompetition(competition, results);
-  for (const result of results) {
+  const scores = scoreCompetition(competition, saved);
+  const writes = [];
+  const results = saved.map((result) => {
     const score = scores.get(String(result._id));
     const changed = SCORE_FIELDS.some(
       (field) => (result[field] ?? null) !== score[field],
     );
-    if (changed) await Result.updateOne({ _id: result._id }, { $set: score });
-  }
+    if (!changed) return result;
+    writes.push({
+      updateOne: { filter: { _id: result._id }, update: { $set: score } },
+    });
+    return { ...result, ...score };
+  });
+  if (writes.length) await Result.bulkWrite(writes, { ordered: false });
 
   const status = currentStatus(competition, results);
   const legacy =
@@ -46,19 +54,16 @@ async function recomputeCompetition(competitionOrId) {
     await Competition.updateOne({ _id: competition._id }, update);
   }
   notifyChange(competitionId);
-  return { status };
+  return { status, results };
 }
 
 /** Moves competitions saved before `status` existed to the new fields. */
 async function migrateCompetitions() {
-  const all = (await Competition.find({}).lean()).map(plain);
-  let migrated = 0;
-  for (const competition of all) {
-    if (competition.status && competition.state === undefined) continue;
-    await recomputeCompetition(competition);
-    migrated++;
-  }
-  return migrated;
+  const old = await Competition.find({
+    $or: [{ status: { $exists: false } }, { state: { $exists: true } }],
+  }).lean();
+  for (const competition of old) await recomputeCompetition(competition);
+  return old.length;
 }
 
 module.exports = { recomputeCompetition, migrateCompetitions };

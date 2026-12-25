@@ -159,7 +159,6 @@ test("weighing saves the catch, scores and status", async () => {
 test("weighing again is idempotent and keeps the first weigh-in time", async () => {
   const body = { fishes: [{ id: 2, weights: 400 }] };
   const first = await weigh(boat1, body);
-  // the in-memory model hands out live objects: keep a copy
   const saved = JSON.parse(JSON.stringify(first.body.result));
   await new Promise((resolve) => setTimeout(resolve, 5));
   const again = await weigh(boat1, body);

@@ -10,7 +10,7 @@ The results used as example data come from [savo-karjalacup](https://www.savokar
 
 - **Competitions and cups**: create competitions with their own fish species, multipliers and schedule, and link them into a cup with cumulative points
 - **Signing**: register boats and teams into a competition, or import them from a CSV file; a boat number can only be used once per competition
-- **Weighing**: weigh queue that narrows down as you type, per-species weight inputs, biggest fish entries, live standings and Undo after a save. Signing and weighing refresh on their own, so several laptops can work at once
+- **Weighing**: weigh queue that narrows down as you type, per-species weight inputs, biggest fish entries, live standings and Undo after a save. Signing and weighing show the other laptops' changes right away, so several can work at once
 - **Race-day status**: the server keeps one status per competition (draft, signing, weighing, all in, final) and calculates all points, placements and cup points
 - **Results**: individual and team results, podium, biggest fishes, biggest catches and statistics charts
 - **Cup overview**: standings and statistics across all competitions in a cup; a new competition can copy its settings from the cup's previous one
@@ -58,14 +58,16 @@ npm run build-app   # builds the client into server/public
 npm start           # Express serves the API and the built client
 ```
 
-On start the server moves competitions saved by older versions from `state` / `isFinished` to `status` and stores their points and placements. Results have a unique index on competition and boat number; if an old database already has the same boat number twice in one competition, MongoDB can't build that index (the server logs it and keeps running) until the duplicates are fixed:
+On start the server builds the missing indexes and moves competitions saved by older versions from `state` / `isFinished` to `status`, storing their points and placements. Some indexes are unique: a boat number in a competition, a boat's biggest fish per species, and a user's name and email. MongoDB can't build one while the database has duplicates; the server logs it and keeps running.
 
-```js
-db.results.aggregate([
-  { $group: { _id: { c: "$competition_id", b: "$boat_number" }, n: { $sum: 1 } } },
-  { $match: { n: { $gt: 1 } } },
-])
+### Checking the data
+
+```bash
+npm run check-data   # only reports
+npm run fix-data     # repairs what it can
 ```
+
+This finds the duplicates, and what older versions left wrong: boats that aren't in their competition's cup, old cup names, and biggest fishes with an old captain. `fix-data` repairs those and deletes all but the heaviest of repeated biggest fishes. Repeated boat numbers and users are only listed. Take a backup before it, and start the server again after it to build the indexes.
 
 ### Tests and linting
 
@@ -101,7 +103,9 @@ client/          Vue app (Vite)
 server/          Express API
   routes/api/      competitions, cups, results, fishes, users
   utils/scoring.js points, placements, cup points and status (the only place they are calculated)
-  utils/liveUpdates.js  tells the big screen about changes right away (Server-Sent Events)
+  utils/liveUpdates.js  tells the open pages about changes right away (Server-Sent Events)
+  utils/inTurn.js  makes the changes to one competition one at a time
+  scripts/         npm run check-data and fix-data
   models/          Mongoose models
   test/            API tests
 ```

@@ -114,9 +114,10 @@ export function useCupStandings({ publicOnly = false } = {}) {
       ? [...allCompetitions.value]
       : allCompetitions.value.filter((c) => c.status === "final");
     selectNumbers.value = competitions.value.map((_, i) => i + 1);
+    const limit = cup.value.meaningful_competitions;
     selectedCompetitions.value =
-      cup.value.meaningful_competitions > 0
-        ? cup.value.meaningful_competitions
+      limit > 0
+        ? Math.min(limit, competitions.value.length)
         : competitions.value.length;
     recalculate();
   }

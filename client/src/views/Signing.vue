@@ -54,7 +54,7 @@ import { confirm } from "@/plugins/alerts";
 import { t } from "@/i18n";
 import { useRoute } from "vue-router";
 import { useSigning } from "@/composables/useSigning";
-import { useLivePolling } from "@/composables/useLivePolling";
+import { useLiveCompetition } from "@/composables/useLiveCompetition";
 import { useUnsavedChanges } from "@/composables/useUnsavedChanges";
 import {
   boatNumberClash,
@@ -275,10 +275,7 @@ async function refresh() {
 }
 
 // Boats signed on other laptops show up without a manual refresh
-useLivePolling(refreshQuietly, {
-  active: () => !!store.competition,
-  intervalMs: 15000,
-});
+useLiveCompetition(() => store.competition?._id, refreshQuietly, saving);
 
 // CompetitionLayout has loaded the boats: show them at once, then fetch
 // a fresh list and the cup's signees

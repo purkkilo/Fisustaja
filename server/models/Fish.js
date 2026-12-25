@@ -48,4 +48,11 @@ const FishSchema = new Schema({
   },
 });
 
+// one biggest fish per boat and species in a competition
+FishSchema.index(
+  { competition_id: 1, boat_number: 1, fish_id: 1 },
+  { unique: true },
+);
+FishSchema.index({ cup_id: 1 });
+
 module.exports = Fish = mongoose.model("fishes", FishSchema);

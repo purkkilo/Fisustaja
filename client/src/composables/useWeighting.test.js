@@ -10,7 +10,7 @@ vi.mock("@/services/CompetitionService", () => ({
   default: { getById: vi.fn() },
 }));
 vi.mock("@/services/FishService", () => ({
-  default: { list: vi.fn(async () => []), insertFishes: vi.fn() },
+  default: { list: vi.fn(async () => []), saveBiggest: vi.fn() },
 }));
 vi.mock("@/services/ResultService", () => ({
   default: { list: vi.fn(), weigh: vi.fn() },
@@ -72,7 +72,7 @@ describe("useWeighting: changing the boat on the scale", () => {
     expect(ResultService.weigh).toHaveBeenCalledWith("b4", {
       fishes: [{ id: 0, weights: 300 }],
     });
-    expect(FishService.insertFishes).not.toHaveBeenCalled();
+    expect(FishService.saveBiggest).not.toHaveBeenCalled();
   });
 
   it("knows when the boat has unsaved weights", async () => {

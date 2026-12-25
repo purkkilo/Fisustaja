@@ -8,11 +8,26 @@ import {
   normalizeSignee,
   signeeSaveError,
   signeesFromCsv,
-  mergeCupSignees,
   matesText,
   normalizeCrew,
+  teamNames,
   TEAM_MAX_LENGTH,
 } from "./signees";
+
+describe("teamNames", () => {
+  it("lists every team of the boats once", () => {
+    const signees = [
+      { team: "Uistin" },
+      { team: "Ahti" },
+      { team: "Uistin" },
+      { team: "-" },
+      {},
+    ];
+    expect(teamNames({ signees })).toEqual(["Ahti", "Uistin"]);
+    expect(teamNames({ teams: ["Vanha"], signees: [] })).toEqual(["Vanha"]);
+    expect(teamNames(null)).toEqual([]);
+  });
+});
 
 describe("normalizeSignee", () => {
   it("trims, capitalizes and fills optional fields with '-'", () => {
@@ -82,17 +97,6 @@ describe("crew", () => {
     // a boat saved before there was a crew
     const old = signeeToForm({ boat_number: 2, captain_name: "B" });
     expect(signeeFormChanged({ ...old }, old, true)).toBe(false);
-  });
-
-  it("is kept in the cup, and fills in a boat that has none there", () => {
-    const boat = { boat_number: 1, captain_name: "A", crew: ["Liisa"] };
-    expect(mergeCupSignees([], [boat], "c1")[0].crew).toEqual(["Liisa"]);
-    const inCup = { boat_number: 1, captain_name: "Cup", competition_id: "c0" };
-    expect(mergeCupSignees([inCup], [boat], "c1")).toEqual([
-      { ...inCup, crew: ["Liisa"] },
-    ]);
-    const own = { ...inCup, crew: ["Olli"] };
-    expect(mergeCupSignees([own], [boat], "c1")).toBe(null);
   });
 });
 
@@ -218,36 +222,6 @@ describe("signeesFromCsv", () => {
     expect(rows[2].ok).toBe(true);
     expect(rows[3].duplicate).toBe(true);
     expect(rows.map((r) => r.ok)).toEqual([false, false, true, false]);
-  });
-});
-
-describe("mergeCupSignees", () => {
-  const boat = (n, name, competition_id) => ({
-    boat_number: n,
-    captain_name: name,
-    temp_captain_name: "-",
-    locality: "Lahti",
-    competition_id,
-  });
-
-  it("adds new boats and updates boats first signed in this competition", () => {
-    const cup = [boat(1, "Vanha", "c1"), boat(2, "Muualla", "c0")];
-    const list = mergeCupSignees(
-      cup,
-      [boat(1, "Uusi"), boat(2, "Ei muutu"), boat(3, "Kolmas")],
-      "c1",
-    );
-    expect(list.map((s) => [s.boat_number, s.captain_name])).toEqual([
-      [1, "Uusi"],
-      [2, "Muualla"],
-      [3, "Kolmas"],
-    ]);
-  });
-
-  it("returns null when nothing changes", () => {
-    expect(mergeCupSignees([boat(2, "x", "c0")], [boat(2, "y")], "c1")).toBe(
-      null,
-    );
   });
 });
 

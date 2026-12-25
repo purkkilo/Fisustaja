@@ -7,14 +7,15 @@ const ALLOWED_OPERATORS = new Set(["$set", "$unset"]);
 const isPlainObject = (value) =>
   !!value && typeof value === "object" && !Array.isArray(value);
 
-function isProtected(key, protectedFields) {
-  return protectedFields.some((f) => key === f || key.startsWith(`${f}.`));
+/** Is `key` one of the fields, or a part of one ("fishes.0.name")? */
+function isOneOf(key, fields) {
+  return fields.some((f) => key === f || key.startsWith(`${f}.`));
 }
 
 function strip(fields, protectedFields) {
   const kept = {};
   for (const [key, value] of Object.entries(fields)) {
-    if (!isProtected(key, protectedFields)) kept[key] = value;
+    if (!isOneOf(key, protectedFields)) kept[key] = value;
   }
   return kept;
 }
@@ -55,4 +56,10 @@ function updatedValue(body, field) {
   return body[field];
 }
 
-module.exports = { sanitizeUpdate, updatedValue };
+/** Does a sanitized update touch any of these fields (or parts of them)? */
+const changesAny = (update, fields) =>
+  Object.values(update).some((changes) =>
+    Object.keys(changes).some((key) => isOneOf(key, fields)),
+  );
+
+module.exports = { sanitizeUpdate, updatedValue, changesAny };

@@ -192,7 +192,7 @@ export async function saveAllAsPDF(
 
   const species = fish_names.map((name) => ({
     name,
-    ...biggestOfSpecies(biggest_fishes, biggest_amounts, fish_names, name),
+    ...biggestOfSpecies(biggest_fishes, biggest_amounts, name),
   }));
   for (const [key, label] of [
     ["fishes", "biggest-fishes"],

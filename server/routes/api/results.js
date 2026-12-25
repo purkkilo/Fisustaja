@@ -1,92 +1,73 @@
 const express = require("express");
-const { pickQuery, parseObjectId } = require("../../utils/query");
-const { publicScope, userScope } = require("../../utils/publicScope");
-const { sanitizeUpdate, updatedValue } = require("../../utils/updates");
+const { parseObjectId } = require("../../utils/query");
+const { readScope } = require("../../utils/readScope");
 const {
-  boatNumberTaken,
-  duplicateInBatch,
+  sanitizeUpdate,
+  updatedValue,
+  changesAny,
+} = require("../../utils/updates");
+const {
+  takenBoatNumber,
+  repeatedBoatNumber,
   isDuplicateKeyError,
   failTaken,
 } = require("../../utils/boatNumbers");
 const { ok, created, mutated, fail } = require("../../utils/responses");
 const { resultsFor } = require("../../utils/crew");
+const { cupIdOf, renameBoat } = require("../../utils/copies");
+const { BOAT_FIELDS, addToCup } = require("../../utils/cupBoats");
+const { inTurn } = require("../../utils/inTurn");
+const { notifyChange } = require("../../utils/liveUpdates");
 const { namePatterns, searchByName } = require("../../utils/nameSearch");
 const { requireParentCompetitionAccess } = require("../../utils/ownership");
 const router = express.Router();
 const Result = require("../../models/Result");
-const Competition = require("../../models/Competition");
+const Fish = require("../../models/Fish");
 const { SCORE_FIELDS } = require("../../utils/scoring");
 const { recomputeCompetition } = require("../../utils/recompute");
 const { requireAuth, optionalAuth } = require("../../middleware/auth");
 
+const FIELDS = ["competition_id", "cup_id", "boat_number"];
 // the scores are calculated by the server (utils/scoring.js)
 const PROTECTED = ["competition_id", "cup_id", ...SCORE_FIELDS];
+// what the points and the race-day status are calculated from
+const SCORED_BY = ["fishes", "returned"];
 
-/** A result as the client may save it: without the server's scores. */
-function withoutScores(item) {
-  const copy = { ...item };
-  for (const field of SCORE_FIELDS) delete copy[field];
-  return copy;
-}
-
-/** Recalculate each competition once. */
-async function recomputeAll(competitionIds) {
-  for (const id of new Set(competitionIds.map(String))) {
-    await recomputeCompetition(id);
-  }
-}
-const FIELDS = ["competition_id", "cup_id", "boat_number"];
-
-async function loadResult(id) {
+/** The result, or null after sending the response. */
+async function requireResult(res, id) {
   const oid = parseObjectId(id);
-  if (!oid) return { error: "invalid" };
-  const result = await Result.findById(oid);
-  if (!result) return { error: "missing" };
-  return { result };
-}
-
-async function requireResultAccess(req, res, id) {
-  const loaded = await loadResult(id);
-  if (loaded.error === "invalid") {
+  if (!oid) {
     fail(res, 400, "Invalid id");
     return null;
   }
-  if (loaded.error === "missing") {
+  const result = await Result.findById(oid);
+  if (!result) {
     fail(res, 404, "Not found");
     return null;
   }
-  const competition = await requireParentCompetitionAccess(
-    req,
-    res,
-    loaded.result.competition_id,
-  );
-  if (!competition) return null;
-  return loaded.result;
+  return result;
 }
+
+/** Answers a boat number clash with a 409, passes other errors on. */
+const failOrNext = (res, next) => (err) =>
+  isDuplicateKeyError(err)
+    ? failTaken(res, err.keyValue?.boat_number)
+    : next(err);
 
 router.get("/", optionalAuth, async (req, res, next) => {
   try {
-    const filter = pickQuery(req.query, FIELDS);
-    if (!req.user) {
-      if (req.query.isPublic !== "true") {
-        return fail(res, 401, "Unauthorized access");
-      }
-      const scope = await publicScope(filter);
-      if (!scope) return fail(res, 404, "Not found");
-      Object.assign(filter, scope);
-    } else {
-      // Own competitions and public ones (admins: everything)
-      Object.assign(filter, await userScope(req.user, filter));
-    }
+    const scope = await readScope(req, res, FIELDS);
+    if (!scope) return;
+    const { filter, owns } = scope;
 
     if (req.query._id !== undefined) {
       const id = parseObjectId(req.query._id);
       if (!id) return fail(res, 400, "Invalid id");
       const doc = await Result.findOne({ ...filter, _id: id });
       if (!doc) return fail(res, 404, "Not found");
-      return ok(res, (await resultsFor(req.user, [doc]))[0]);
+      return ok(res, resultsFor([doc], owns)[0]);
     }
-    return ok(res, await resultsFor(req.user, await Result.find(filter)));
+    return ok(res, resultsFor(await Result.find(filter), owns));
   } catch (err) {
     return next(err);
   }
@@ -106,194 +87,175 @@ router.get("/by-name", async (req, res, next) => {
   }
 });
 
-router.post("/", requireAuth, async (req, res, next) => {
-  try {
-    if (!Array.isArray(req.body) || !req.body.length) {
-      return fail(res, 400, "No results in request");
-    }
+/** Sign boats in, all of them to the same competition. */
+router.post("/", requireAuth, (req, res, next) => {
+  if (!Array.isArray(req.body) || !req.body.length) {
+    return fail(res, 400, "No results in request");
+  }
+  const competitionId = req.body[0]?.competition_id;
+  if (req.body.some((item) => item?.competition_id !== competitionId)) {
+    return fail(res, 400, "Sign boats in to one competition at a time");
+  }
 
-    for (const item of req.body) {
-      const parent = await requireParentCompetitionAccess(
-        req,
-        res,
-        item.competition_id,
-      );
-      if (!parent) return;
-    }
+  return inTurn(competitionId, async () => {
+    const competition = await requireParentCompetitionAccess(
+      req,
+      res,
+      competitionId,
+    );
+    if (!competition) return;
 
-    const twice = duplicateInBatch(req.body);
-    if (twice !== null) return failTaken(res, twice);
-    for (const item of req.body) {
-      if (await boatNumberTaken(item.competition_id, item.boat_number)) {
-        return failTaken(res, item.boat_number);
-      }
-    }
+    const numbers = req.body.map((item) => item.boat_number);
+    const taken =
+      repeatedBoatNumber(numbers) ??
+      (await takenBoatNumber(competitionId, numbers));
+    if (taken !== null) return failTaken(res, taken);
 
-    const items = req.body.map(withoutScores);
+    const items = req.body.map((item) => {
+      const boat = {
+        ...item,
+        competition_id: String(competition._id),
+        cup_id: cupIdOf(competition) ?? undefined,
+      };
+      for (const field of SCORE_FIELDS) delete boat[field];
+      return boat;
+    });
     const saved =
       items.length === 1
         ? await new Result(items[0]).save()
         : await Result.insertMany(items);
-    await recomputeAll(items.map((i) => i.competition_id));
+    await addToCup(competition, items);
+    await recomputeCompetition(competition);
     return created(res, saved);
-  } catch (err) {
-    if (isDuplicateKeyError(err))
-      return failTaken(res, err.keyValue?.boat_number);
-    return next(err);
-  }
+  }).catch(failOrNext(res, next));
 });
 
 router.put("/:id/update", requireAuth, async (req, res, next) => {
   try {
-    const result = await requireResultAccess(req, res, req.params.id);
-    if (!result) return;
-
-    // Moving a row to another competition isn't an update; use replace
+    const found = await requireResult(res, req.params.id);
+    if (!found) return;
+    // Moving a row to another competition isn't an update
     const { update, error } = sanitizeUpdate(req.body, PROTECTED);
-    if (error) return fail(res, 400, error);
-    if (!Object.keys(update).length) return mutated(res);
 
-    const boatNumber = updatedValue(update, "boat_number");
-    if (await boatNumberTaken(result.competition_id, boatNumber, result._id)) {
-      return failTaken(res, boatNumber);
-    }
+    return await inTurn(found.competition_id, async () => {
+      const competition = await requireParentCompetitionAccess(
+        req,
+        res,
+        found.competition_id,
+      );
+      if (!competition) return;
+      if (error) return fail(res, 400, error);
+      if (!Object.keys(update).length) return mutated(res);
 
-    const updateResult = await Result.updateOne({ _id: result._id }, update);
-    if (updateResult.matchedCount === 0) return fail(res, 404, "Not found");
-    await recomputeCompetition(result.competition_id);
-    return mutated(res);
+      const boatNumber = updatedValue(update, "boat_number");
+      const taken = await takenBoatNumber(
+        found.competition_id,
+        [boatNumber],
+        found._id,
+      );
+      if (taken !== null) return failTaken(res, taken);
+
+      const { matchedCount } = await Result.updateOne(
+        { _id: found._id },
+        update,
+      );
+      if (!matchedCount) return fail(res, 404, "Not found");
+      await renameBoat(found, {
+        boat_number: boatNumber,
+        captain_name: updatedValue(update, "captain_name"),
+      });
+      if (changesAny(update, BOAT_FIELDS)) {
+        const boat = {};
+        for (const field of BOAT_FIELDS) {
+          boat[field] = updatedValue(update, field) ?? found[field];
+        }
+        await addToCup(competition, [boat]);
+      }
+      if (changesAny(update, SCORED_BY)) {
+        await recomputeCompetition(competition);
+      } else {
+        notifyChange(found.competition_id);
+      }
+      return mutated(res);
+    });
   } catch (err) {
-    if (isDuplicateKeyError(err))
-      return failTaken(res, err.keyValue?.boat_number);
-    return next(err);
+    return failOrNext(res, next)(err);
   }
 });
 
+/** The same change to many boats of one competition ("all returned"). */
 router.put("/update-many", requireAuth, async (req, res, next) => {
   try {
     const ids = req.body?.ids;
     if (!Array.isArray(ids) || !ids.length) {
       return fail(res, 400, "No results in request");
     }
+    const objectIds = ids.map(parseObjectId);
+    if (objectIds.includes(null)) return fail(res, 400, "Invalid id");
 
     const { update, error } = sanitizeUpdate(req.body.valueToSet, PROTECTED);
     if (error) return fail(res, 400, error);
-    const boatNumber = updatedValue(update, "boat_number");
-    // one number for many boats would sign the same number in twice
-    if (boatNumber !== undefined && ids.length > 1) {
-      return failTaken(res, boatNumber);
+    if (changesAny(update, ["boat_number"])) {
+      return fail(res, 400, "Change boat numbers one at a time");
     }
 
-    const found = [];
-    for (const id of ids) {
-      const result = await requireResultAccess(req, res, id);
-      if (!result) return;
-      found.push(result);
+    const found = await Result.find({ _id: { $in: objectIds } });
+    if (found.length < new Set(ids.map(String)).size) {
+      return fail(res, 404, "Not found");
     }
-    const objectIds = found.map((r) => r._id);
-
-    if (await boatNumberTaken(found[0].competition_id, boatNumber, objectIds)) {
-      return failTaken(res, boatNumber);
+    const competitionId = found[0].competition_id;
+    if (found.some((r) => r.competition_id !== competitionId)) {
+      return fail(res, 400, "Change one competition at a time");
     }
 
-    if (Object.keys(update).length) {
-      await Result.updateMany({ _id: { $in: objectIds } }, update);
-      await recomputeAll(found.map((r) => r.competition_id));
-    }
-    return mutated(res);
-  } catch (err) {
-    if (isDuplicateKeyError(err))
-      return failTaken(res, err.keyValue?.boat_number);
-    return next(err);
-  }
-});
-
-router.put("/:id/replace", requireAuth, async (req, res, next) => {
-  try {
-    const result = await requireResultAccess(req, res, req.params.id);
-    if (!result) return;
-
-    const competitionId = req.body.competition_id || result.competition_id;
-    const parent = await requireParentCompetitionAccess(
-      req,
-      res,
-      competitionId,
-    );
-    if (!parent) return;
-
-    const replacement = withoutScores(req.body);
-    delete replacement._id;
-    replacement.competition_id = competitionId;
-
-    if (
-      await boatNumberTaken(competitionId, replacement.boat_number, result._id)
-    ) {
-      return failTaken(res, replacement.boat_number);
-    }
-
-    const updateResult = await Result.replaceOne(
-      { _id: result._id },
-      replacement,
-    );
-    if (updateResult.matchedCount === 0) return fail(res, 404, "Not found");
-    await recomputeAll([result.competition_id, competitionId]);
-    return mutated(res);
-  } catch (err) {
-    if (isDuplicateKeyError(err))
-      return failTaken(res, err.keyValue?.boat_number);
-    return next(err);
-  }
-});
-
-router.put("/replace-many", requireAuth, async (req, res, next) => {
-  try {
-    if (!Array.isArray(req.body) || !req.body.length) {
-      return fail(res, 400, "No results in request");
-    }
-
-    const ops = [];
-    const ids = [];
-    const checks = [];
-    for (const item of req.body) {
-      const existing = await requireResultAccess(req, res, item._id);
-      if (!existing) return;
-      const competitionId = item.competition_id || existing.competition_id;
-      const parent = await requireParentCompetitionAccess(
+    return await inTurn(competitionId, async () => {
+      const competition = await requireParentCompetitionAccess(
         req,
         res,
         competitionId,
       );
-      if (!parent) return;
-      const replacement = withoutScores(item);
-      delete replacement._id;
-      replacement.competition_id = competitionId;
-      ops.push({
-        replaceOne: {
-          filter: { _id: existing._id },
-          replacement,
-        },
-      });
-      ids.push(existing._id);
-      checks.push(replacement);
-    }
-
-    const twice = duplicateInBatch(checks);
-    if (twice !== null) return failTaken(res, twice);
-    for (const item of checks) {
-      if (await boatNumberTaken(item.competition_id, item.boat_number, ids)) {
-        return failTaken(res, item.boat_number);
+      if (!competition) return;
+      if (Object.keys(update).length) {
+        await Result.updateMany({ _id: { $in: objectIds } }, update);
+        await recomputeCompetition(competition);
       }
-    }
-
-    await Result.bulkWrite(ops);
-    await recomputeAll(checks.map((c) => c.competition_id));
-    return mutated(res);
+      return mutated(res);
+    });
   } catch (err) {
-    if (isDuplicateKeyError(err))
-      return failTaken(res, err.keyValue?.boat_number);
     return next(err);
   }
 });
+
+/**
+ * The catch and return a weighing saves.
+ * @returns {{ changes?: object, error?: string }}
+ */
+function weighing(body, competition, weighedAt) {
+  if (body.returned === false) {
+    return { changes: { returned: false, fishes: [], weighed_at: null } };
+  }
+  if (!Array.isArray(body.fishes)) return { error: "fishes must be a list" };
+
+  const species = new Map(
+    (competition.fishes || []).map((f) => [String(f.id), f.id]),
+  );
+  const fishes = [];
+  const seen = new Set();
+  for (const fish of body.fishes) {
+    const key = String(fish?.id);
+    const weights = Number(fish?.weights);
+    if (!species.has(key)) return { error: `Unknown fish ${key}` };
+    if (seen.has(key)) return { error: `Fish ${key} listed twice` };
+    if (!Number.isInteger(weights) || weights < 0) {
+      return { error: "Weights must be whole grams" };
+    }
+    seen.add(key);
+    if (weights > 0) fishes.push({ id: species.get(key), weights });
+  }
+  return {
+    changes: { returned: true, fishes, weighed_at: weighedAt || new Date() },
+  };
+}
 
 /**
  * Record a boat's weighing: { fishes: [{ id, weights }] } with the grams
@@ -305,48 +267,29 @@ router.put("/replace-many", requireAuth, async (req, res, next) => {
  */
 router.put("/:id/weigh", requireAuth, async (req, res, next) => {
   try {
-    const result = await requireResultAccess(req, res, req.params.id);
-    if (!result) return;
-    const competition = await Competition.findById(
-      parseObjectId(result.competition_id),
-    );
-    if (!competition) return fail(res, 404, "Not found");
+    const found = await requireResult(res, req.params.id);
+    if (!found) return;
 
-    const body = req.body || {};
-    let changes;
-    if (body.returned === false) {
-      changes = { returned: false, fishes: [], weighed_at: null };
-    } else {
-      if (!Array.isArray(body.fishes)) {
-        return fail(res, 400, "fishes must be a list");
-      }
-      const species = new Map(
-        (competition.fishes || []).map((f) => [String(f.id), f.id]),
+    return await inTurn(found.competition_id, async () => {
+      const competition = await requireParentCompetitionAccess(
+        req,
+        res,
+        found.competition_id,
       );
-      const fishes = [];
-      const seen = new Set();
-      for (const fish of body.fishes) {
-        const key = String(fish?.id);
-        const weights = Number(fish?.weights);
-        if (!species.has(key)) return fail(res, 400, `Unknown fish ${key}`);
-        if (seen.has(key)) return fail(res, 400, `Fish ${key} listed twice`);
-        if (!Number.isInteger(weights) || weights < 0) {
-          return fail(res, 400, "Weights must be whole grams");
-        }
-        seen.add(key);
-        if (weights > 0) fishes.push({ id: species.get(key), weights });
-      }
-      changes = {
-        returned: true,
-        fishes,
-        weighed_at: result.weighed_at || new Date(),
-      };
-    }
+      if (!competition) return;
+      const { changes, error } = weighing(
+        req.body || {},
+        competition,
+        found.weighed_at,
+      );
+      if (error) return fail(res, 400, error);
 
-    await Result.updateOne({ _id: result._id }, { $set: changes });
-    const { status } = await recomputeCompetition(competition);
-    const saved = await Result.findById(result._id);
-    return ok(res, { success: true, result: saved, status });
+      await Result.updateOne({ _id: found._id }, { $set: changes });
+      const { status, results } = await recomputeCompetition(competition);
+      const result = results.find((r) => String(r._id) === String(found._id));
+      if (!result) return fail(res, 404, "Not found"); // deleted meanwhile
+      return ok(res, { success: true, result, status });
+    });
   } catch (err) {
     return next(err);
   }
@@ -354,13 +297,26 @@ router.put("/:id/weigh", requireAuth, async (req, res, next) => {
 
 router.delete("/:id", requireAuth, async (req, res, next) => {
   try {
-    const result = await requireResultAccess(req, res, req.params.id);
-    if (!result) return;
+    const found = await requireResult(res, req.params.id);
+    if (!found) return;
 
-    const deleteResult = await Result.deleteOne({ _id: result._id });
-    if (deleteResult.deletedCount === 0) return fail(res, 404, "Not found");
-    await recomputeCompetition(result.competition_id);
-    return mutated(res);
+    return await inTurn(found.competition_id, async () => {
+      const competition = await requireParentCompetitionAccess(
+        req,
+        res,
+        found.competition_id,
+      );
+      if (!competition) return;
+      const { deletedCount } = await Result.deleteOne({ _id: found._id });
+      if (!deletedCount) return fail(res, 404, "Not found");
+      // its biggest fishes too: the next boat may get the same number
+      await Fish.deleteMany({
+        competition_id: found.competition_id,
+        boat_number: found.boat_number,
+      });
+      await recomputeCompetition(competition);
+      return mutated(res);
+    });
   } catch (err) {
     return next(err);
   }

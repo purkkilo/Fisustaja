@@ -8,28 +8,28 @@ const BOAT_NUMBER_TAKEN = "boat-number-taken";
 const hasNumber = (value) =>
   value !== undefined && value !== null && value !== "";
 
-/** Is `boatNumber` used in the competition by a result other than `exceptIds`? */
-async function boatNumberTaken(competitionId, boatNumber, exceptIds = []) {
-  if (!hasNumber(boatNumber)) return false;
+/**
+ * The first of `boatNumbers` that a boat of the competition already has
+ * (other than `exceptId`), or null.
+ */
+async function takenBoatNumber(competitionId, boatNumbers, exceptId) {
+  const numbers = boatNumbers.filter(hasNumber).map(Number);
+  if (!numbers.length) return null;
   const filter = {
     competition_id: String(competitionId),
-    boat_number: Number(boatNumber),
+    boat_number: { $in: numbers },
   };
-  const ids = (Array.isArray(exceptIds) ? exceptIds : [exceptIds]).filter(
-    Boolean,
-  );
-  if (ids.length) filter._id = { $nin: ids };
-  return !!(await Result.exists(filter));
+  if (exceptId) filter._id = { $ne: exceptId };
+  const taken = await Result.findOne(filter, "boat_number").lean();
+  return taken ? taken.boat_number : null;
 }
 
-/** First boat number that appears twice in a batch of results, or null. */
-function duplicateInBatch(items, competitionIdOf = (i) => i.competition_id) {
+/** First boat number that is in the list twice, or null. */
+function repeatedBoatNumber(boatNumbers) {
   const seen = new Set();
-  for (const item of items) {
-    if (!hasNumber(item.boat_number)) continue;
-    const key = `${competitionIdOf(item)}:${Number(item.boat_number)}`;
-    if (seen.has(key)) return Number(item.boat_number);
-    seen.add(key);
+  for (const number of boatNumbers.filter(hasNumber).map(Number)) {
+    if (seen.has(number)) return number;
+    seen.add(number);
   }
   return null;
 }
@@ -48,8 +48,8 @@ function failTaken(res, boatNumber) {
 
 module.exports = {
   BOAT_NUMBER_TAKEN,
-  boatNumberTaken,
-  duplicateInBatch,
+  takenBoatNumber,
+  repeatedBoatNumber,
   isDuplicateKeyError,
   failTaken,
 };

@@ -2,7 +2,7 @@ import { ref } from "vue";
 import CupService from "@/services/CupService";
 import { useMainStore } from "@/store";
 import { capitalize_words } from "@/utils/format";
-import { normalizeCrew } from "@/utils/signees";
+import { normalizeCrew, signeeSaveError } from "@/utils/signees";
 import { useCupStandings } from "./useCupStandings";
 import { toast } from "@/composables/useToast";
 
@@ -19,16 +19,27 @@ export function useCupOverview() {
   const signeeError = ref("");
 
   // ---- the cup itself ----
-  async function saveCupDetails(name, year) {
+  /**
+   * @param details { name, year, limit } where limit is the number of
+   *   counted competitions, or null for all of them
+   */
+  async function saveCupDetails({ name, year, limit }) {
     if (!name || !year) return notify("errors.missing-cup-name-or-year");
-    if (name === cup.value.name && String(year) === String(cup.value.year))
+    if (limit !== null && !(limit > 0))
+      return notify("errors.missing-meaningfull-comps");
+    const details = { name, year, meaningful_competitions: limit ?? -1 };
+    if (
+      Object.entries(details).every(
+        ([key, value]) => String(value) === String(cup.value[key] ?? -1),
+      )
+    )
       return notify("errors.no-changes-made");
     saving.value = true;
     try {
-      await CupService.updateValues(cup.value._id, { $set: { name, year } });
-      cup.value.name = name;
-      cup.value.year = year;
+      await CupService.updateValues(cup.value._id, { $set: details });
+      Object.assign(cup.value, details);
       store.refreshCup(cup.value);
+      standings.setCompetitionData();
       notify("notification.updated");
     } catch (err) {
       toast.failed(err, "errors.save-failed");
@@ -56,20 +67,32 @@ export function useCupOverview() {
   }
 
   // ---- signees ----
-  async function saveSignees(list) {
+  /** @param change sends one change, returns the cup's boats after it */
+  async function changeBoats(change) {
     saving.value = true;
     try {
-      await CupService.updateValues(cup.value._id, { $set: { signees: list } });
-      cup.value.signees = list;
-      store.refreshCup(cup.value);
+      showBoats(await change(cup.value._id));
       notify("notification.updated");
       return true;
     } catch (err) {
-      toast.failed(err, "errors.save-failed");
+      if (signeeSaveError(err) === "errors.number-used") {
+        // added on another laptop: show that boat in the list
+        signeeError.value = "errors.number-used";
+        const { signees } = await CupService.getById(cup.value._id).catch(
+          () => cup.value,
+        );
+        showBoats(signees);
+      } else toast.failed(err, "errors.save-failed");
       return false;
     } finally {
       saving.value = false;
     }
+  }
+
+  function showBoats(boats) {
+    cup.value.signees = boats;
+    store.refreshCup(cup.value);
+    standings.setCompetitionData();
   }
 
   const nextBoatNumber = () =>
@@ -85,9 +108,8 @@ export function useCupOverview() {
       signeeError.value = "errors.number-used";
     if (signeeError.value) return false;
 
-    const ok = await saveSignees([
-      ...signees.value,
-      {
+    return changeBoats((id) =>
+      CupService.addBoat(id, {
         boat_number: number,
         captain_name: capitalize_words(form.captain_name.trim()),
         temp_captain_name: form.temp_captain_name?.trim()
@@ -98,10 +120,8 @@ export function useCupOverview() {
           ? capitalize_words(form.locality.trim())
           : "-",
         starting_place: "-",
-      },
-    ]);
-    if (ok) standings.setCompetitionData();
-    return ok;
+      }),
+    );
   }
 
   async function editSignee(signee, form) {
@@ -112,8 +132,7 @@ export function useCupOverview() {
       signeeError.value = "errors.missing-locality";
     if (signeeError.value) return false;
 
-    const updated = {
-      ...signee,
+    const details = {
       captain_name: capitalize_words(form.captain_name.trim()),
       temp_captain_name: form.temp_captain_name?.trim()
         ? capitalize_words(form.temp_captain_name.trim())
@@ -121,24 +140,13 @@ export function useCupOverview() {
       crew: normalizeCrew(form.crew),
       locality: capitalize_words(form.locality.trim()),
     };
-    const ok = await saveSignees(
-      signees.value.map((s) =>
-        Number(s.boat_number) === Number(signee.boat_number) ? updated : s,
-      ),
+    return changeBoats((id) =>
+      CupService.updateBoat(id, signee.boat_number, details),
     );
-    if (ok) standings.setCompetitionData();
-    return ok;
   }
 
-  async function deleteSignee(signee) {
-    const ok = await saveSignees(
-      signees.value.filter(
-        (s) => Number(s.boat_number) !== Number(signee.boat_number),
-      ),
-    );
-    if (ok) standings.setCompetitionData();
-    return ok;
-  }
+  const deleteSignee = (signee) =>
+    changeBoats((id) => CupService.deleteBoat(id, signee.boat_number));
 
   return {
     ...standings,

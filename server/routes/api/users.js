@@ -3,6 +3,7 @@ const router = express.Router();
 const bcrypt = require("bcryptjs");
 const User = require("../../models/User");
 const { requireAuth, requireAdmin } = require("../../middleware/auth");
+const { isDuplicateKeyError } = require("../../utils/boatNumbers");
 const loginLimiter = require("../../utils/loginLimiter");
 const {
   ACCESS,
@@ -64,6 +65,13 @@ router.post("/register", requireAdmin, async (req, res, next) => {
       .status(201)
       .json({ success: true, msg: "User is now registered." });
   } catch (err) {
+    // registered twice at the same moment
+    if (isDuplicateKeyError(err)) {
+      const msg = err.keyPattern?.email
+        ? "Email is already in use!"
+        : "Username is already taken!";
+      return res.status(409).json({ msg });
+    }
     return next(err);
   }
 });

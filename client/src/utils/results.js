@@ -89,81 +89,6 @@ export function cupDictToArray(results, competitions, type) {
   return arr;
 }
 
-// Sorts the dictionary based on weights
-export function sortDict(fishes, fish_names) {
-  if (fishes) {
-    let all_results = [];
-    let temp_results = [];
-    fish_names.forEach((name) => {
-      // If fish name is not "winners"
-      if (name !== "winners") {
-        // For every fish name, sort the array
-        if (fishes[name]) {
-          temp_results = fishes[name].sort(function compare(a, b) {
-            return parseInt(b.weight) - parseInt(a.weight);
-          });
-          fishes[name] = temp_results.filter((result) => result.weight > 0);
-          // Now it's sorted so first element is fine for "winners" table
-          if (fishes[name].length) {
-            all_results.push({
-              name: name,
-              boat_number: temp_results[0].boat_number,
-              captain_name: temp_results[0].captain_name,
-              weight: temp_results[0].weight,
-            });
-          }
-        }
-      }
-    });
-
-    return (fishes, all_results);
-  } else {
-    return ({}, []);
-  }
-}
-
-export function competitionToResults(competition) {
-  const results = [];
-  competition.normal_weights.forEach((e) => {
-    let b = competition.normal_points.find(
-      (boat) => boat.boat_number === e.boat_number,
-    );
-    let result = {
-      boat_number: e.boat_number,
-      captain_name: e.captain_name,
-      crew: [b.temp_captain_name],
-      fishes: [],
-      competition_id: competition._id.$oid,
-      createdAt: new Date(),
-    };
-    competition.fishes.forEach((f) => {
-      result.fishes.push({
-        name: f.name,
-        weight: e[f.name],
-      });
-    });
-    results.push(result);
-  });
-  return results;
-}
-
-export function competitionToFishes(competition) {
-  const fishes = [];
-  for (const [key, value] of Object.entries(competition.biggest_fishes)) {
-    value.forEach((f) => {
-      fishes.push({
-        boat_number: f.boat_number,
-        captain_name: f.captain_name,
-        fish: key,
-        weight: f.weight,
-        competition_id: competition._id.$oid,
-        createdAt: new Date(),
-      });
-    });
-  }
-  return fishes;
-}
-
 // "Normaalikilpailu" results. Points, placements and cup points are the
 // server's (server/utils/scoring.js): boats that came back in placement
 // order, then the boats still on the water (no placement, no cup points).
@@ -239,162 +164,44 @@ export function calculateTeamResults(signees) {
   return rankByPoints(results);
 }
 
-// Calculate "Suurimmat Kalat"
-export function calculateBiggestFishes(
-  biggest_fishes,
-  fish_names,
-  selected_fish,
-) {
-  let placement = 1;
-  let header;
-  let results = [];
-
-  // Check v-select value, don't allow it to go null because it shows error
-  if (!selected_fish) {
-    selected_fish = "all";
-  }
+/**
+ * "Suurimmat kalat" and "Suurimmat saaliit": the heaviest first.
+ * @param {{ name: string, weight: number }[]} catches one per boat and
+ *   species, `name` is the species
+ * @param {string | null} selected a species, "winners" (the heaviest of each
+ *   species) or "all"
+ * @param {string[]} species the competition's species, in order
+ */
+export function rankCatches(catches, selected, species) {
+  const selected_fish = selected || "all";
+  const ranked = (name) =>
+    rankBy(name ? catches.filter((c) => c.name === name) : catches, "weight");
   if (selected_fish === "winners") {
-    header = headers.winner;
-    fish_names.forEach((n) => {
-      let temp_fishes = biggest_fishes.filter((f) => f.name === n);
-      if (temp_fishes.length) {
-        results.push(temp_fishes.sort((a, b) => b.weight - a.weight)[0]);
-      }
-    });
-  } else if (selected_fish === "all") {
-    header = headers.all;
-
-    if (biggest_fishes.length) {
-      results = biggest_fishes.sort((a, b) => {
-        return parseInt(b.weight) - parseInt(a.weight);
-      });
-    }
-
-    let last_weight = -1;
-    let last_placement = -1;
-    results.forEach((result) => {
-      if (last_weight === result.weight) {
-        result.placement = last_placement;
-      } else {
-        result.placement = last_placement = placement;
-        last_weight = result.weight;
-      }
-      placement++;
-    });
-  } else {
-    header = headers.fish;
-    // If v-select (selected_fish) not "winners", get fish related results and sort them
-    // based on the v-select fish name
-
-    results = biggest_fishes.filter((f) => f.name === selected_fish);
-
-    if (results.length) {
-      results.sort((a, b) => {
-        return parseInt(b.weight) - parseInt(a.weight);
-      });
-    }
-    let last_weight = -1;
-    let last_placement = -1;
-    results.forEach((result) => {
-      if (last_weight === result.weight) {
-        result.placement = last_placement;
-      } else {
-        result.placement = last_placement = placement;
-        last_weight = result.weight;
-      }
-      placement++;
-    });
+    return {
+      header: headers.winner,
+      results: species.flatMap((name) => ranked(name).slice(0, 1)),
+      selected_fish,
+    };
   }
-  return { header, results, selected_fish };
-}
-
-// Calculate "Suurimmat kalasaaliit", works exactly like the calculateBiggestFishes
-export function calculateBiggestAmounts(
-  biggest_amounts,
-  selected_amount,
-  fish_names,
-) {
-  let fishes = biggest_amounts;
-  let results;
-  let header;
-  let placement = 1;
-  if (!selected_amount) {
-    selected_amount = "all";
-  }
-  if (selected_amount === "winners") {
-    header = headers.winner;
-    results = sortDict(fishes, fish_names);
-  } else if (selected_amount === "all") {
-    header = headers.all;
-    // If v-select (selected_biggest_fish) not "winners", get fish related results and sort them
-    // based on the v-select fish name
-    let fish_results = [];
-    for (const fish of Object.keys(fishes)) {
-      fishes[fish].forEach((result) => {
-        result.name = fish;
-        fish_results.push(result);
-      });
-    }
-
-    if (fish_results.length) {
-      fish_results.sort((a, b) => {
-        return parseInt(b.weight) - parseInt(a.weight);
-      });
-    }
-
-    let last_weight = -1;
-    let last_placement = -1;
-    results = fish_results;
-    results.forEach((result) => {
-      if (last_weight === result.weight) {
-        result.placement = last_placement;
-      } else {
-        result.placement = placement;
-        last_weight = result.weight;
-        last_placement = placement;
-      }
-      placement++;
-    });
-  } else {
-    header = headers.fish;
-    let fish_results = [];
-    if (fishes[selected_amount]) {
-      fish_results = fishes[selected_amount].sort((a, b) => {
-        return parseInt(b.weight) - parseInt(a.weight);
-      });
-      fish_results = fish_results.filter(
-        (result) => parseInt(result.weight) > 0,
-      );
-    }
-    let last_weight = -1;
-    let last_placement = -1;
-    results = fish_results;
-    results.forEach((result) => {
-      if (last_weight === result.weight) {
-        result.placement = last_placement;
-      } else {
-        result.placement = last_placement = placement;
-        last_weight = result.weight;
-      }
-      placement++;
-    });
-  }
-  return { results, header, selected_amount };
+  return selected_fish === "all"
+    ? { header: headers.all, results: ranked(), selected_fish }
+    : { header: headers.fish, results: ranked(selected_fish), selected_fish };
 }
 
 /**
- * Copies of the signees sorted by total_points (highest first), each with a
- * `placement`. Equal points share a placement: 1, 2, 2, 4...
+ * Copies of the rows with the biggest `field` first, each with its
+ * placement. Equal ones share a placement: 1, 2, 2, 4...
+ * @param {string} [placement] the field the placement goes to
  */
-export function rankByPoints(signees) {
-  const sorted = [...signees].sort((a, b) => b.total_points - a.total_points);
-  let lastPoints = null;
-  let lastPlacement = 0;
-  return sorted.map((s, index) => {
-    if (s.total_points !== lastPoints) {
-      lastPlacement = index + 1;
-      lastPoints = s.total_points;
-    }
-    return { ...s, placement: lastPlacement };
+export function rankBy(rows, field, placement = "placement") {
+  const value = (row) => Number(row[field]) || 0;
+  const sorted = [...rows].sort((a, b) => value(b) - value(a));
+  let last = 0;
+  return sorted.map((row, index) => {
+    if (!index || value(row) !== value(sorted[index - 1])) last = index + 1;
+    return { ...row, [placement]: last };
   });
 }
+
+/** Boats by their points. */
+export const rankByPoints = (boats) => rankBy(boats, "total_points");

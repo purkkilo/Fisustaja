@@ -16,37 +16,14 @@ class FishService {
     return (res.data || []).map(mapDates);
   }
 
-  /** Fetch one fish by id. Throws on 404. */
-  static async getById(id, extra = {}) {
-    const res = await axios.get(url, { params: { _id: id, ...extra } });
+  /**
+   * Save a boat's biggest fish of a species; replaces the earlier one.
+   * @param {{ competition_id: string, boat_number: number, fish_id: number, weight: number }} fish
+   * @returns {Promise<object>} the saved fish
+   */
+  static async saveBiggest(fish) {
+    const res = await axios.put(`${url}biggest`, fish);
     return mapDates(res.data);
-  }
-
-  /** @deprecated Prefer list() or getById() */
-  static async getFishes(query = {}) {
-    if (query._id) {
-      const { _id, ...extra } = query;
-      return this.getById(_id, extra);
-    }
-    return this.list(query);
-  }
-
-  /** Create fishes; returns created doc or array. */
-  static async insertFishes(fishes) {
-    const res = await axios.post(url, fishes);
-    return res.data.data;
-  }
-
-  static async updateFish(id, fish) {
-    await axios.put(`${url}${id}/replace`, fish);
-  }
-
-  static async updateValues(id, newvalues) {
-    await axios.put(`${url}${id}/update`, newvalues);
-  }
-
-  static async deleteFish(id) {
-    await axios.delete(`${url}${id}`);
   }
 }
 

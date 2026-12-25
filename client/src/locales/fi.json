@@ -463,6 +463,7 @@
     "details": "Cupin tiedot",
     "finished": "Päättyneet kilpailut",
     "counted": "Laskettavat kilpailut",
+    "limit": "Vain parhaat tulokset lasketaan",
     "no-finished": "Yksikään cupin kilpailu ei ole vielä päättynyt.",
     "missing-signees": "Näitä veneitä ei löytynyt cupin veneistä: {boats}"
   },

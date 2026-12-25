@@ -6,10 +6,9 @@ import FishService from "@/services/FishService";
 import { useMainStore } from "@/store";
 import { useTheme } from "vuetify";
 import {
-  calculateBiggestAmounts,
-  calculateBiggestFishes,
   calculateNormalResults,
   calculateTeamResults,
+  rankCatches,
 } from "@/utils/results";
 import { usePdfSettings } from "@/composables/usePdfSettings";
 import { showToast as notify } from "@/composables/useToast";
@@ -96,7 +95,7 @@ export function useCompetitionResults({ publicOnly = false } = {}) {
   const biggest_fishes_results = ref([]);
   const biggest_fishes_headers = ref([]);
   const selected_biggest_fish = ref(null);
-  const biggest_amounts = ref({});
+  const biggest_amounts = ref([]); // each boat's catch per species
   const biggest_amounts_results = ref([]);
   const biggest_amounts_headers = ref([]);
   const selected_biggest_amount = ref(null);
@@ -128,26 +127,27 @@ export function useCompetitionResults({ publicOnly = false } = {}) {
     ];
   }
 
-  // Adds up every signee's catch, the biggest amounts per fish and the totals
+  // Adds up the catch of every species. The points are the server's.
   function processResults(rawResults) {
     const comp = competition.value;
     comp.total_weights = 0;
     hasGottenFishCount.value = 0;
-    const amounts = {};
+    const amounts = [];
 
     for (const result of rawResults) {
-      result.total_points = 0;
       for (const fish of comp.fishes) {
         const found = result.fishes.find((rf) => rf.id === fish.id);
         if (found) {
-          result.total_points += found.weights * fish.multiplier;
           comp.total_weights += found.weights;
           fish.weights += found.weights;
-          (amounts[fish.name] ||= []).push({
-            boat_number: result.boat_number,
-            captain_name: result.captain_name,
-            weight: found.weights,
-          });
+          if (found.weights > 0) {
+            amounts.push({
+              name: fish.name,
+              boat_number: result.boat_number,
+              captain_name: result.captain_name,
+              weight: found.weights,
+            });
+          }
         } else {
           // "-" placeholder so every PDF row has a cell for every fish
           result.fishes.push({ id: fish.id, name: fish.name, weights: "-" });
@@ -205,7 +205,7 @@ export function useCompetitionResults({ publicOnly = false } = {}) {
       competition.value = null;
       signees.value = [];
       biggest_fishes.value = [];
-      biggest_amounts.value = {};
+      biggest_amounts.value = [];
     } finally {
       if (!quiet) loading.value = false;
     }
@@ -220,7 +220,7 @@ export function useCompetitionResults({ publicOnly = false } = {}) {
     team_results.value = [];
     biggest_fishes.value = [];
     biggest_fishes_results.value = [];
-    biggest_amounts.value = {};
+    biggest_amounts.value = [];
     biggest_amounts_results.value = [];
     tab.value = "normal-competition";
   }
@@ -258,10 +258,10 @@ export function useCompetitionResults({ publicOnly = false } = {}) {
   }
 
   function switchBiggestFishes() {
-    const r = calculateBiggestFishes(
+    const r = rankCatches(
       biggest_fishes.value,
-      table_fish_names.value,
       selected_biggest_fish.value,
+      table_fish_names.value,
     );
     selected_biggest_fish.value = r.selected_fish;
     biggest_fishes_headers.value = r.header;
@@ -269,12 +269,12 @@ export function useCompetitionResults({ publicOnly = false } = {}) {
   }
 
   function switchBiggestAmounts() {
-    const r = calculateBiggestAmounts(
+    const r = rankCatches(
       biggest_amounts.value,
       selected_biggest_amount.value,
       table_fish_names.value,
     );
-    selected_biggest_amount.value = r.selected_amount;
+    selected_biggest_amount.value = r.selected_fish;
     biggest_amounts_headers.value = r.header;
     biggest_amounts_results.value = r.results;
   }

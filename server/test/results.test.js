@@ -2,9 +2,9 @@
 // and partial updates that leave the other fields alone.
 const { test, beforeEach } = require("node:test");
 const assert = require("node:assert/strict");
-const path = require("path");
 const {
   models,
+  schemas,
   resetDb,
   loadRouter,
   call,
@@ -80,13 +80,6 @@ test("changing a boat's number to a taken one is a 409", async () => {
   });
   assert.equal(update.statusCode, 409);
 
-  const replace = await call(results, "PUT", "/:id/replace", {
-    cookies: matti,
-    params: { id: String(boat2._id) },
-    body: { ...signee(comp, 1) },
-  });
-  assert.equal(replace.statusCode, 409);
-
   const many = await call(results, "PUT", "/update-many", {
     cookies: matti,
     body: {
@@ -94,7 +87,7 @@ test("changing a boat's number to a taken one is a 409", async () => {
       valueToSet: { $set: { boat_number: 9 } },
     },
   });
-  assert.equal(many.statusCode, 409);
+  assert.equal(many.statusCode, 400);
 
   // keeping its own number is fine
   const same = await call(results, "PUT", "/:id/update", {
@@ -131,19 +124,9 @@ test("a $set update changes only the fields it names", async () => {
 });
 
 test("the results model has a unique index on competition and boat number", () => {
-  // the routes get an in-memory stand-in; load the real schema past it
-  const file = path.join(__dirname, "..", "models", "Result.js");
-  const fake = require.cache[file];
-  delete require.cache[file];
-  let schema;
-  try {
-    schema = require(file).schema;
-  } finally {
-    require.cache[file] = fake;
-  }
-  const unique = schema
-    .indexes()
-    .find(([fields]) => fields.competition_id && fields.boat_number);
+  const unique = schemas.Result.indexes().find(
+    ([fields]) => fields.competition_id && fields.boat_number,
+  );
   assert.ok(unique, "index missing");
   assert.equal(unique[1].unique, true);
 });

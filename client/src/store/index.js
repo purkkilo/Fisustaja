@@ -2,37 +2,12 @@ import { defineStore } from "pinia";
 
 const byBoatNumber = (a, b) =>
   parseInt(a.boat_number) - parseInt(b.boat_number);
-const byPointsDesc = (a, b) =>
-  parseInt(b.total_points) - parseInt(a.total_points);
-
-function addToFishMap(map, fish) {
-  const entry = {
-    boat_number: fish.boat_number,
-    captain_name: fish.captain_name,
-    weight: fish.weight,
-  };
-  if (!map[fish.name]) {
-    map[fish.name] = [entry];
-    return;
-  }
-  // Only one entry per boat
-  const index = map[fish.name].findIndex(
-    (item) => parseInt(fish.boat_number) === parseInt(item.boat_number),
-  );
-  if (index > -1) {
-    map[fish.name].splice(index, 1);
-  }
-  map[fish.name].push(entry);
-}
-
 // App-wide Pinia store. Prefer state fields directly (store.competition,
 // store.isDark); getters below are derived views.
 export const useMainStore = defineStore("main", {
   state: () => ({
     competition: null,
-    competitions: null,
     cup: null,
-    results: null,
     user: null,
     logged_in: false,
     is_admin: false,
@@ -44,21 +19,6 @@ export const useMainStore = defineStore("main", {
   getters: {
     sortedSignees: (state) =>
       [...(state.competition?.signees ?? [])].sort(byBoatNumber),
-    stillOnWaterSignees: (state) =>
-      (state.competition?.signees ?? []).filter(
-        (signee) => signee.returned == false,
-      ),
-    finishedSignees: (state) =>
-      (state.competition?.signees ?? []).filter(
-        (signee) => signee.returned == true,
-      ),
-    resultSignees: (state) =>
-      [...(state.competition?.signees ?? [])].sort(byPointsDesc),
-    signeeByBoatNumber: (state) => (boat_number) =>
-      state.competition?.signees?.find(
-        (signee) => Number(signee.boat_number) === Number(boat_number),
-      ),
-    isTeamCompetition: (state) => !!state.competition?.isTeamCompetition,
     isLoggedIn: (state) => state.logged_in,
     isAdmin: (state) => state.is_admin,
     /** Can the user open this cup's or competition's own pages? */
@@ -87,14 +47,6 @@ export const useMainStore = defineStore("main", {
       this.refreshCompetition(null);
       this.refreshCup(null);
     },
-    refreshSignees(signees) {
-      if (!this.competition) return;
-      this.competition.signees = [...signees];
-    },
-    sortSigneesByNumber(signees) {
-      if (!this.competition) return;
-      this.competition.signees = [...signees].sort(byBoatNumber);
-    },
     addSignee(signee) {
       if (!this.competition) return;
       this.competition.signees.push(signee);
@@ -107,24 +59,6 @@ export const useMainStore = defineStore("main", {
       if (index > -1) {
         this.competition.signees.splice(index, 1);
       }
-    },
-    addBiggestFish(fish) {
-      if (!this.competition) return;
-      if (!this.competition.biggest_fishes) {
-        this.competition.biggest_fishes = {};
-      }
-      addToFishMap(this.competition.biggest_fishes, fish);
-    },
-    addBiggestAmount(fish) {
-      if (!this.competition) return;
-      if (!this.competition.biggest_amounts) {
-        this.competition.biggest_amounts = {};
-      }
-      addToFishMap(this.competition.biggest_amounts, fish);
-    },
-    setTeams(teams) {
-      if (!this.competition) return;
-      this.competition.teams = [...teams];
     },
     replaceSignee(found_signee) {
       if (!this.competition?.signees) return;

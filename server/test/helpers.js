@@ -21,6 +21,8 @@ function valueMatches(actual, expected) {
       return expected.$in.map(String).includes(String(actual));
     if ("$lte" in expected) return new Date(actual) <= new Date(expected.$lte);
     if ("$ne" in expected) return String(actual) !== String(expected.$ne);
+    if ("$exists" in expected)
+      return (actual !== undefined) === expected.$exists;
     if ("$nin" in expected)
       return !expected.$nin.map(String).includes(String(actual));
   }
@@ -81,12 +83,48 @@ function query(promiseOfDocs) {
   return promiseOfDocs;
 }
 
-function createModel(defaults = {}) {
+/**
+ * Reading gives copies, like a real database: a change made later doesn't
+ * show in them. "-signees" leaves the field out; other projections give all.
+ */
+function read(doc, fields) {
+  if (!doc) return null;
+  const copy = structuredClone({ ...doc });
+  if (fields?.startsWith("-")) delete copy[fields.slice(1)];
+  return copy;
+}
+
+/**
+ * An in-memory model with the real schema's fields and default values. Like
+ * Mongoose it drops fields the schema doesn't have, so a test notices when
+ * one is missing. It doesn't check types or required fields.
+ */
+function createModel(schema) {
   const store = [];
+  const known = new Set(Object.keys(schema.paths));
+  const keep = (fields) =>
+    Object.fromEntries(
+      Object.entries(fields).filter(([key]) => known.has(key.split(".")[0])),
+    );
+  const defaults = () => {
+    const values = {};
+    for (const [name, field] of Object.entries(schema.paths)) {
+      if (name === "_id" || name === "createdAt") continue;
+      const value = field.getDefault(null, false);
+      if (value !== undefined) values[name] = clone(value);
+    }
+    return values;
+  };
+  const keepKnown = (update) =>
+    Object.fromEntries(
+      Object.entries(update).map(([op, fields]) =>
+        op.startsWith("$") ? [op, keep(fields)] : [op, fields],
+      ),
+    );
 
   class FakeModel {
     constructor(doc) {
-      Object.assign(this, { _id: newId(), ...clone(defaults), ...doc });
+      Object.assign(this, { _id: newId(), ...defaults(), ...keep(doc) });
     }
     async save() {
       store.push(this);
@@ -103,17 +141,20 @@ function createModel(defaults = {}) {
       store.push(created);
       return created;
     }
-    static find(filter) {
-      return query(Promise.resolve(store.filter((d) => matches(d, filter))));
+    static find(filter, fields) {
+      const docs = store.filter((d) => matches(d, filter));
+      return query(Promise.resolve(docs.map((d) => read(d, fields))));
     }
-    static async findOne(filter) {
-      return store.find((d) => matches(d, filter)) || null;
+    static findOne(filter) {
+      return query(
+        Promise.resolve(read(store.find((d) => matches(d, filter)))),
+      );
     }
     static async findById(id) {
-      return store.find((d) => String(d._id) === String(id)) || null;
+      return read(store.find((d) => String(d._id) === String(id)));
     }
     static async exists(filter) {
-      const doc = await FakeModel.findOne(filter);
+      const doc = store.find((d) => matches(d, filter));
       return doc ? { _id: doc._id } : null;
     }
     static async create(doc) {
@@ -124,13 +165,20 @@ function createModel(defaults = {}) {
     }
     static async updateOne(filter, update) {
       const doc = store.find((d) => matches(d, filter));
-      if (doc) applyUpdate(doc, update, filter);
+      if (doc) applyUpdate(doc, keepKnown(update), filter);
       return { matchedCount: doc ? 1 : 0 };
     }
     static async updateMany(filter, update) {
       const docs = store.filter((d) => matches(d, filter));
-      docs.forEach((d) => applyUpdate(d, update, filter));
+      docs.forEach((d) => applyUpdate(d, keepKnown(update), filter));
       return { matchedCount: docs.length };
+    }
+    static async findOneAndUpdate(filter, update, { upsert } = {}) {
+      const doc =
+        store.find((d) => matches(d, filter)) ||
+        (upsert ? FakeModel.add(filter) : null);
+      if (doc) applyUpdate(doc, keepKnown(update), filter);
+      return read(doc);
     }
     static async replaceOne(filter, replacement) {
       const index = store.findIndex((d) => matches(d, filter));
@@ -150,25 +198,22 @@ function createModel(defaults = {}) {
       return { deletedCount: before - kept.length };
     }
     static async bulkWrite(ops) {
-      for (const { replaceOne } of ops) {
-        await FakeModel.replaceOne(replaceOne.filter, replaceOne.replacement);
+      for (const { updateOne } of ops) {
+        const doc = store.find((d) => matches(d, updateOne.filter));
+        if (doc) applyUpdate(doc, keepKnown(updateOne.update));
       }
     }
   }
   return FakeModel;
 }
 
-const models = {
-  User: createModel({ sessions: [] }),
-  Competition: createModel(),
-  Cup: createModel(),
-  Result: createModel(),
-  Fish: createModel(),
-};
-
 // Routes require "../../models/X": serve the fakes from the module cache
-for (const [name, model] of Object.entries(models)) {
+const models = {};
+const schemas = {};
+for (const name of ["User", "Competition", "Cup", "Result", "Fish"]) {
   const file = path.join(SERVER, "models", `${name}.js`);
+  schemas[name] = require(file).schema;
+  const model = (models[name] = createModel(schemas[name]));
   const fake = new Module(file);
   fake.filename = file;
   fake.loaded = true;
@@ -289,4 +334,13 @@ async function login(name, password = "secret") {
   return res.cookies;
 }
 
-module.exports = { models, resetDb, loadRouter, call, addUser, login, newId };
+module.exports = {
+  models,
+  schemas,
+  resetDb,
+  loadRouter,
+  call,
+  addUser,
+  login,
+  newId,
+};

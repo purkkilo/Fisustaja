@@ -210,29 +210,11 @@
           </div>
 
           <FsSection icon="mdi-pencil-outline" :title="$t('cup-page.details')">
-            <form class="d-flex flex-column ga-3" @submit.prevent="saveDetails">
-              <v-text-field
-                v-model="cupName"
-                :label="$t('name')"
-                maxlength="40"
-                hide-details="auto"
-              />
-              <v-text-field
-                v-model="cupYear"
-                :label="$t('year')"
-                type="number"
-                maxlength="4"
-                hide-details="auto"
-              />
-              <v-btn
-                type="submit"
-                color="signing"
-                variant="tonal"
-                prepend-icon="mdi-check"
-                :loading="saving"
-                >{{ $t("save") }}</v-btn
-              >
-            </form>
+            <CupDetailsForm
+              :cup="cup"
+              :saving="saving"
+              @save="saveCupDetails"
+            />
           </FsSection>
         </div>
       </div>
@@ -294,6 +276,7 @@ import PdfSettingsMenu from "../components/PdfSettingsMenu.vue";
 import CupPoints from "../components/CupPoints.vue";
 import BoatCell from "../components/cup/BoatCell.vue";
 import CupCompetitionsTable from "../components/cup/CupCompetitionsTable.vue";
+import CupDetailsForm from "../components/cup/CupDetailsForm.vue";
 import MatesCell from "../components/signing/MatesCell.vue";
 import { matesText } from "@/utils/signees";
 import SigneeDialog from "../components/cup/SigneeDialog.vue";
@@ -355,8 +338,6 @@ const tab = ref("overview");
 const compSearch = ref("");
 const signeeSearch = ref("");
 const { isLandscape, inkSaver } = usePdfSettings();
-const cupName = ref("");
-const cupYear = ref("");
 const signeeDialog = ref(false);
 const editedSignee = ref(null);
 
@@ -447,15 +428,6 @@ const signeeColumns = computed(() => {
     actions,
   ];
 });
-
-watch(cup, (c) => {
-  cupName.value = c?.name ?? "";
-  cupYear.value = c?.year ?? "";
-});
-
-function saveDetails() {
-  saveCupDetails(cupName.value, cupYear.value);
-}
 
 function openSigneeDialog(signee) {
   signeeError.value = "";

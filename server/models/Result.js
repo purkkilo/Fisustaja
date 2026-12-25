@@ -38,6 +38,10 @@ const ResultSchema = new Schema({
     type: String,
     required: true,
   },
+  // where the boat starts from; "-" or missing: not given
+  starting_place: {
+    type: String,
+  },
   fishes: {
     type: [Schema.Types.Mixed],
     required: true,

@@ -10,7 +10,10 @@ function mapDates(cup) {
 }
 
 class CupService {
-  /** List cups matching query. Always returns an array. */
+  /**
+   * List cups matching query, without their boats (signees): fetch one cup
+   * by id for those. Always returns an array.
+   */
   static async list(query) {
     const res = await axios.get(url, { params: query });
     return (res.data || []).map(mapDates);
@@ -20,15 +23,6 @@ class CupService {
   static async getById(id, extra = {}) {
     const res = await axios.get(url, { params: { _id: id, ...extra } });
     return mapDates(res.data);
-  }
-
-  /** @deprecated Prefer list() or getById() */
-  static async getCups(query = {}) {
-    if (query._id) {
-      const { _id, ...extra } = query;
-      return this.getById(_id, extra);
-    }
-    return this.list(query);
   }
 
   /** Create cups; returns created doc or array. */
@@ -52,16 +46,26 @@ class CupService {
     ]);
   }
 
-  static async updateCup(id, cup) {
-    await axios.put(`${url}${id}/replace`, cup);
-  }
-
   static async updateValues(id, newvalues) {
     await axios.put(`${url}${id}/update`, newvalues);
   }
 
-  static async deleteCup(id) {
-    await axios.delete(`${url}${id}`);
+  // The cup's boats are changed one at a time, so that two laptops don't
+  // overwrite each other's. Each returns the cup's boats as they are now.
+
+  static async addBoat(id, boat) {
+    const res = await axios.post(`${url}${id}/boats`, boat);
+    return res.data.data;
+  }
+
+  static async updateBoat(id, boatNumber, details) {
+    const res = await axios.put(`${url}${id}/boats/${boatNumber}`, details);
+    return res.data.data;
+  }
+
+  static async deleteBoat(id, boatNumber) {
+    const res = await axios.delete(`${url}${id}/boats/${boatNumber}`);
+    return res.data.data;
   }
 }
 

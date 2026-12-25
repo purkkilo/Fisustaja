@@ -1,7 +1,6 @@
 // The crew names of a boat are for the competition's organizer (and admins):
 // everyone else gets the public results without them.
-const Competition = require("../models/Competition");
-const { isAdmin, canAccess } = require("./ownership");
+const { canAccess } = require("./ownership");
 
 const plain = (doc) =>
   typeof doc.toObject === "function" ? doc.toObject() : { ...doc };
@@ -12,18 +11,15 @@ function withoutCrew(boat) {
   return copy;
 }
 
-/** Results as `user` may see them (null: not logged in). */
-async function resultsFor(user, results) {
-  if (isAdmin(user) || !results.some((r) => r.crew?.length)) return results;
-  const ids = [...new Set(results.map((r) => String(r.competition_id)))];
-  const own = user
-    ? await Competition.find({ _id: { $in: ids }, user_id: String(user._id) })
-    : [];
-  const ownIds = new Set(own.map((c) => String(c._id)));
-  return results.map((r) =>
-    ownIds.has(String(r.competition_id)) ? r : withoutCrew(r),
+/**
+ * Results as their reader may see them.
+ * @param {object[]} results
+ * @param {(competitionId: string) => boolean} owns from readScope()
+ */
+const resultsFor = (results, owns) =>
+  results.map((r) =>
+    r.crew?.length && !owns(r.competition_id) ? withoutCrew(r) : r,
   );
-}
 
 /** A cup as `user` may see it: its boat list has the crews too. */
 function cupFor(user, cup) {

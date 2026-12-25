@@ -40,20 +40,21 @@ describe("PDF rows", () => {
       { name: "Kuha", weight: 2000, placement: 1 },
       { name: "Hauki", weight: 1500, placement: 3 },
     ];
-    const amounts = { Kuha: [{ boat_number: 1, weight: 2000, placement: 5 }] };
-    const names = ["Hauki", "Kuha"];
+    const amounts = [
+      { name: "Kuha", boat_number: 1, weight: 2000, placement: 5 },
+    ];
 
-    const hauki = biggestOfSpecies(fishes, amounts, names, "Hauki");
+    const hauki = biggestOfSpecies(fishes, amounts, "Hauki");
     expect(hauki.fishes.map((f) => [f.placement, f.weight])).toEqual([
       [1, 1500],
       [2, 900],
     ]);
     expect(hauki.amounts).toEqual([]);
-    const kuha = biggestOfSpecies(fishes, amounts, names, "Kuha");
+    const kuha = biggestOfSpecies(fishes, amounts, "Kuha");
     expect(kuha.amounts.map((a) => a.placement)).toEqual([1]);
 
     expect(fishes.map((f) => f.placement)).toEqual([7, 1, 3]);
-    expect(amounts.Kuha[0].placement).toBe(5);
+    expect(amounts[0].placement).toBe(5);
   });
 });
 

@@ -1,4 +1,5 @@
 const express = require("express");
+const compression = require("compression");
 const cors = require("cors");
 const cookieParser = require("cookie-parser");
 const history = require("connect-history-api-fallback");
@@ -8,6 +9,8 @@ const passport = require("passport");
 const app = express();
 
 // Middleware
+// (the change messages in utils/liveUpdates.js ask not to be compressed)
+app.use(compression());
 app.use(express.urlencoded({ extended: false }));
 app.use(express.json());
 app.use(cookieParser());
@@ -40,6 +43,7 @@ const cups = require("./routes/api/cups");
 const results = require("./routes/api/results");
 const fishes = require("./routes/api/fishes");
 const { migrateCompetitions } = require("./utils/recompute");
+const { buildIndexes } = require("./utils/indexes");
 
 app.use("/api/competitions", competitions);
 app.use("/api/users", users);
@@ -48,8 +52,17 @@ app.use("/api/results", results);
 app.use("/api/fishes", fishes);
 app.use(history());
 
-// Static folder
-app.use(express.static(path.join(__dirname, "public")));
+// Static folder. The files in assets have a hash of their content in the
+// name, so browsers can keep them; the rest is checked on every visit.
+const PUBLIC = path.join(__dirname, "public");
+app.use(
+  "/assets",
+  express.static(path.join(PUBLIC, "assets"), {
+    immutable: true,
+    maxAge: "1y",
+  }),
+);
+app.use(express.static(PUBLIC));
 
 const url = process.env.MONGODB_URI;
 const db = process.env.TESTING === "true" ? process.env.DEV_DB : process.env.DB;
@@ -58,6 +71,7 @@ mongoose
   .connect(url, { dbName: db })
   .then(async () => {
     console.log(`Database connected successfully!`);
+    await buildIndexes();
     const migrated = await migrateCompetitions();
     if (migrated) console.log(`Moved ${migrated} competitions to status`);
   })

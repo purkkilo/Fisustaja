@@ -1,9 +1,6 @@
 import i18n, { t } from "../i18n";
 import { formatDate, formatNumber, minSizeText } from "../utils/format";
-import {
-  calculateBiggestAmounts,
-  calculateBiggestFishes,
-} from "../utils/results";
+import { rankBy } from "../utils/results";
 import { captureChartsForPDF, setChartsResponsive } from "../utils/charts";
 import { chartRows, statsSummary } from "../utils/competitionStats";
 import {
@@ -346,16 +343,13 @@ export function optionLabel(item) {
 
 /** One species' biggest fish and catches. The entries are copied: working
  *  out their placements must not change the tables on screen. */
-export function biggestOfSpecies(fishes, amounts, fish_names, name) {
-  const copies = (list) => (list ?? []).map((item) => ({ ...item }));
-  return {
-    fishes: calculateBiggestFishes(copies(fishes), fish_names, name).results,
-    amounts: calculateBiggestAmounts(
-      { [name]: copies(amounts[name]) },
-      name,
-      fish_names,
-    ).results,
-  };
+export function biggestOfSpecies(fishes, amounts, name) {
+  const ranked = (list) =>
+    rankBy(
+      (list ?? []).filter((item) => item.name === name),
+      "weight",
+    );
+  return { fishes: ranked(fishes), amounts: ranked(amounts) };
 }
 
 export { PDF };

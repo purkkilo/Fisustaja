@@ -28,6 +28,15 @@ export function normalizeCrew(crew) {
 export const matesText = (boat) =>
   [boat.temp_captain_name, ...(boat.crew ?? [])].join(" ");
 
+/** The team names in use in a competition, in alphabetical order. */
+export function teamNames(competition) {
+  const names = [
+    ...(competition?.teams ?? []), // older competitions have a list
+    ...(competition?.signees ?? []).map((boat) => boat.team),
+  ].filter((name) => name && name !== "-");
+  return [...new Set(names)].sort((a, b) => a.localeCompare(b, "fi"));
+}
+
 /** The crew on one line, for lists. */
 export const crewText = (boat) => (boat?.crew ?? []).join(", ");
 
@@ -219,35 +228,4 @@ export function signeesFromCsv(text, existing = []) {
       ok: !errors.length && !clash && !duplicate,
     };
   });
-}
-
-/**
- * The cup's signee list with these boats in it. A new boat is added; a
- * boat's details are updated only from the competition where it first
- * signed, but a missing crew is filled in from any of them. Returns null
- * when nothing changes.
- */
-export function mergeCupSignees(cupSignees, signees, competitionId) {
-  const list = [...(cupSignees ?? [])];
-  let changed = false;
-  for (const signee of signees) {
-    const index = list.findIndex(
-      (s) => Number(s.boat_number) === Number(signee.boat_number),
-    );
-    const entry = {
-      boat_number: signee.boat_number,
-      captain_name: signee.captain_name,
-      temp_captain_name: signee.temp_captain_name,
-      crew: signee.crew ?? [],
-      locality: signee.locality,
-      competition_id: competitionId,
-    };
-    if (index === -1) list.push(entry);
-    else if (list[index].competition_id === competitionId) list[index] = entry;
-    else if (entry.crew.length && !list[index].crew?.length)
-      list[index] = { ...list[index], crew: entry.crew };
-    else continue;
-    changed = true;
-  }
-  return changed ? list : null;
 }

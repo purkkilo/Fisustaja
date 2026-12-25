@@ -25,29 +25,10 @@ class ResultService {
     return res.data;
   }
 
-  /** Fetch one result by id. Throws on 404. */
-  static async getById(id, extra = {}) {
-    const res = await axios.get(url, { params: { _id: id, ...extra } });
-    return mapDates(res.data);
-  }
-
-  /** @deprecated Prefer list() or getById() */
-  static async getResults(query = {}) {
-    if (query._id) {
-      const { _id, ...extra } = query;
-      return this.getById(_id, extra);
-    }
-    return this.list(query);
-  }
-
-  /** Create results; returns created doc or array. */
+  /** Sign boats in to one competition; returns created doc or array. */
   static async insertResults(results) {
     const res = await axios.post(url, results);
     return res.data.data;
-  }
-
-  static async updateResult(id, result) {
-    await axios.put(`${url}${id}/replace`, result);
   }
 
   static async updateManyResults(ids, valueToSet) {
@@ -55,10 +36,6 @@ class ResultService {
       ids,
       valueToSet,
     });
-  }
-
-  static async replaceManyResults(results) {
-    await axios.put(`${url}replace-many`, results);
   }
 
   static async updateValues(id, newvalues) {

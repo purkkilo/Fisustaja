@@ -1,9 +1,9 @@
 import { describe, expect, it } from "vitest";
 import {
-  calculateBiggestAmounts,
   calculateNormalResults,
   calculateTeamResults,
   rankByPoints,
+  rankCatches,
 } from "./results";
 import { scored } from "./serverScoring.testutil";
 
@@ -143,15 +143,37 @@ describe("calculateTeamResults", () => {
   });
 });
 
-describe("calculateBiggestAmounts", () => {
-  it("keeps the best catch of each species a number", () => {
-    const amounts = {
-      Hauki: [
-        { boat_number: 1, captain_name: "A", weight: 900 },
-        { boat_number: 2, captain_name: "B", weight: 15425 },
-      ],
-    };
-    const { results } = calculateBiggestAmounts(amounts, "winners", ["Hauki"]);
-    expect(results.map((r) => [r.boat_number, r.weight])).toEqual([[2, 15425]]);
+describe("rankCatches", () => {
+  const caught = (name, boat_number, weight) => ({ name, boat_number, weight });
+  const catches = [
+    caught("Hauki", 1, 900),
+    caught("Kuha", 1, 700),
+    caught("Hauki", 2, 15425),
+    caught("Kuha", 3, 900),
+  ];
+  const rows = (selected) =>
+    rankCatches(catches, selected, ["Kuha", "Hauki", "Ahven"]).results.map(
+      (r) => [r.placement, r.name, r.boat_number, r.weight],
+    );
+
+  it("ranks all of them, equal weights share a placement", () => {
+    expect(rows(null)).toEqual([
+      [1, "Hauki", 2, 15425],
+      [2, "Hauki", 1, 900],
+      [2, "Kuha", 3, 900],
+      [4, "Kuha", 1, 700],
+    ]);
+    expect(catches[0].placement).toBeUndefined(); // the input stays as it was
+  });
+
+  it("ranks one species, or takes the best of each", () => {
+    expect(rows("Kuha")).toEqual([
+      [1, "Kuha", 3, 900],
+      [2, "Kuha", 1, 700],
+    ]);
+    expect(rows("winners").map((r) => r.slice(1))).toEqual([
+      ["Kuha", 3, 900],
+      ["Hauki", 2, 15425],
+    ]);
   });
 });

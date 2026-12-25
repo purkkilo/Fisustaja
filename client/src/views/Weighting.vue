@@ -134,7 +134,7 @@ import { useRoute } from "vue-router";
 import { useWeighting } from "@/composables/useWeighting";
 import { useUnsavedChanges } from "@/composables/useUnsavedChanges";
 import { crewText } from "@/utils/signees";
-import { useLivePolling } from "@/composables/useLivePolling";
+import { useLiveCompetition } from "@/composables/useLiveCompetition";
 import SkeletonPanel from "../components/skeleton/SkeletonPanel.vue";
 import WeighQueue from "../components/weighting/WeighQueue.vue";
 import BiggestFishForm from "../components/weighting/BiggestFishForm.vue";
@@ -150,6 +150,7 @@ const {
   signees,
   loadingSite,
   saving,
+  busy,
   savingFish,
   notification,
   selectedBoat,
@@ -261,10 +262,7 @@ async function allReturnedClicked() {
 start(String(route.params.id));
 
 // Other laptops weigh too: pick up their weighings
-useLivePolling(refresh, {
-  active: () => !!competition.value,
-  intervalMs: 15000,
-});
+useLiveCompetition(() => competition.value?._id, refresh, busy);
 </script>
 
 <style scoped>

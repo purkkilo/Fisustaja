@@ -463,6 +463,7 @@
     "details": "Cup details",
     "finished": "Finished competitions",
     "counted": "Competitions counted",
+    "limit": "Only the best results count",
     "no-finished": "None of the cup's competitions has finished yet.",
     "missing-signees": "These boats are not in the cup's boat list: {boats}"
   },

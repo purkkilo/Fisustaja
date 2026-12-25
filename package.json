@@ -11,12 +11,15 @@
     "dev": "concurrently -k -n server,client -c blue,green npm:dev:server npm:dev:client",
     "dev:server": "node --watch --env-file=server/.env server/index.js",
     "dev:client": "npm --prefix client run dev",
+    "check-data": "node --env-file=server/.env server/scripts/checkData.js",
+    "fix-data": "node --env-file=server/.env server/scripts/checkData.js --fix",
     "build-app": "cd client && npm run build",
     "test": "npm run test:server && npm --prefix client test",
     "test:server": "node --test server/test/*.test.js"
   },
   "dependencies": {
     "bcryptjs": "^2.4.3",
+    "compression": "^1.8.2",
     "connect-history-api-fallback": "^2.0.0",
     "cookie-parser": "^1.4.7",
     "cors": "^2.8.5",

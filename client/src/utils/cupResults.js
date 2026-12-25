@@ -1,5 +1,6 @@
 // Cup standings: points from every competition of a cup added up per boat.
 // Pure functions: the inputs are never modified, so they can be re-run freely.
+import { rankBy } from "./results";
 
 const weightOf = (f) => Number(f.weights) || 0;
 
@@ -99,17 +100,10 @@ export function calculateCupStandings(
     return entry;
   });
 
-  standings.sort((a, b) => b.final_cup_points - a.final_cup_points);
-  let lastPoints = null;
-  let lastPlacement = 0;
-  standings.forEach((entry, index) => {
-    if (entry.final_cup_points !== lastPoints) {
-      lastPlacement = index + 1;
-      lastPoints = entry.final_cup_points;
-    }
-    entry.final_placement = lastPlacement;
-  });
-  return { standings, missing };
+  return {
+    standings: rankBy(standings, "final_cup_points", "final_placement"),
+    missing,
+  };
 }
 
 /** The competitions' places; a repeated one is numbered: "Kuopio #2". */

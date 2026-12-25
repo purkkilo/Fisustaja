@@ -172,7 +172,7 @@ const props = defineProps({
   // every biggest-fish entry: { name, weight, boat_number, captain_name }
   biggest_fishes: { type: Array, default: () => [] },
   loading: { type: Boolean, default: false },
-  biggest_amounts: { type: [Object, Array], default: () => ({}) },
+  biggest_amounts: { type: Array, default: () => [] },
 });
 const emit = defineEmits(["pdf"]);
 

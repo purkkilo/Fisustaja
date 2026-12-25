@@ -20,6 +20,7 @@ export function useWeighting() {
   const refreshing = ref(false);
   const saving = ref(false);
   const savingFish = ref(false);
+  const busy = computed(() => saving.value || savingFish.value);
   const notification = ref(null); // translation key of the last success message
   // bumped by every save, so a refresh that started before it is dropped
   let writes = 0;
@@ -125,6 +126,8 @@ export function useWeighting() {
    * Load the competition, its boats and biggest fishes. `quiet` is the
    * background refresh (other laptops' weighings): the boat being weighed
    * and the weights typed for it stay as they are.
+   * @returns {Promise<boolean | void>} false: something was saved during a
+   *   quiet load, so what it got is already old
    */
   async function load(competitionId, { quiet = false } = {}) {
     if (!quiet) refreshing.value = true;
@@ -136,7 +139,7 @@ export function useWeighting() {
         FishService.list({ competition_id: found._id }),
       ]);
       // a save made meanwhile is newer than what was loaded
-      if (quiet && (writes !== writesBefore || saving.value)) return;
+      if (quiet && (writes !== writesBefore || busy.value)) return false;
       competition.value = found;
       signees.value = results;
       // one object shared with the store (also after state changes), so the
@@ -180,9 +183,7 @@ export function useWeighting() {
 
   /** Background refresh while the page is open. */
   function refresh() {
-    if (!competition.value?._id || saving.value || savingFish.value) {
-      return Promise.resolve();
-    }
+    if (!competition.value?._id) return Promise.resolve();
     return load(competition.value._id, { quiet: true });
   }
 
@@ -224,29 +225,12 @@ export function useWeighting() {
     );
     savingFish.value = true;
     try {
-      const existing = await FishService.list({
-        boat_number: boat.boat_number,
+      const saved = await FishService.saveBiggest({
         competition_id: boat.competition_id,
+        boat_number: boat.boat_number,
         fish_id: compFish.id,
+        weight: Number(biggestFishWeight.value),
       });
-      if (existing.length) {
-        await FishService.updateFish(existing[0]._id, {
-          ...existing[0],
-          weight: biggestFishWeight.value,
-        });
-      } else {
-        await FishService.insertFishes([
-          {
-            fish_id: compFish.id,
-            boat_number: boat.boat_number,
-            captain_name: boat.captain_name,
-            name: biggestFishName.value,
-            weight: biggestFishWeight.value,
-            competition_id: boat.competition_id,
-            cup_id: boat.cup_id,
-          },
-        ]);
-      }
       writes++;
       notification.value = "notification.updated";
       biggestFishes.value = [
@@ -254,12 +238,7 @@ export function useWeighting() {
           (f) =>
             !(f.boat_number === boat.boat_number && f.fish_id === compFish.id),
         ),
-        {
-          fish_id: compFish.id,
-          name: compFish.name,
-          boat_number: boat.boat_number,
-          weight: biggestFishWeight.value,
-        },
+        saved,
       ];
       biggestFishName.value = null;
       biggestFishWeight.value = null;
@@ -370,6 +349,7 @@ export function useWeighting() {
     refreshing,
     saving,
     savingFish,
+    busy,
     notification,
     selectedBoat,
     hasUnsaved,
