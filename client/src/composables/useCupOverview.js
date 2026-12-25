@@ -20,14 +20,16 @@ export function useCupOverview() {
 
   // ---- the cup itself ----
   /**
-   * @param details { name, year, limit } where limit is the number of
+   * @param details { name, year, limit, isTest } where limit is the number of
    *   counted competitions, or null for all of them
    */
-  async function saveCupDetails({ name, year, limit }) {
+  async function saveCupDetails({ name, year, limit, isTest = false }) {
     if (!name || !year) return notify("errors.missing-cup-name-or-year");
     if (limit !== null && !(limit > 0))
       return notify("errors.missing-meaningfull-comps");
     const details = { name, year, meaningful_competitions: limit ?? -1 };
+    const markChanged = isTest !== !!cup.value.isTest;
+    if (markChanged) details.isTest = isTest;
     if (
       Object.entries(details).every(
         ([key, value]) => String(value) === String(cup.value[key] ?? -1),
@@ -37,9 +39,14 @@ export function useCupOverview() {
     saving.value = true;
     try {
       await CupService.updateValues(cup.value._id, { $set: details });
-      Object.assign(cup.value, details);
-      store.refreshCup(cup.value);
-      standings.setCompetitionData();
+      if (markChanged) {
+        // the mark changes the cup's competitions and hides them all
+        await standings.load(cup.value._id);
+      } else {
+        Object.assign(cup.value, details);
+        store.refreshCup(cup.value);
+        standings.setCompetitionData();
+      }
       notify("notification.updated");
     } catch (err) {
       toast.failed(err, "errors.save-failed");

@@ -9,7 +9,9 @@
       tone="results"
     >
       <template v-if="cup && !waiting" #badges>
+        <TestChip v-if="cup.isTest" />
         <v-chip
+          v-else
           size="small"
           variant="tonal"
           :color="cup.isPublic ? 'signing' : undefined"
@@ -26,6 +28,7 @@
       </template>
       <template v-else-if="cup" #actions>
         <ShareLinkButton
+          v-if="!cup.isTest"
           :to="{ name: 'PublicCups', params: { id: cup._id } }"
           :title="`${cup.name} ${cup.year}`"
           :text="$t('share.public-link')"
@@ -33,6 +36,7 @@
           :disabled-hint="$t('share.cup-publish-first')"
         />
         <v-btn
+          v-if="!cup.isTest"
           variant="outlined"
           :prepend-icon="cup.isPublic ? 'mdi-lock-outline' : 'mdi-earth'"
           :loading="saving"
@@ -287,6 +291,7 @@ import StatsSkeleton from "../components/skeleton/StatsSkeleton.vue";
 import PageHead from "../components/ui/PageHead.vue";
 import FsSection from "../components/ui/FsSection.vue";
 import PillTabs from "../components/ui/PillTabs.vue";
+import TestChip from "../components/ui/TestChip.vue";
 import StatTile from "../components/ui/StatTile.vue";
 import ShareLinkButton from "../components/ui/ShareLinkButton.vue";
 
@@ -305,6 +310,7 @@ const {
   loading,
   cup,
   allCompetitions,
+  testCompetitions,
   competitions,
   allResults,
   signees,
@@ -377,7 +383,11 @@ const tabs = computed(() => [
   },
 ]);
 
-const newestFirst = computed(() => [...allCompetitions.value].reverse());
+const newestFirst = computed(() =>
+  [...allCompetitions.value, ...testCompetitions.value].sort(
+    (a, b) => b.start_date - a.start_date,
+  ),
+);
 const finishedCount = computed(
   () => allCompetitions.value.filter((c) => c.status === "final").length,
 );

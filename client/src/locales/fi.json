@@ -611,6 +611,17 @@
     "by-competition-lead": "Kunkin kilpailun saalis kiloina, jaettuna lajeittain."
   },
   "undo": "Kumoa",
+  "test-mark": {
+    "chip": "Testi",
+    "competition": "Testikilpailu",
+    "competition-help": "Kokeilua varten: ei näy julkisilla sivuilla eikä vaikuta oikean cupin pisteisiin.",
+    "in-test-cup": "Testicupin kilpailut ovat aina testejä.",
+    "cup": "Testicup",
+    "cup-help": "Kokeilua varten: cup ja kaikki sen kilpailut eivät näy julkisilla sivuilla.",
+    "not-public": "Testiä ei voi julkaista. Testimerkintä poistetaan asetuksista.",
+    "not-counted": "Testiä ei lasketa oikean cupin pistetilanteeseen.",
+    "results": "Testi, tuloksia ei julkaista"
+  },
   "publish-menu": {
     "public": "Julkinen",
     "private": "Ei julkinen",

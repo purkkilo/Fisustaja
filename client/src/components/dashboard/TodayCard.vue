@@ -8,6 +8,7 @@
             $t("dashboard.today")
           }}</span>
           <StatusChip :status="status" />
+          <TestChip v-if="competition.isTest" />
         </div>
         <h2 id="today-title">{{ competition.name }}</h2>
         <span class="fs-muted">{{ meta }}</span>
@@ -83,11 +84,7 @@
           >
           {{ $t("steps.results") }}
         </span>
-        <span class="today__note">{{
-          competition.isPublic
-            ? $t("dashboard.results-public")
-            : $t("dashboard.results-hidden")
-        }}</span>
+        <span class="today__note">{{ $t(resultsNote(competition)) }}</span>
       </li>
     </ol>
 
@@ -124,6 +121,8 @@ import { computed } from "vue";
 import { useI18n } from "vue-i18n";
 import SkeletonBar from "../skeleton/SkeletonBar.vue";
 import StatusChip from "../StatusChip.vue";
+import TestChip from "../ui/TestChip.vue";
+import { resultsNote } from "@/utils/overview";
 import { useCompetitionClock } from "@/composables/useCompetitionClock";
 import { activeStep, competitionStatus } from "@/utils/competitionStatus";
 import { competitionPath } from "@/utils/routes";

@@ -93,6 +93,15 @@ describe("useCompetitionSettings: fish species", () => {
     expect(settings.fishes.value.at(-1).id).toBe(3);
   });
 
+  it("a test is not public any more", async () => {
+    store.competition.isPublic = true;
+    settings.startEditing();
+    settings.isTest.value = true;
+    expect(settings.hasUnsaved.value).toBe(true);
+    expect(await settings.save(t)).toBe(true);
+    expect(store.competition).toMatchObject({ isTest: true, isPublic: false });
+  });
+
   it("knows when the form has unsaved changes", () => {
     settings.startEditing();
     expect(settings.hasUnsaved.value).toBe(false);

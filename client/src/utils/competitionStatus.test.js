@@ -69,6 +69,13 @@ describe("pickTodaysCompetition", () => {
     expect(pickTodaysCompetition([morning, comp()], now)._id).toBe("c");
   });
 
+  it("shows a test only when there is no real competition", () => {
+    const test = comp({ _id: "test", isTest: true, status: "weighing" });
+    const real = comp({ start_date: new Date(2026, 5, 13, 16, 0) });
+    expect(pickTodaysCompetition([test, real], now)._id).toBe("c");
+    expect(pickTodaysCompetition([test], now)._id).toBe("test");
+  });
+
   it("keeps a competition being weighed after its end time", () => {
     const afternoon = new Date(2026, 5, 13, 15, 30);
     expect(

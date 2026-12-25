@@ -3,7 +3,8 @@
   <router-link :to="cupPath(cup._id)" class="cup">
     <span class="cup__head">
       <span class="font-weight-bold">{{ cup.name }} {{ cup.year }}</span>
-      <span class="fs-eyebrow cup__visibility">{{
+      <TestChip v-if="cup.isTest" />
+      <span v-else class="fs-eyebrow cup__visibility">{{
         cup.isPublic ? $t("dashboard.public") : $t("dashboard.private")
       }}</span>
     </span>
@@ -27,6 +28,7 @@
 <script setup>
 import { computed } from "vue";
 import { useI18n } from "vue-i18n";
+import TestChip from "../ui/TestChip.vue";
 import { cupPath } from "@/utils/routes";
 
 const props = defineProps({

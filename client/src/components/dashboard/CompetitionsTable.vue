@@ -34,12 +34,15 @@
       <template #[`item.name`]="{ item }">
         <div class="py-2">
           <!-- a real link: keyboard, new tab; the rest of the row is for the mouse -->
-          <router-link
-            :to="competitionPath(item._id)"
-            class="comps__link"
-            @click.stop
-            >{{ item.name }}</router-link
-          >
+          <div class="d-flex flex-wrap align-center comps__name">
+            <router-link
+              :to="competitionPath(item._id)"
+              class="comps__link"
+              @click.stop
+              >{{ item.name }}</router-link
+            >
+            <TestChip v-if="item.isTest" />
+          </div>
           <div class="fs-muted text-body-small">{{ item.locality }}</div>
           <!-- phones: the columns that don't fit -->
           <div v-if="narrow" class="fs-muted text-body-small fs-num">
@@ -75,6 +78,7 @@ import { useDisplay } from "vuetify";
 import SkeletonRows from "../skeleton/SkeletonRows.vue";
 import ListHead from "./ListHead.vue";
 import StatusChip from "../StatusChip.vue";
+import TestChip from "../ui/TestChip.vue";
 import { competitionStatus } from "@/utils/competitionStatus";
 import { competitionPath } from "@/utils/routes";
 
@@ -145,6 +149,9 @@ const headers = computed(() => {
 }
 .comps :deep(tbody tr) {
   cursor: pointer;
+}
+.comps__name {
+  gap: 4px 8px;
 }
 .comps__link {
   color: inherit;

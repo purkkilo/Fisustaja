@@ -93,6 +93,7 @@
           v-model="isTeamCompetition"
           :label="`${$t('is-there')} ${$t('comp.is-team')}?`"
         />
+        <TestField v-model="isTest" :in-test-cup="inTestCup" />
       </FsSection>
 
       <FsSection icon="mdi-clock-outline" :title="$t('settings-page.time')">
@@ -172,6 +173,7 @@ import FsSection from "../components/ui/FsSection.vue";
 import SkeletonPanel from "../components/skeleton/SkeletonPanel.vue";
 import CompetitionSummary from "../components/competition-form/CompetitionSummary.vue";
 import YesNoField from "../components/competition-form/YesNoField.vue";
+import TestField from "../components/competition-form/TestField.vue";
 import NumberStepper from "../components/competition-form/NumberStepper.vue";
 import PlacementPointsEditor from "../components/competition-form/PlacementPointsEditor.vue";
 import DateTimeFields from "../components/competition-form/DateTimeFields.vue";
@@ -196,6 +198,8 @@ const {
   locality,
   isCupCompetition,
   isTeamCompetition,
+  isTest,
+  inTestCup,
   cup,
   participationPoints,
   pointsMultiplier,

@@ -66,6 +66,13 @@ async function addToCup(competition, signed) {
   const cupId = cupIdOf(competition);
   if (!cupId) return;
   try {
+    // boats made up for a test don't belong in a real cup
+    if (
+      competition.isTest &&
+      !(await Cup.exists({ _id: cupId, isTest: true }))
+    ) {
+      return;
+    }
     await changeBoats(cupId, (boats) =>
       mergeBoats(boats, signed, competition._id),
     );

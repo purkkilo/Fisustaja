@@ -29,6 +29,10 @@
           }}
         </dd>
       </div>
+      <div v-if="info.isTest">
+        <dt>{{ $t("test-mark.competition") }}</dt>
+        <dd>{{ $t("yes") }}</dd>
+      </div>
       <template v-if="info.isCupCompetition">
         <div>
           <dt>{{ $t("overview-page.cup-multiplier") }}</dt>

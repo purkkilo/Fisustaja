@@ -28,14 +28,16 @@
           <v-switch
             :model-value="!!competition.isPublic"
             :label="$t('settings-page.public-label')"
-            :disabled="updating"
+            :disabled="updating || competition.isTest"
             color="signing"
             inset
             hide-details
             @update:model-value="setPublic"
           />
           <span class="fs-muted text-body-medium">{{
-            $t("settings-page.public-help")
+            competition.isTest
+              ? $t("test-mark.not-public")
+              : $t("settings-page.public-help")
           }}</span>
         </div>
         <div>
@@ -49,7 +51,9 @@
             @update:model-value="setFinished"
           />
           <span class="fs-muted text-body-medium">{{
-            $t("settings-page.finished-help")
+            competition.isTest
+              ? $t("test-mark.not-counted")
+              : $t("settings-page.finished-help")
           }}</span>
         </div>
         <ShareLinkButton

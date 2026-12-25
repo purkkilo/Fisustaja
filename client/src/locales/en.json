@@ -611,6 +611,17 @@
     "by-competition-lead": "Each competition's catch in kilograms, split by species."
   },
   "undo": "Undo",
+  "test-mark": {
+    "chip": "Test",
+    "competition": "Test competition",
+    "competition-help": "For trying things out: not on the public pages, and doesn't affect a real cup's points.",
+    "in-test-cup": "Competitions of a test cup are always tests.",
+    "cup": "Test cup",
+    "cup-help": "For trying things out: the cup and all its competitions stay off the public pages.",
+    "not-public": "A test can't be published. Remove the test mark in the settings first.",
+    "not-counted": "A test isn't counted in a real cup's standings.",
+    "results": "Test, the results aren't published"
+  },
   "publish-menu": {
     "public": "Public",
     "private": "Private",

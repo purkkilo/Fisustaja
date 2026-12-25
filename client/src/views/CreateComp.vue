@@ -175,6 +175,12 @@
               </v-alert>
             </div>
 
+            <TestField
+              v-model="isTest"
+              :in-test-cup="inTestCup"
+              :disabled="locked.basic"
+            />
+
             <StepButtons
               :locked="locked.basic"
               :show-back="false"
@@ -283,6 +289,7 @@ import FishSpecsTable from "../components/competition-form/FishSpecsTable.vue";
 import CompetitionSummary from "../components/competition-form/CompetitionSummary.vue";
 import StepButtons from "../components/competition-form/StepButtons.vue";
 import SkeletonRows from "../components/skeleton/SkeletonRows.vue";
+import TestField from "../components/competition-form/TestField.vue";
 import YesNoField from "../components/competition-form/YesNoField.vue";
 import LockedNotice from "../components/competition-form/LockedNotice.vue";
 
@@ -304,6 +311,8 @@ const {
   locality,
   isCupCompetition,
   isTeamCompetition,
+  isTest,
+  inTestCup,
   cups,
   cup,
   previous,

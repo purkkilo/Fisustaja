@@ -72,3 +72,11 @@ export function competitionSummary(competition, results) {
 export function formatKg(grams, lang = "fi-FI") {
   return (grams / 1000).toLocaleString(lang, { maximumFractionDigits: 2 });
 }
+
+/** Can others see the results? A translation key. */
+export function resultsNote(competition) {
+  if (competition.isTest) return "test-mark.results";
+  return competition.isPublic
+    ? "dashboard.results-public"
+    : "dashboard.results-hidden";
+}

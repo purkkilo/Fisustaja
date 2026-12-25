@@ -24,6 +24,7 @@
           :min="1"
           :maxlength="3"
         />
+        <TestCupField v-model="form.isTest" />
         <ErrorList :errors="errors" />
       </v-card-text>
       <v-card-actions class="pa-4">
@@ -45,6 +46,7 @@
 <script setup>
 import { reactive, ref, watch } from "vue";
 import NumberStepper from "../competition-form/NumberStepper.vue";
+import TestCupField from "../cup/TestCupField.vue";
 import ErrorList from "../ErrorList.vue";
 
 const open = defineModel({ type: Boolean, default: false });
@@ -61,6 +63,7 @@ const form = reactive({
   year: String(thisYear),
   limited: false,
   limit: 4,
+  isTest: false,
 });
 const errors = ref([]);
 
@@ -71,6 +74,7 @@ watch(open, (isOpen) => {
     year: String(thisYear),
     limited: false,
     limit: 4,
+    isTest: false,
   });
   errors.value = [];
 });
@@ -87,6 +91,7 @@ function submit() {
     name: form.name,
     year: form.year,
     limit: form.limited ? Number(form.limit) : null,
+    isTest: form.isTest,
   });
 }
 </script>

@@ -41,7 +41,11 @@ export function useCompetitionSettings() {
   const locality = ref(null);
   const isCupCompetition = ref(false);
   const isTeamCompetition = ref(false);
+  const isTest = ref(false);
   const cup = ref(null);
+  const inTestCup = computed(
+    () => isCupCompetition.value && !!cup.value?.isTest,
+  );
   const participationPoints = ref(5);
   const pointsMultiplier = ref(1);
   const placementPoints = ref(copy(constants.placement_points));
@@ -58,6 +62,7 @@ export function useCompetitionSettings() {
       name.value,
       locality.value,
       isTeamCompetition.value,
+      isTest.value,
       isCupCompetition.value,
       isCupCompetition.value
         ? [
@@ -124,6 +129,7 @@ export function useCompetitionSettings() {
     locality.value = c.locality;
     isCupCompetition.value = !!c.isCupCompetition;
     isTeamCompetition.value = !!c.isTeamCompetition;
+    isTest.value = !!c.isTest;
     fishes.value = editableFishes(c.fishes);
     if (c.isCupCompetition) {
       const multiplier = Number(c.cup_points_multiplier) || 1;
@@ -204,11 +210,15 @@ export function useCompetitionSettings() {
     if (errors.value.length) return false;
 
     const { signees, ...saved } = competition.value;
+    const test = isTest.value || inTestCup.value;
     const updated = {
       ...saved,
       name: name.value,
       locality: locality.value,
       isTeamCompetition: isTeamCompetition.value,
+      isTest: test,
+      // a test is never public
+      isPublic: !test && !!saved.isPublic,
       isCupCompetition: isCupCompetition.value,
       start_date: combineDateTime(
         startDate.value,
@@ -278,6 +288,8 @@ export function useCompetitionSettings() {
     locality,
     isCupCompetition,
     isTeamCompetition,
+    isTest,
+    inTestCup,
     cup,
     participationPoints,
     pointsMultiplier,

@@ -73,6 +73,14 @@ describe("useCupOverview: how many competitions count", () => {
     expect(total()).toBe(60);
   });
 
+  it("a new test mark loads the cup's competitions again", async () => {
+    const details = { name: "Cup", year: "2026", limit: null };
+    CompetitionService.list.mockClear();
+    await cup.saveCupDetails({ ...details, isTest: true });
+    expect(CupService.updateValues.mock.calls[0][1].$set.isTest).toBe(true);
+    expect(CompetitionService.list).toHaveBeenCalledTimes(1);
+  });
+
   it("can be more than the competitions so far", async () => {
     await cup.saveCupDetails({ name: "Cup", year: "2026", limit: 5 });
     expect(cup.selectedCompetitions.value).toBe(3);

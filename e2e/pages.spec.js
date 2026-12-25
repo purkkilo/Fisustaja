@@ -177,6 +177,41 @@ test("a cup leads to its competitions and back", async ({ page, context }) => {
   ).toBeVisible();
 });
 
+test("a test competition stays out of the public pages and the cup", async ({
+  page,
+  context,
+}) => {
+  await login(page, users.admin);
+  const name = "Kokeilukisa";
+  const { id, cup_id } = await addCompetition(context.request, name);
+  await page.goto(`/c/${id}/settings`);
+  await page.getByRole("button", { name: "Muokkaa" }).click();
+  await page.getByLabel("Testikilpailu").click();
+  await page.getByRole("button", { name: "Tallenna" }).click();
+  await expect(page.locator(".fs-comp-header__status--test")).toBeVisible();
+  await expectAccessible(page, "a test's settings");
+
+  // it can't be published
+  await page.locator(".publish-menu__btn").click();
+  const isPublic = page.getByLabel("Tulokset ovat julkisia");
+  await expect(isPublic).toBeDisabled();
+  await expect(isPublic).not.toBeChecked();
+  const visible = async (path) =>
+    (await context.request.get(`${path}isPublic=true`)).ok();
+  expect(await visible(`/api/competitions?_id=${id}&`)).toBe(false);
+
+  await page.goto(`/cups/${cup_id}`);
+  await expect(page.getByRole("link", { name })).toBeVisible();
+  await expect(page.getByText("0 / 0", { exact: true })).toBeVisible();
+  await expectAccessible(page, "a cup with a test");
+
+  await page.goto("/dashboard");
+  await expect(
+    page.getByRole("row", { name }).getByText("Testi", { exact: true }),
+  ).toBeVisible();
+  await expectAccessible(page, "a dashboard with a test");
+});
+
 test("the app works with the keyboard", async ({ page, context }) => {
   const errors = watchErrors(context);
   await login(page, users.admin);

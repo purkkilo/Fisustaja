@@ -72,6 +72,11 @@ const CompetitionSchema = new Schema({
     type: Boolean,
     default: false,
   },
+  // made for trying the app out: never public, not counted in a real cup
+  isTest: {
+    type: Boolean,
+    default: false,
+  },
   isFinished: {
     type: Boolean,
   },

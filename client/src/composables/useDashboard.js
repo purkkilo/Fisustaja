@@ -27,11 +27,18 @@ export function useDashboard() {
   const today = computed(() => pickTodaysCompetition(competitions.value));
   const upcoming = computed(() => nextCompetition(competitions.value));
 
-  /** Competitions per cup: { total, finished } by cup id. */
+  /**
+   * Competitions per cup: { total, finished } by cup id. Tests count only
+   * in test cups.
+   */
   const cupProgress = computed(() => {
     const progress = {};
+    const testCups = new Set(
+      cups.value.filter((c) => c.isTest).map((c) => c._id),
+    );
     for (const c of competitions.value) {
       if (!c.isCupCompetition || !c.cup_id) continue;
+      if (c.isTest && !testCups.has(c.cup_id)) continue;
       const entry = (progress[c.cup_id] ??= { total: 0, finished: 0 });
       entry.total += 1;
       if (c.status === "final") entry.finished += 1;
@@ -73,7 +80,7 @@ export function useDashboard() {
   }
 
   /**
-   * @param form { name, year, limit } where limit is the number of
+   * @param form { name, year, limit, isTest } where limit is the number of
    *   counted competitions, or null for all of them
    */
   async function createCup(form) {

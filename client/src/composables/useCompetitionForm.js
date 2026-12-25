@@ -39,8 +39,12 @@ export function useCompetitionForm() {
   const locality = ref(null);
   const isCupCompetition = ref(true);
   const isTeamCompetition = ref(false);
+  const isTest = ref(false);
   const cups = ref([]);
   const cup = ref(null);
+  const inTestCup = computed(
+    () => isCupCompetition.value && !!cup.value?.isTest,
+  );
   const participationPoints = ref(5);
   const pointsMultiplier = ref(1);
   const placementPoints = ref(copy(constants.placement_points));
@@ -61,6 +65,7 @@ export function useCompetitionForm() {
       name.value || "",
       locality.value || "",
       isTeamCompetition.value,
+      isTest.value,
       isCupCompetition.value,
       cup.value?._id,
       participationPoints.value,
@@ -134,7 +139,11 @@ export function useCompetitionForm() {
       if (!cupId) return;
       try {
         const list = await CompetitionService.list({ cup_id: cupId });
-        if (cup.value?._id === cupId) previous.value = latestCompetition(list);
+        if (cup.value?._id !== cupId) return;
+        // a real competition doesn't copy a test's settings
+        previous.value = latestCompetition(
+          list.filter((c) => !c.isTest || inTestCup.value),
+        );
       } catch (err) {
         console.error(err.response?.data?.error || err.message);
       }
@@ -194,6 +203,7 @@ export function useCompetitionForm() {
       name: name.value,
       locality: locality.value,
       isTeamCompetition: isTeamCompetition.value,
+      isTest: isTest.value || inTestCup.value,
       isCupCompetition: isCupCompetition.value,
       start_date: combineDateTime(
         startDate.value,
@@ -300,6 +310,8 @@ export function useCompetitionForm() {
     locality,
     isCupCompetition,
     isTeamCompetition,
+    isTest,
+    inTestCup,
     cups,
     cup,
     previous,

@@ -33,6 +33,13 @@
             <span aria-hidden="true" class="fs-comp-header__dot"></span>
             {{ $t(status.label) }}
           </span>
+          <span
+            v-if="competition.isTest"
+            class="fs-comp-header__status fs-comp-header__status--test"
+          >
+            <v-icon icon="mdi-flask-outline" size="16" />
+            {{ $t("test-mark.chip") }}
+          </span>
         </div>
         <span class="fs-comp-header__meta">{{ meta }}</span>
       </div>
@@ -295,6 +302,10 @@ watch(() => [route.path, !competition.value], showActiveTab);
   color: #3b2604;
   font-size: 13px;
   font-weight: 700;
+}
+.fs-comp-header__status--test {
+  background: #ffffff;
+  color: #14304a;
 }
 .fs-comp-header__dot {
   width: 8px;

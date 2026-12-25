@@ -55,7 +55,8 @@ const sameDay = (a, b) =>
 /**
  * The competition to show as "today" on the dashboard: one that is running,
  * or one that starts or ends today and isn't finished (weighing often goes
- * on after the end time). Running ones and ones being weighed come first.
+ * on after the end time). Running ones and ones being weighed come first,
+ * and tests only when there is nothing else.
  */
 export function pickTodaysCompetition(competitions, now = new Date()) {
   const rank = (c) => {
@@ -75,7 +76,9 @@ export function pickTodaysCompetition(competitions, now = new Date()) {
   });
   candidates.sort(
     (a, b) =>
-      rank(a) - rank(b) || new Date(a.start_date) - new Date(b.start_date),
+      !!a.isTest - !!b.isTest ||
+      rank(a) - rank(b) ||
+      new Date(a.start_date) - new Date(b.start_date),
   );
   return candidates[0] ?? null;
 }

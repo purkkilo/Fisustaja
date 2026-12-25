@@ -28,6 +28,7 @@
       :min="1"
       :maxlength="3"
     />
+    <TestCupField v-model="form.isTest" />
     <v-btn
       type="submit"
       color="signing"
@@ -42,6 +43,7 @@
 <script setup>
 import { reactive, watch } from "vue";
 import NumberStepper from "@/components/competition-form/NumberStepper.vue";
+import TestCupField from "./TestCupField.vue";
 
 const props = defineProps({
   cup: { type: Object, default: null },
@@ -49,7 +51,13 @@ const props = defineProps({
 });
 const emit = defineEmits(["save"]);
 
-const form = reactive({ name: "", year: "", limited: false, limit: 4 });
+const form = reactive({
+  name: "",
+  year: "",
+  limited: false,
+  limit: 4,
+  isTest: false,
+});
 
 watch(
   () => props.cup,
@@ -59,6 +67,7 @@ watch(
     form.year = cup?.year ?? "";
     form.limited = limit > 0;
     form.limit = limit > 0 ? limit : 4;
+    form.isTest = !!cup?.isTest;
   },
   { immediate: true },
 );
@@ -68,6 +77,7 @@ function submit() {
     name: form.name,
     year: form.year,
     limit: form.limited ? Number(form.limit) : null,
+    isTest: form.isTest,
   });
 }
 </script>

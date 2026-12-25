@@ -11,6 +11,11 @@ const { failTaken } = require("../../utils/boatNumbers");
 const { sameNumber, changeBoats } = require("../../utils/cupBoats");
 const { renameCup } = require("../../utils/copies");
 const {
+  withTestMark,
+  markUpdate,
+  markCompetitions,
+} = require("../../utils/testMark");
+const {
   isAdmin,
   scopeOwnerFilter,
   requireCupAccess,
@@ -58,7 +63,9 @@ router.post("/", requireAuth, async (req, res, next) => {
     if (!Array.isArray(req.body) || !req.body.length) {
       return fail(res, 400, "No cups in request");
     }
-    const docs = req.body.map((item) => withOwner(req.user, item));
+    const docs = req.body.map((item) =>
+      withTestMark(withOwner(req.user, item)),
+    );
     if (docs.length === 1) {
       const saved = await new Cup(docs[0]).save();
       return created(res, saved);
@@ -82,11 +89,17 @@ router.put("/:id/update", requireAuth, async (req, res, next) => {
       return fail(res, 400, "Change the boats one at a time");
     }
     if (!Object.keys(update).length) return mutated(res);
+    const refused = await markUpdate(cup, update);
+    if (refused) return fail(res, 400, refused);
 
     const result = await Cup.updateOne({ _id: cup._id }, update);
     if (result.matchedCount === 0) return fail(res, 404, "Not found");
     const name = updatedValue(update, "name");
     if (name !== undefined && name !== cup.name) await renameCup(cup._id, name);
+    const isTest = updatedValue(update, "isTest");
+    if (isTest !== undefined && isTest !== !!cup.isTest) {
+      await markCompetitions(cup._id, isTest);
+    }
     return mutated(res);
   } catch (err) {
     return next(err);

@@ -33,15 +33,16 @@ class CupService {
 
   /**
    * Create a cup from the "new cup" dialog's form.
-   * @param form { name, year, limit } where limit is the number of
-   *   counted competitions, or null for all of them
+   * @param form { name, year, limit, isTest } where limit is the number
+   *   of counted competitions, or null for all of them
    */
-  static createFromForm({ name, year, limit }) {
+  static createFromForm({ name, year, limit, isTest = false }) {
     return this.insertCup([
       {
         name: name.trim(),
         year: String(year),
         meaningful_competitions: limit ? Number(limit) : -1,
+        isTest,
       },
     ]);
   }

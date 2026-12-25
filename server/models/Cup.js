@@ -26,6 +26,11 @@ const CupSchema = new Schema({
     type: Boolean,
     default: false,
   },
+  // its competitions are tests too (utils/testMark.js)
+  isTest: {
+    type: Boolean,
+    default: false,
+  },
   createdAt: {
     type: Date,
     default: Date.now,

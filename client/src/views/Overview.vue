@@ -42,11 +42,7 @@
           :label="$t('steps.results')"
           :value="formatKg(summary.totalWeight, lang)"
           unit="kg"
-          :note="
-            competition.isPublic
-              ? $t('dashboard.results-public')
-              : $t('dashboard.results-hidden')
-          "
+          :note="$t(resultsNote(competition))"
           :active="step === 'results'"
           :to="page('results')"
         />
@@ -149,21 +145,10 @@
               <dt>{{ $t("status") }}</dt>
               <dd class="d-flex flex-wrap ga-2">
                 <StatusChip :status="status" />
-                <v-chip
-                  size="small"
-                  variant="tonal"
-                  :color="competition.isPublic ? 'signing' : undefined"
-                  :prepend-icon="
-                    competition.isPublic ? 'mdi-earth' : 'mdi-lock-outline'
-                  "
+                <PublicChip
+                  :item="competition"
                   :to="page('overview', { publish: 1 })"
-                  :title="$t('publish-menu.change')"
-                  >{{
-                    competition.isPublic
-                      ? $t("dashboard.public")
-                      : $t("dashboard.private")
-                  }}</v-chip
-                >
+                />
               </dd>
             </div>
           </dl>
@@ -183,12 +168,13 @@
 import { computed } from "vue";
 import { useI18n } from "vue-i18n";
 import { useMainStore } from "@/store";
-import { competitionSummary, formatKg } from "@/utils/overview";
+import { competitionSummary, formatKg, resultsNote } from "@/utils/overview";
 import { activeStep, competitionStatus } from "@/utils/competitionStatus";
 import { competitionPath } from "@/utils/routes";
 import { HEADER_ACTIONS } from "@/components/layout/headerActions";
 import FsSection from "../components/ui/FsSection.vue";
 import StatTile from "../components/ui/StatTile.vue";
+import PublicChip from "../components/cup/PublicChip.vue";
 import StatusChip from "../components/StatusChip.vue";
 
 defineOptions({ name: "Overview" });

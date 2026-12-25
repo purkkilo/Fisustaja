@@ -20,7 +20,9 @@ export function useCupStandings({ publicOnly = false } = {}) {
 
   const loading = ref(false);
   const cup = ref(null);
-  const allCompetitions = ref([]); // every competition of the cup, by date
+  // every competition of the cup, by date; tests only in a test cup
+  const allCompetitions = ref([]);
+  const testCompetitions = ref([]); // the tests in a real cup: not counted
   const competitions = ref([]); // the ones counted in the standings
   const allResults = ref([]); // results (signees) of all competitions
   const signees = ref([]); // the cup's signee list, by boat number
@@ -60,18 +62,24 @@ export function useCupStandings({ publicOnly = false } = {}) {
         FishService.list(query),
         ResultService.list(query),
       ]);
-      allCompetitions.value = comps
+      const byDate = comps
         .map((c) => ({
           ...c,
           start_date: new Date(c.start_date),
           end_date: new Date(c.end_date),
         }))
-        .sort((a, b) => a.start_date - b.start_date)
+        .sort((a, b) => a.start_date - b.start_date);
+      const isExtra = (c) => !!c.isTest && !found.isTest;
+      testCompetitions.value = byDate.filter(isExtra);
+      allCompetitions.value = byDate
+        .filter((c) => !isExtra(c))
         .map((c, i) => ({ ...c, key_name: i + 1 }));
-      biggestFishes.value = [...fishes].sort((a, b) => b.weight - a.weight);
-      allResults.value = results.filter((r) =>
-        allCompetitions.value.some((c) => c._id === r.competition_id),
-      );
+      const ids = new Set(allCompetitions.value.map((c) => c._id));
+      const counts = (item) => ids.has(item.competition_id);
+      biggestFishes.value = fishes
+        .filter(counts)
+        .sort((a, b) => b.weight - a.weight);
+      allResults.value = results.filter(counts);
       biggestAmounts.value = collectAmounts(allResults.value);
       setCompetitionData();
     } catch (err) {
@@ -171,6 +179,7 @@ export function useCupStandings({ publicOnly = false } = {}) {
   function clear() {
     cup.value = null;
     allCompetitions.value = [];
+    testCompetitions.value = [];
     competitions.value = [];
     standings.value = [];
     missingBoats.value = [];
@@ -180,6 +189,7 @@ export function useCupStandings({ publicOnly = false } = {}) {
     loading,
     cup,
     allCompetitions,
+    testCompetitions,
     competitions,
     allResults,
     signees,

@@ -58,7 +58,17 @@ Development uses the database `fisustaja-dev` on your own computer ([server/dev.
 npm run copy-data
 ```
 
-This only reads the real database (`server/.env`) and replaces everything in the development one. The same users and passwords work in the copy.
+This only reads the real database (`server/.env`) and replaces everything in the development one. The same users and passwords work in the copy. If the development database has competitions that aren't in the real one, it lists them and asks first.
+
+To send competitions the other way, for example after a race day run on your own computer without the internet:
+
+```bash
+npm run send-data
+```
+
+This lists the competitions that are only in the development database, asks which ones to send and shows what goes with them before writing anything: the boats, the biggest fishes and the cup, whose list of boats gets the new ones. A competition that is already in the real database is never changed, so later changes to it are made there.
+
+Competitions made for trying things out are marked with _Testikilpailu_ in their settings, and a whole cup with _Testicup_ in its details. Tests are never public or counted in a real cup, and `send-data` leaves them out.
 
 The results of the years before the app come from PDFs. `npm run import-history:dev` adds them to the development database from the git-ignored `import/` folder and writes what to check to `import/review.md`; `npm run undo-import:dev` takes them back. Without `:dev` both work on the real database (`server/.env`). Corrections go to `import/corrections.json`, after which the import can be run again.
 
@@ -125,7 +135,7 @@ server/          Express API
   utils/scoring.js points, placements, cup points and status (the only place they are calculated)
   utils/liveUpdates.js  tells the open pages about changes right away (Server-Sent Events)
   utils/inTurn.js  makes the changes to one competition one at a time
-  scripts/         npm run check-data, fix-data, copy-data and import-history
+  scripts/         npm run check-data, fix-data, copy-data, send-data and import-history
   dev.env          settings of npm run dev; the real ones are in .env
   models/          Mongoose models
   test/            API tests

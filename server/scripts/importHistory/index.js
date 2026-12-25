@@ -39,8 +39,8 @@ const same = (a, b) => JSON.stringify(a ?? null) === JSON.stringify(b ?? null);
 
 /** The app's own Savo-Karjala Cup competitions and their cups. */
 async function readApp() {
-  const competitions = (await models.competitions.find({}).lean()).filter((c) =>
-    kindOf(c.name),
+  const competitions = (await models.competitions.find({}).lean()).filter(
+    (c) => !c.isTest && kindOf(c.name),
   );
   const yearOfCup = new Map(
     competitions.map((c) => [c.cup_id, new Date(c.start_date).getFullYear()]),

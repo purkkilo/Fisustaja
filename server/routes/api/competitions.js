@@ -21,6 +21,8 @@ const Result = require("../../models/Result");
 const Fish = require("../../models/Fish");
 const { recomputeCompetition } = require("../../utils/recompute");
 const { cupIdOf, moveToCup } = require("../../utils/copies");
+const { addToCup } = require("../../utils/cupBoats");
+const { withTestMark, inTestCup, markUpdate } = require("../../utils/testMark");
 const { inTurn } = require("../../utils/inTurn");
 const {
   listen,
@@ -108,7 +110,10 @@ router.post("/", requireAuth, async (req, res, next) => {
       if (!link) return;
       const doc = withOwner(req.user, withoutServerOwned(item));
       if (link.cup) doc.cup_name = link.cup.name;
-      docs.push({ ...doc, status: "draft" });
+      docs.push({
+        ...withTestMark(doc, cupIdOf(doc) && link.cup),
+        status: "draft",
+      });
     }
     if (docs.length === 1) {
       const saved = await new Competition(docs[0]).save();
@@ -120,6 +125,15 @@ router.post("/", requireAuth, async (req, res, next) => {
     return next(err);
   }
 });
+
+/** No longer a test: its boats weren't added to the cup before. */
+async function joinCup(before, competitionId) {
+  if (!before.isTest) return;
+  const competition = await Competition.findById(competitionId);
+  if (competition.isTest) return;
+  const boats = await Result.find({ competition_id: String(competitionId) });
+  await addToCup(competition, boats);
+}
 
 router.put("/:id/update", requireAuth, (req, res, next) =>
   inTurn(req.params.id, async () => {
@@ -134,6 +148,8 @@ router.put("/:id/update", requireAuth, (req, res, next) =>
     const link = await requireCupLink(req, res, updatedValue(update, "cup_id"));
     if (!link) return;
     if (!Object.keys(update).length) return mutated(res);
+    const refused = await markUpdate(competition, update, inTestCup);
+    if (refused) return fail(res, 400, refused);
     if (link.cup) {
       update.$set = { ...update.$set, cup_name: link.cup.name };
     }
@@ -148,6 +164,9 @@ router.put("/:id/update", requireAuth, (req, res, next) =>
         competition._id,
         cupIdOf(await Competition.findById(competition._id)),
       );
+    }
+    if (changesAny(update, ["isTest"])) {
+      await joinCup(competition, competition._id);
     }
     if (changesAny(update, SCORED_BY)) {
       await recomputeCompetition(competition._id);
@@ -169,7 +188,10 @@ router.put("/:id/replace", requireAuth, (req, res, next) =>
 
     const link = await requireCupLink(req, res, req.body?.cup_id);
     if (!link) return;
-    const replacement = withoutServerOwned(req.body);
+    const replacement = withTestMark(
+      withoutServerOwned(req.body),
+      cupIdOf(req.body ?? {}) && link.cup,
+    );
     delete replacement._id;
     // the owner stays, also when an admin saves
     replacement.user_id = competition.user_id;
@@ -182,6 +204,7 @@ router.put("/:id/replace", requireAuth, (req, res, next) =>
     );
     if (result.matchedCount === 0) return fail(res, 404, "Not found");
     await moveToCup(competition._id, cupIdOf(replacement));
+    await joinCup(competition, competition._id);
     await recomputeCompetition(competition._id);
     if (!replacement.isPublic) dropPublicListeners(competition._id);
     return mutated(res);

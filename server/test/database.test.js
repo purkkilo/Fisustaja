@@ -5,7 +5,8 @@ const fs = require("fs");
 const path = require("path");
 const { parseEnv } = require("util");
 const { databaseFrom, isLocal } = require("../utils/database");
-const { copyPlan } = require("../scripts/copyData");
+const { bothDatabases } = require("../scripts/twoDatabases");
+const { chosen } = require("../scripts/sendData");
 
 const dev = parseEnv(
   fs.readFileSync(path.join(__dirname, "..", "dev.env"), "utf8"),
@@ -49,11 +50,19 @@ test("the label tells the host but not the password", () => {
   assert.throws(() => databaseFrom({ DB: "x" }), /MONGODB_URI/);
 });
 
-test("data is only copied to this computer", () => {
-  const { from, to } = copyPlan(real, dev);
-  assert.equal(from.uri, ATLAS);
-  assert.equal(to.dbName, "fisustaja-dev");
+test("the replaced database is always on this computer", () => {
+  const both = bothDatabases(real, dev);
+  assert.equal(both.real.uri, ATLAS);
+  assert.equal(both.dev.dbName, "fisustaja-dev");
   // the wrong way round, and onto itself
-  assert.throws(() => copyPlan(dev, real), /Only a database on this computer/);
-  assert.throws(() => copyPlan(dev, dev), /same database/);
+  assert.throws(() => bothDatabases(dev, real), /to be on this computer/);
+  assert.throws(() => bothDatabases(dev, dev), /same database/);
+});
+
+test("competitions to send are chosen by their numbers", () => {
+  assert.deepEqual(chosen("3, 1 1", 3), [0, 2]);
+  assert.deepEqual(chosen("ALL", 2), [0, 1]);
+  for (const answer of ["", "0", "4", "1,x", "1.5", "yes"]) {
+    assert.equal(chosen(answer, 3), null, answer);
+  }
 });
