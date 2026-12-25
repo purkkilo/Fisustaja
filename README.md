@@ -60,7 +60,7 @@ npm run copy-data
 
 This only reads the real database (`server/.env`) and replaces everything in the development one. The same users and passwords work in the copy.
 
-The results of the years before the app come from PDFs. `npm run import-history:dev` adds them to the development database from the git-ignored `import/` folder and writes what to check to `import/review.md`; `npm run undo-import:dev` takes them back. Corrections go to `import/corrections.json`, after which the import can be run again.
+The results of the years before the app come from PDFs. `npm run import-history:dev` adds them to the development database from the git-ignored `import/` folder and writes what to check to `import/review.md`; `npm run undo-import:dev` takes them back. Without `:dev` both work on the real database (`server/.env`). Corrections go to `import/corrections.json`, after which the import can be run again.
 
 ### Production
 

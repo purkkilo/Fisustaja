@@ -4,6 +4,8 @@
 //
 //   npm run import-history:dev   the development database (server/dev.env)
 //   npm run undo-import:dev      takes everything back
+//   npm run import-history       the same for the real one (server/.env)
+//   npm run undo-import
 //
 // Running it again first undoes the earlier import, so corrections made in
 // import/corrections.json take effect. What was guessed and what doesn't
