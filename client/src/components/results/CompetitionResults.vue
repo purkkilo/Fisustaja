@@ -27,37 +27,11 @@
             @click="allPdf"
             >{{ $t("download-all-results") }}</v-btn
           >
-          <v-menu :close-on-content-click="false" location="bottom end">
-            <template #activator="{ props: menu }">
-              <v-btn
-                v-bind="menu"
-                icon="mdi-cog-outline"
-                variant="text"
-                density="comfortable"
-                :aria-label="$t('pdf-settings')"
-                :title="$t('pdf-settings')"
-              />
-            </template>
-            <v-card class="cresults__paper" :title="$t('pdf-settings')">
-              <v-card-text class="pt-0">
-                <v-switch
-                  v-model="isLandscape"
-                  :label="$t('pdf-landscape')"
-                  color="results"
-                  hide-details
-                />
-                <v-switch
-                  v-model="inkSaver"
-                  :label="$t('pdf-ink-saver')"
-                  color="results"
-                  hide-details
-                />
-                <p class="fs-muted text-body-small mt-2">
-                  {{ $t("results-page.pdf-settings-help") }}
-                </p>
-              </v-card-text>
-            </v-card>
-          </v-menu>
+          <PdfSettingsMenu
+            v-model:landscape="isLandscape"
+            v-model:ink-saver="inkSaver"
+            :help="$t('results-page.pdf-settings-help')"
+          />
         </div>
       </div>
     </div>
@@ -268,6 +242,7 @@ import ResultsPanel from "./ResultsPanel.vue";
 import ResultsPodium from "./ResultsPodium.vue";
 import PhoneLeaderboard from "./PhoneLeaderboard.vue";
 import { useDisplay } from "vuetify";
+import PdfSettingsMenu from "@/components/PdfSettingsMenu.vue";
 import PillTabs from "@/components/ui/PillTabs.vue";
 import ResultsSkeleton from "@/components/skeleton/ResultsSkeleton.vue";
 import StatsSkeleton from "@/components/skeleton/StatsSkeleton.vue";
@@ -457,9 +432,6 @@ defineExpose({ refresh, competition, loading, updatedAt, liveActive });
   display: flex;
   align-items: center;
   gap: 4px;
-}
-.cresults__paper {
-  max-width: 380px;
 }
 .cresults__charts {
   position: fixed;

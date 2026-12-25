@@ -64,15 +64,17 @@ export function captureChartsForPDF(charts) {
     chart.options.devicePixelRatio = 3;
     setChartColors(chart, false);
     // the thin gaps between bars and round points: white on paper
-    const gaps = chart.config.type === "line" ? [] : chart.data.datasets;
-    const previousGaps = gaps.map((dataset) => dataset.borderColor);
-    for (const dataset of gaps) dataset.borderColor = "#ffffff";
+    const gap =
+      chart.config.type === "line" ? "pointBorderColor" : "borderColor";
+    const { datasets } = chart.data;
+    const previousGaps = datasets.map((dataset) => dataset[gap]);
+    for (const dataset of datasets) dataset[gap] = "#ffffff";
     chart.resize(Math.round(width), Math.round(height));
     chart.update("none");
     chart.draw();
     out[id] = chart.toBase64Image("image/png", 1);
     chart.options.devicePixelRatio = previousRatio;
-    gaps.forEach((dataset, i) => (dataset.borderColor = previousGaps[i]));
+    datasets.forEach((dataset, i) => (dataset[gap] = previousGaps[i]));
   }
   return out;
 }

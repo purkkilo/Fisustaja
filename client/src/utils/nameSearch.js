@@ -1,14 +1,18 @@
 // Search of the public results by name (/public-names). The server does the
 // searching: server/utils/nameSearch.js.
+import { placementCounts } from "./nameStats";
 
 /** At least three letters, like the server asks for. */
 export const searchable = (text) =>
   (String(text ?? "").match(/\p{L}/gu) || []).length >= 3;
 
-/** The address with everyone's results of this name. */
-export const nameRoute = (name) => ({
+/**
+ * The address with everyone's results of this name.
+ * @param {string} own the picked results, from encodeIds()
+ */
+export const nameRoute = (name, own) => ({
   name: "PublicNames",
-  query: name ? { name } : {},
+  query: name ? { name, ...(own && { own }) } : {},
 });
 
 const key = (place) =>
@@ -40,17 +44,11 @@ export function placesOf(rows) {
 }
 
 /**
- * Key numbers of the results. Placements count when the competition is over
- * and the boat got points.
+ * Key numbers of the results (placementCounts tells which placements count).
  * @returns {{ competitions: number, best: number | null, wins: number }}
  */
 export function summaryOf(rows) {
-  const placements = rows
-    .filter(
-      (r) =>
-        r.competition.status === "final" && r.placement && r.total_points > 0,
-    )
-    .map((r) => r.placement);
+  const placements = rows.filter(placementCounts).map((r) => r.placement);
   return {
     competitions: new Set(rows.map((r) => r.competition._id)).size,
     best: placements.length ? Math.min(...placements) : null,

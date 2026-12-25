@@ -92,3 +92,41 @@ test("too short, too long or strange searches are refused", async () => {
   assert.equal((await search("ari .*")).body.total, 0);
   assert.equal((await search("ari (((")).body.total, 0);
 });
+
+test("each result has the boat's catch and its biggest fishes", async () => {
+  const c = addCompetition("Fishes", "2026-07-01", true, [
+    {
+      captain_name: "Tero Testi",
+      fishes: [
+        { id: 0, weights: 4200 },
+        { id: 1, weights: 0 },
+      ],
+    },
+    { captain_name: "Olli Toinen", fishes: [] },
+  ]);
+  c.fishes = [
+    { id: 0, name: "Kuha", multiplier: 2 },
+    { id: 1, name: "Hauki", multiplier: 1 },
+  ];
+  const addFish = (captain_name, name, weight, over = {}) =>
+    models.Fish.add({
+      competition_id: String(c._id),
+      boat_number: 1,
+      captain_name,
+      name,
+      weight,
+      ...over,
+    });
+  addFish("Tero Testi", "Kuha", 2100);
+  addFish("Tero Tseti", "Hauki", 900); // the name was corrected later
+  addFish("Olli Toinen", "Kuha", 5000); // the boats changed numbers later
+  addFish("Tero Testi", "Kuha", 7000, { boat_number: 2 });
+  addFish("Tero Testi", "Kuha", 8000, { competition_id: "another" });
+
+  const [row] = (await search("Tero Testi")).body.results;
+  assert.deepEqual(row.catch, [{ name: "Kuha", weights: 4200 }]);
+  assert.deepEqual(row.biggest, [
+    { name: "Kuha", weight: 2100 },
+    { name: "Hauki", weight: 900 },
+  ]);
+});

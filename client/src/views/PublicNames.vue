@@ -9,7 +9,7 @@
       tone="results"
     >
       <template v-if="name" #actions>
-        <ShareLinkButton :to="nameRoute(name)" :title="heading" />
+        <ShareLinkButton :to="nameRoute(name, own)" :title="heading" />
       </template>
     </PageHead>
 
@@ -34,7 +34,10 @@
     <section v-else-if="name" aria-live="polite" class="names__results">
       <h2 class="names__title">{{ heading }}</h2>
 
-      <div v-if="loading || rows.length" class="names__tiles">
+      <div v-if="showStats" ref="statsBox" class="names__stats">
+        <NameStats :rows="pickedRows" :name="name" />
+      </div>
+      <div v-else-if="loading || rows.length" class="names__tiles">
         <StatTile
           tone="results"
           icon="mdi-flag-checkered"
@@ -78,6 +81,38 @@
         </v-chip-group>
       </div>
 
+      <div v-if="!loading && rows.length" class="names__pick">
+        <span class="fs-muted names__pick-help">{{
+          $t("names-page.pick-help")
+        }}</span>
+        <v-btn
+          v-if="!allPicked"
+          variant="outlined"
+          prepend-icon="mdi-checkbox-multiple-marked-outline"
+          @click="pickAll"
+          >{{ $t("names-page.pick-all", { n: rows.length }) }}</v-btn
+        >
+        <v-btn
+          v-if="picked.length"
+          variant="text"
+          prepend-icon="mdi-close"
+          @click="picked = []"
+          >{{ $t("names-page.pick-none") }}</v-btn
+        >
+        <v-btn
+          color="results"
+          :prepend-icon="showStats ? 'mdi-chevron-up' : 'mdi-chart-bar'"
+          :disabled="!picked.length"
+          :aria-expanded="showStats"
+          @click="toggleStats"
+          >{{
+            showStats
+              ? $t("names-page.hide-stats")
+              : $t("names-page.show-stats", { n: picked.length })
+          }}</v-btn
+        >
+      </div>
+
       <div class="fs-panel names__panel">
         <SkeletonRows v-if="loading" :rows="5" :row-height="64" />
         <p v-else-if="!rows.length" class="fs-muted pa-6">
@@ -85,6 +120,9 @@
         </p>
         <v-data-table
           v-else
+          v-model="picked"
+          show-select
+          select-strategy="filtered"
           :headers="headers"
           :items="rows"
           item-value="_id"
@@ -93,6 +131,17 @@
           density="comfortable"
           class="names__table"
         >
+          <template #[`item.data-table-select`]="{ item, props }">
+            <v-checkbox-btn
+              v-bind="props"
+              color="results"
+              :aria-label="
+                $t('names-page.pick-one', {
+                  name: `${item.competition.name} ${formatDate(item)}`,
+                })
+              "
+            />
+          </template>
           <template #[`item.competition`]="{ item }">
             <div class="py-2">
               <router-link
@@ -147,11 +196,12 @@
             >
               {{ $t("names-page.provisional") }}
             </div>
+            <div v-if="narrow" class="font-weight-bold fs-num">
+              {{ $t("results-page.points-value", { n: points(item) }) }}
+            </div>
           </template>
           <template #[`item.total_points`]="{ item }">
-            <span class="font-weight-bold fs-num">{{
-              Number(item.total_points || 0).toLocaleString("fi-FI")
-            }}</span>
+            <span class="font-weight-bold fs-num">{{ points(item) }}</span>
           </template>
         </v-data-table>
       </div>
@@ -167,7 +217,14 @@
 </template>
 
 <script setup>
-import { computed, onBeforeUnmount, ref, watch } from "vue";
+import {
+  computed,
+  defineAsyncComponent,
+  nextTick,
+  onBeforeUnmount,
+  ref,
+  watch,
+} from "vue";
 import { useI18n } from "vue-i18n";
 import { useRoute, useRouter } from "vue-router";
 import { useDisplay } from "vuetify";
@@ -185,6 +242,12 @@ import {
   searchable,
   summaryOf,
 } from "@/utils/nameSearch";
+import { decodeIds, encodeIds } from "@/utils/nameStats";
+
+// brings chart.js with it: loaded when opened
+const NameStats = defineAsyncComponent(
+  () => import("@/components/public/NameStats.vue"),
+);
 
 defineOptions({ name: "PublicNames" });
 const { t, locale } = useI18n();
@@ -213,17 +276,47 @@ const rows = computed(() =>
 );
 const summary = computed(() => summaryOf(rows.value));
 
+// The results the visitor picked as their own (ids), also those hidden by
+// the choice of place. They are in the address too, to share the statistics.
+const picked = ref([]);
+const statsOpen = ref(false);
+const statsBox = ref(null);
+const own = computed(() => encodeIds(picked.value));
+const pickedRows = computed(() => {
+  const ids = new Set(picked.value);
+  return found.value.filter((r) => ids.has(r._id));
+});
+const allPicked = computed(() =>
+  rows.value.every((r) => picked.value.includes(r._id)),
+);
+const showStats = computed(() => statsOpen.value && picked.value.length > 0);
+
+function pickAll() {
+  picked.value = [
+    ...new Set([...picked.value, ...rows.value.map((r) => r._id)]),
+  ];
+}
+async function toggleStats() {
+  statsOpen.value = !showStats.value;
+  await nextTick();
+  statsBox.value?.scrollIntoView({ behavior: "smooth", block: "start" });
+}
+/** Picks what the address says; a shared link opens the statistics. */
+function pickFromAddress() {
+  const ids = new Set(decodeIds(route.query.own));
+  picked.value = found.value.map((r) => r._id).filter((id) => ids.has(id));
+  if (picked.value.length) statsOpen.value = true;
+}
+
 const headers = computed(() => {
   const competition = {
     key: "competition",
     title: t("names-page.competition"),
     value: (r) => r.competition.name,
   };
-  const scores = [
-    { key: "placement", title: t("placement") },
-    { key: "total_points", title: t("points"), align: "end" },
-  ];
-  if (narrow.value) return [competition, ...scores];
+  const placement = { key: "placement", title: t("placement") };
+  // phones: the points are under the placement
+  if (narrow.value) return [competition, placement];
   return [
     competition,
     {
@@ -233,7 +326,8 @@ const headers = computed(() => {
     },
     { key: "boat_number", title: t("boat-number-short") },
     { key: "captain_name", title: t("captain-name") },
-    ...scores,
+    placement,
+    { key: "total_points", title: t("points"), align: "end" },
   ];
 });
 
@@ -241,6 +335,7 @@ const formatDate = (r) =>
   new Date(r.competition.start_date).toLocaleDateString(
     locale.value === "fi" ? "fi-FI" : "en-GB",
   );
+const points = (r) => Number(r.total_points || 0).toLocaleString("fi-FI");
 const about = (r) =>
   [
     narrow.value && formatDate(r),
@@ -256,17 +351,20 @@ const mate = (r) =>
 let latest = 0;
 async function load() {
   const mine = ++latest;
+  loading.value = !!name.value;
   failed.value = false;
   place.value = null;
   found.value = [];
   total.value = 0;
-  loading.value = !!name.value;
+  picked.value = [];
+  statsOpen.value = false;
   if (!name.value) return;
   try {
     const answer = await ResultService.byName(name.value);
     if (mine !== latest) return; // a newer search is on its way
     found.value = answer.results;
     total.value = answer.total;
+    pickFromAddress();
   } catch (error) {
     if (mine !== latest) return;
     failed.value = true;
@@ -292,6 +390,12 @@ watch(text, () => {
 onBeforeUnmount(() => clearTimeout(timer));
 
 watch(name, load, { immediate: true });
+watch(own, (value) => {
+  if (loading.value || !name.value) return;
+  if (value !== (route.query.own ?? "")) {
+    router.replace(nameRoute(route.query.name, value));
+  }
+});
 // a link or the back button changed the address
 watch(
   () => route.query.name,
@@ -345,6 +449,18 @@ watch(
     display: none;
   }
 }
+.names__stats {
+  scroll-margin-top: 84px; /* the top bar */
+}
+.names__pick {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 10px;
+}
+.names__pick-help {
+  flex: 1 1 260px;
+}
 .names__places {
   display: flex;
   flex-wrap: wrap;
@@ -361,8 +477,10 @@ watch(
 .names__table :deep(:is(th, td)) {
   padding-inline: 10px;
 }
+/* the tick boxes */
 .names__table :deep(:is(th, td):first-child) {
-  padding-left: 20px;
+  width: 52px;
+  padding: 0 0 0 10px;
 }
 .names__table :deep(:is(th, td):last-child) {
   padding-right: 20px;

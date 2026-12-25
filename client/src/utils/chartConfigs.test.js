@@ -3,6 +3,7 @@ import {
   biggestFishChart,
   catchByCompetitionChart,
   catchTimelineChart,
+  placementsChart,
   pointsSpreadChart,
   shortenBoatLabel,
   speciesChart,
@@ -23,6 +24,20 @@ const env = {
 };
 
 describe("chart configs", () => {
+  it("placements: first place at the top, competition in the tooltip", () => {
+    const row = {
+      placement: 2,
+      boats: 64,
+      competition: { name: "Kisa", start_date: "2026-06-01T09:00:00Z" },
+    };
+    const { data, options } = placementsChart([row], env);
+    expect(data.datasets[0].data).toEqual([2]);
+    expect(options.scales.y).toMatchObject({ reverse: true, min: 1 });
+    const { title, label } = options.plugins.tooltip.callbacks;
+    expect(title([{ dataIndex: 0 }])).toBe("Kisa · 1.6.2026");
+    expect(label({ dataIndex: 0 })).toBe("placement: 2 / 64");
+  });
+
   it("species: one bar per species in species colour, weight in the tooltip", () => {
     const species = [
       {

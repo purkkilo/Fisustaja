@@ -1,5 +1,6 @@
 // Search of the public results by a captain's name (/public-names).
 const Competition = require("../models/Competition");
+const Fish = require("../models/Fish");
 const Result = require("../models/Result");
 
 // fewer letters would list almost everyone
@@ -29,6 +30,19 @@ function namePatterns(text) {
   return words.map((word) => new RegExp(`(^|[\\s.'-])${anyCase(word)}`, "i"));
 }
 
+/** What the boat caught: [{ name, weights }] in grams, by species. */
+function catchOf(result, competition) {
+  const names = new Map(
+    (competition.fishes || []).map((f) => [String(f.id), f.name]),
+  );
+  return (result.fishes || [])
+    .map((f) => ({
+      name: names.get(String(f.id)) ?? f.name,
+      weights: Number(f.weights) || 0,
+    }))
+    .filter((f) => f.name && f.weights > 0);
+}
+
 /**
  * Boats of public competitions whose captain or replacement captain has the
  * name, newest competition first. Crew names are not searched or returned.
@@ -38,7 +52,7 @@ function namePatterns(text) {
 async function searchByName(patterns) {
   const competitions = await Competition.find(
     { isPublic: true },
-    "name locality start_date cup_name isCupCompetition status",
+    "name locality start_date cup_name isCupCompetition status fishes",
   ).lean();
   const byId = new Map(competitions.map((c) => [String(c._id), c]));
 
@@ -53,16 +67,38 @@ async function searchByName(patterns) {
 
   // "3. of 64": how many boats each competition had
   const boats = new Map();
+  const captains = new Set();
   const ids = [...new Set(shown.map((r) => r.competition_id))];
   const all = ids.length
     ? await Result.find(
         { competition_id: { $in: ids } },
-        "competition_id",
+        "competition_id captain_name",
       ).lean()
     : [];
-  for (const { competition_id: id } of all) {
+  for (const { competition_id: id, captain_name } of all) {
     boats.set(id, (boats.get(id) || 0) + 1);
+    captains.add(`${id} ${captain_name}`);
   }
+
+  // the biggest fishes, where the organizer wrote them down
+  const biggest = ids.length
+    ? await Fish.find({
+        competition_id: { $in: ids },
+        boat_number: { $in: [...new Set(shown.map((r) => r.boat_number))] },
+      }).lean()
+    : [];
+  const biggestOf = (r) =>
+    biggest
+      .filter(
+        (f) =>
+          f.competition_id === r.competition_id &&
+          f.boat_number === r.boat_number &&
+          // boats may have changed numbers after the weighing: not the fish
+          // of somebody else in the competition
+          (f.captain_name === r.captain_name ||
+            !captains.has(`${f.competition_id} ${f.captain_name}`)),
+      )
+      .map((f) => ({ name: f.name, weight: f.weight }));
 
   return {
     total: found.length,
@@ -78,6 +114,8 @@ async function searchByName(patterns) {
         placement: r.placement ?? null,
         returned: !!r.returned,
         boats: boats.get(r.competition_id),
+        catch: catchOf(r, c),
+        biggest: biggestOf(r),
         competition: {
           _id: c._id,
           name: c.name,

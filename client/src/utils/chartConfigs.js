@@ -327,6 +327,63 @@ export function standingsRaceChart({ labels, boats }, { palette, lang }) {
   };
 }
 
+/**
+ * One person's placements, oldest competition first; the first place is at
+ * the top.
+ * @param {object[]} rows placementsInOrder() of utils/nameStats.js
+ */
+export function placementsChart(rows, { palette, t, lang }) {
+  const date = (row) =>
+    new Date(row.competition.start_date).toLocaleDateString(lang);
+  return {
+    type: "line",
+    data: {
+      labels: rows.map(date),
+      datasets: [
+        {
+          label: t("placement"),
+          data: rows.map((r) => r.placement),
+          borderColor: palette.primary,
+          backgroundColor: palette.primary,
+          borderWidth: 2,
+          pointRadius: 4,
+          pointHoverRadius: 6,
+          pointHitRadius: 10,
+          pointBorderColor: palette.surface,
+          pointBorderWidth: 2,
+          clip: false, // the first place is on the edge
+        },
+      ],
+    },
+    options: {
+      interaction: { mode: "index", intersect: false },
+      scales: {
+        x: { grid: { display: false }, ticks: { maxTicksLimit: 8 } },
+        y: {
+          reverse: true,
+          min: 1,
+          suggestedMax: 5,
+          ticks: { precision: 0 },
+          title: { display: true, text: t("placement") },
+        },
+      },
+      plugins: {
+        legend: { display: false },
+        tooltip: {
+          callbacks: {
+            title: ([item]) => {
+              const row = rows[item.dataIndex];
+              return `${row.competition.name} · ${date(row)}`;
+            },
+            label: ({ dataIndex: i }) =>
+              `${t("placement")}: ${rows[i].placement} / ${rows[i].boats}`,
+          },
+        },
+      },
+    },
+  };
+}
+
 /** Kilograms per competition, stacked by species. */
 export function catchByCompetitionChart(
   { labels, species },
