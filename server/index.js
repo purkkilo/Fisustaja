@@ -25,6 +25,8 @@ process.on("unhandledRejection", (reason) => {
 
 const PORT = process.env.PORT || 5000;
 
-app.listen(PORT, () =>
-  console.log(`Server started on port http://localhost:${PORT}`),
-);
+app.listen(PORT, (error) => {
+  // e.g. the port is taken; Express hands the error here
+  if (error) throw error;
+  console.log(`Server started on port http://localhost:${PORT}`);
+});

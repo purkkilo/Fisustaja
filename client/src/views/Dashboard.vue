@@ -29,8 +29,7 @@
         <span class="fs-eyebrow text-signing">{{ $t("dashboard.today") }}</span>
         <h2>{{ $t("dashboard.no-today") }}</h2>
         <span v-if="upcoming" class="fs-muted">
-          {{ $t("dashboard.next") }}: <strong>{{ upcoming.name }}</strong
-          >,
+          {{ $t("dashboard.next") }}: <strong>{{ upcoming.name }}</strong>,
           {{ formatDate(upcoming.start_date) }}
         </span>
       </div>

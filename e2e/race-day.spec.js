@@ -47,11 +47,18 @@ async function createCompetition(page) {
   await page.getByRole("button", { name: "Jatka" }).click();
 
   const species = page.getByRole("combobox", { name: /^Valitse kalalaji/ });
-  for (const fish of ["Hauki", "Kuha"]) {
+  for (const fish of ["Hauki", "Kuha", "Särki"]) {
     await species.fill(fish);
     await species.press("Enter");
   }
+  // a wrong one goes away with the keyboard too
+  const remove = page.getByRole("button", { name: "Poista: Särki" });
   await species.press("Escape");
+  await species.press("Shift+Tab");
+  await expect(remove).toBeFocused();
+  await page.keyboard.press("Enter");
+  await expect(remove).toHaveCount(0);
+  await expect(species).toBeFocused();
   await page.getByRole("button", { name: "Jatka" }).click();
 
   await page.getByLabel("Kuha: Pistekerroin", { exact: true }).fill("2");

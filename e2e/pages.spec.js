@@ -1,0 +1,217 @@
+// Every page in both themes: nothing is blocked by the security headers
+// (server/utils/securityHeaders.js) and axe finds no accessibility faults.
+// Also the parts that have to work with the keyboard alone.
+const { test, expect } = require("@playwright/test");
+const { AxeBuilder } = require("@axe-core/playwright");
+const { fillFirst } = require("./cursor");
+const { users, login } = require("./users");
+
+test.describe.configure({ mode: "parallel" });
+
+const RULES = ["wcag2a", "wcag2aa", "wcag21a", "wcag21aa", "wcag22aa"];
+
+/** A cup, a competition in it and weighed boats, straight through the API. */
+async function addCompetition(request, name) {
+  const post = async (url, item) => {
+    const res = await request.post(url, { data: [item] });
+    expect(res.status(), await res.text()).toBe(201);
+    return (await res.json()).data._id;
+  };
+  const cup_id = await post("/api/cups", {
+    name,
+    year: "2026",
+    isPublic: true,
+    meaningful_competitions: -1,
+  });
+  const fish = (id, name, color) => ({
+    id,
+    name,
+    color,
+    multiplier: id + 1,
+    minsize: "40",
+    weights: 0,
+  });
+  const id = await post("/api/competitions", {
+    name,
+    locality: "Kuopio",
+    start_date: new Date(Date.now() - 36e5).toISOString(),
+    end_date: new Date(Date.now() + 36e5).toISOString(),
+    start_time: "08:00",
+    end_time: "16:00",
+    isPublic: true,
+    isTeamCompetition: false,
+    isCupCompetition: true,
+    cup_id,
+    cup_points_multiplier: 1,
+    cup_participation_points: 5,
+    cup_placement_points: [{ placement: 1, points: 50 }],
+    fishes: [
+      fish(0, "Hauki", "#EF5350"),
+      fish(1, "Kuha", "#66BB6A"),
+      fish(2, "Ahven", "#42A5F5"),
+    ],
+  });
+  for (const n of [1, 2, 3, 4]) {
+    await post("/api/results", {
+      competition_id: id,
+      boat_number: n,
+      captain_name: `Kippari ${n}`,
+      temp_captain_name: n === 2 ? "Varakippari" : "-",
+      locality: "Kuopio",
+      starting_place: "-",
+      team: "-",
+      returned: n < 4,
+      fishes: n < 4 ? [{ id: 0, weights: 1000 * n }] : [],
+    });
+  }
+  return { id, cup_id };
+}
+
+/** Collects what the browser blocks and the errors of the pages. */
+function watchErrors(context) {
+  const errors = [];
+  context.on("console", (message) => {
+    if (/Content Security Policy/i.test(message.text())) {
+      errors.push(message.text());
+    }
+  });
+  context.on("weberror", (error) => errors.push(String(error.error())));
+  return errors;
+}
+
+async function expectAccessible(page, name) {
+  const { violations } = await new AxeBuilder({ page })
+    .withTags(RULES)
+    .analyze();
+  const found = violations.flatMap(({ id, nodes }) =>
+    nodes.map((node) => `${name}: ${id} ${node.target} ${node.html}`),
+  );
+  expect.soft(found).toEqual([]);
+}
+
+for (const isDark of [false, true]) {
+  test(`the pages are accessible, ${isDark ? "dark" : "light"}`, async ({
+    browser,
+    baseURL,
+  }) => {
+    test.slow();
+    const preferences = JSON.stringify({ lang: "fi", isDark });
+    const context = await browser.newContext({
+      reducedMotion: "reduce",
+      storageState: {
+        cookies: [],
+        origins: [
+          {
+            origin: baseURL,
+            localStorage: [{ name: "preferences", value: preferences }],
+          },
+        ],
+      },
+    });
+    const errors = watchErrors(context);
+    const page = await context.newPage();
+
+    const check = async (page, url) => {
+      await page.goto(url);
+      await expect(page.locator("h1").first()).toBeVisible();
+      // the live pages keep a connection open: never quite idle
+      await page
+        .waitForLoadState("networkidle", { timeout: 1500 })
+        .catch(() => {});
+      await expect(page.locator(".fs-skel:visible")).toHaveCount(0);
+      await expectAccessible(page, url);
+    };
+
+    await check(page, "/");
+    await check(page, "/login");
+    await login(page, users.admin);
+    const { id, cup_id } = await addCompetition(
+      context.request,
+      isDark ? "Tumma kisa" : "Vaalea kisa",
+    );
+    const urls = [
+      "/dashboard",
+      "/admin",
+      "/register",
+      "/register-comp",
+      `/cups/${cup_id}`,
+      `/cups/${cup_id}?tab=points`,
+      `/cups/${cup_id}?tab=stats`,
+      ...["overview", "signing", "weighing", "results", "settings"].map(
+        (step) => `/c/${id}/${step}`,
+      ),
+      "/public-results",
+      `/public-results/${id}`,
+      `/public-cups/${cup_id}`,
+      "/public-names?name=Kippari",
+      `/screen/${id}`,
+    ];
+    // three tabs at a time
+    await Promise.all(
+      [1, 2, 3].map(async () => {
+        const tab = await context.newPage();
+        while (urls.length) await check(tab, urls.shift());
+      }),
+    );
+    expect(errors).toEqual([]);
+    await context.close();
+  });
+}
+
+test("the app works with the keyboard", async ({ page, context }) => {
+  const errors = watchErrors(context);
+  await login(page, users.admin);
+  const { id } = await addCompetition(context.request, "Näppäinkisa");
+  const main = page.getByRole("main");
+
+  await test.step("skip to the content, open a page", async () => {
+    await page.goto("/dashboard");
+    await expect(page.getByRole("heading", { level: 1 })).toBeVisible();
+    await page.keyboard.press("Tab");
+    const skip = page.getByRole("link", { name: "Siirry sisältöön" });
+    await expect(skip).toBeFocused();
+    await page.keyboard.press("Enter");
+    await expect(main).toBeFocused();
+    await page.getByRole("link", { name: "Julkiset cupit" }).press("Enter");
+    await page.waitForURL("**/public-cups");
+    await expect(main).toBeFocused();
+  });
+
+  await test.step("change the order of the species", async () => {
+    await page.goto(`/c/${id}/settings`);
+    await page.getByRole("button", { name: "Muokkaa tietoja" }).press("Enter");
+    const names = page.locator(".specs__list").getByLabel("Nimi");
+    const order = () => names.evaluateAll((all) => all.map((el) => el.value));
+    const down = page.getByRole("button", { name: "Siirrä alemmas: Hauki" });
+    await down.press("Enter");
+    expect(await order()).toEqual(["Kuha", "Hauki", "Ahven"]);
+    await expect(down).toBeFocused();
+    await page.keyboard.press("Enter");
+    expect(await order()).toEqual(["Kuha", "Ahven", "Hauki"]);
+    // no further down: the cursor goes to the other arrow
+    await expect(
+      page.getByRole("button", { name: "Siirrä ylemmäs: Hauki" }),
+    ).toBeFocused();
+    await expectAccessible(page, "settings form");
+    await page.getByRole("button", { name: "Tallenna" }).press("Enter");
+    await expect(names).toHaveCount(0); // saved
+    await page.reload();
+    await page.getByRole("button", { name: "Muokkaa tietoja" }).press("Enter");
+    await expect(names.first()).toHaveValue("Kuha");
+    expect(await order()).toEqual(["Kuha", "Ahven", "Hauki"]);
+  });
+
+  await test.step("the language is told to the browser", async () => {
+    await expect(page.locator("html")).toHaveAttribute("lang", "fi");
+    await page.goto("/dashboard");
+    await page.getByRole("button", { name: "Vaihda kieli" }).click();
+    await expect(page.locator("html")).toHaveAttribute("lang", "en");
+    await page.getByRole("button", { name: "Change password" }).click();
+    await expect(
+      page.getByRole("dialog", { name: "Change password" }),
+    ).toBeVisible();
+    await fillFirst(page.getByLabel("Current password"), "x");
+    await expectAccessible(page, "password form");
+  });
+  expect(errors).toEqual([]);
+});

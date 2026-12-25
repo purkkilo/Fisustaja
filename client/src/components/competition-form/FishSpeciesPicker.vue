@@ -1,6 +1,7 @@
 <template>
   <!-- Pick fish species from the list or type new ones (Enter adds) -->
   <v-combobox
+    ref="field"
     v-model="species"
     v-model:search="search"
     item-title="text"
@@ -29,12 +30,17 @@
       <v-chip
         v-if="item === Object(item)"
         :color="item.color"
+        :closable="!disabled"
+        close-icon="$delete"
+        :close-label="
+          $t('create-competition.remove-species', { name: item.text })
+        "
         label
         variant="flat"
+        @keydown.stop
+        @click:close="(event) => remove(item, event)"
+        >{{ item.text }}</v-chip
       >
-        <span class="pr-2">{{ item.text }}</span>
-        <v-icon @click.stop="remove(item)" size="small">$delete</v-icon>
-      </v-chip>
     </template>
     <template v-slot:item="{ index, item, props }">
       <v-list-item v-bind="props" :title="undefined">
@@ -58,6 +64,11 @@
           <v-btn
             icon
             variant="text"
+            :aria-label="
+              editing === item
+                ? $t('save')
+                : $t('create-competition.edit-species', { name: item.text })
+            "
             @click.stop.prevent="toggleEdit(index, item)"
           >
             <v-icon>{{ editing !== item ? "mdi-pencil" : "mdi-check" }}</v-icon>
@@ -96,6 +107,7 @@ const CUSTOM_COLORS = [
   "#7986CB",
 ];
 
+const field = ref(null);
 const search = ref(null);
 const editing = ref(null);
 const custom = ref([]); // species typed in by the user
@@ -131,7 +143,9 @@ function toggleEdit(index, item) {
   editing.value = editing.value ? null : item;
 }
 
-function remove(item) {
+function remove(item, event) {
   species.value = species.value.filter((s) => s !== item);
+  // pressed with a key: the button is gone, so the cursor goes to the field
+  if (event.detail === 0) field.value.focus();
 }
 </script>

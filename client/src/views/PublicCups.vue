@@ -1,7 +1,11 @@
 <template>
   <!-- /public-cups: standings and statistics of public cups -->
   <div class="fs-page public">
-    <router-link v-if="cupId" :to="{ name: 'PublicCups' }" class="public__back">
+    <router-link
+      v-if="cupId"
+      :to="{ name: 'PublicCups' }"
+      class="public__back fs-tap"
+    >
       <v-icon icon="mdi-arrow-left" size="18" />
       {{ $t("public-page.all-cups") }}
     </router-link>

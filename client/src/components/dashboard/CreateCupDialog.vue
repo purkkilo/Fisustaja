@@ -1,6 +1,6 @@
 <template>
   <!-- New cup: name, year and optionally how many best results count -->
-  <v-dialog v-model="open" max-width="520">
+  <v-dialog v-model="open" max-width="520" :aria-label="$t('cup.create')">
     <v-card :title="$t('cup.create')">
       <v-card-text class="d-flex flex-column ga-2">
         <v-text-field

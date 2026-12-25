@@ -1,14 +1,10 @@
 <template>
   <!-- Add a cup signee, or edit one (pass `signee`) -->
-  <v-dialog v-model="open" persistent max-width="560px">
+  <v-dialog v-model="open" persistent max-width="560px" :aria-label="title">
     <v-card>
       <form @submit.prevent="submit">
         <v-card-title class="signee-dialog__title">
-          <span v-if="signee"
-            >{{ $t("modify") }} · {{ $t("boat-number-short") }}
-            {{ signee.boat_number }}</span
-          >
-          <span v-else>{{ $t("add") }} {{ $t("signee") }}</span>
+          {{ title }}
         </v-card-title>
         <v-card-text class="d-flex flex-column ga-3">
           <v-alert v-if="error" type="error" variant="tonal">{{
@@ -63,7 +59,8 @@
 </template>
 
 <script setup>
-import { reactive, watch } from "vue";
+import { computed, reactive, watch } from "vue";
+import { useI18n } from "vue-i18n";
 import { finishTyping } from "@/utils/finishTyping";
 import NumberStepper from "../competition-form/NumberStepper.vue";
 import CrewField from "../signing/CrewField.vue";
@@ -78,6 +75,13 @@ const props = defineProps({
   saving: { type: Boolean, default: false },
 });
 const emit = defineEmits(["save"]);
+
+const { t } = useI18n();
+const title = computed(() =>
+  props.signee
+    ? `${t("modify")} · ${t("boat-number-short")} ${props.signee.boat_number}`
+    : `${t("add")} ${t("signee")}`,
+);
 
 const form = reactive({
   boat_number: 1,

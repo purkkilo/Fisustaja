@@ -17,9 +17,11 @@
     </template>
     <template #[`item.name`]="{ item }">
       <span class="d-flex flex-column py-2">
-        <router-link :to="competitionPath(item._id)" class="cup-comps__link">{{
-          item.name
-        }}</router-link>
+        <router-link
+          :to="competitionPath(item._id)"
+          class="cup-comps__link fs-tap"
+          >{{ item.name }}</router-link
+        >
         <span class="fs-muted text-body-small">{{ item.locality }}</span>
         <!-- phones: the columns that don't fit -->
         <span v-if="narrow" class="fs-muted text-body-small fs-num"

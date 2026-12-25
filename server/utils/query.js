@@ -1,9 +1,9 @@
-const mongodb = require("mongodb");
+const mongoose = require("mongoose");
 
 /**
  * Copy only whitelisted query parameters, and only when they are plain
- * strings. Express parses `?a[$ne]=x` into objects; dropping anything that
- * isn't a string keeps Mongo operators out of the filters.
+ * strings. A repeated parameter is an array, and a parser can turn `?a[$ne]=x`
+ * into an object; only strings keeps Mongo operators out of the filters.
  */
 function pickQuery(query, allowed) {
   const filter = {};
@@ -17,7 +17,7 @@ function pickQuery(query, allowed) {
 /** ObjectId from a 24-char hex string, or null when it isn't one. */
 function parseObjectId(value) {
   return typeof value === "string" && /^[0-9a-f]{24}$/i.test(value)
-    ? mongodb.ObjectId.createFromHexString(value)
+    ? mongoose.Types.ObjectId.createFromHexString(value)
     : null;
 }
 

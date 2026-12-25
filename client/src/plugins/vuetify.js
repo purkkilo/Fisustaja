@@ -1,5 +1,6 @@
 import "@mdi/font/css/materialdesignicons.css";
 import "vuetify/styles";
+import "../styles/fonts.css";
 import "../styles/vuetify-compat.css";
 import "../styles/app.css";
 

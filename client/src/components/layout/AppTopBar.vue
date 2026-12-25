@@ -42,7 +42,7 @@
       variant="outlined"
       size="small"
       class="mx-1 mx-sm-2 fs-topbar__lang"
-      :aria-label="$t('shell.language')"
+      :aria-label="`${locale.toUpperCase()}: ${$t('shell.language')}`"
       @click="toggleLocale"
       >{{ locale.toUpperCase() }}</v-btn
     >

@@ -1,15 +1,8 @@
 <template>
   <!-- A new password: your own (asks the current one), or an admin gives one
        to `user` -->
-  <v-dialog v-model="open" max-width="460">
-    <v-card
-      class="password"
-      :title="
-        user
-          ? $t('password-dialog.title-other', { name: user.name })
-          : $t('password-dialog.title')
-      "
-    >
+  <v-dialog v-model="open" max-width="460" :aria-label="title">
+    <v-card class="password" :title="title">
       <form novalidate @submit.prevent="submit">
         <v-card-text class="d-flex flex-column ga-5 pt-1">
           <p class="fs-muted">
@@ -78,7 +71,8 @@
 </template>
 
 <script setup>
-import { ref, watch } from "vue";
+import { computed, ref, watch } from "vue";
+import { useI18n } from "vue-i18n";
 import { useMainStore } from "@/store";
 import { toast } from "@/composables/useToast";
 import { MIN_PASSWORD_LENGTH, passwordErrors } from "@/utils/password";
@@ -89,6 +83,13 @@ const open = defineModel({ type: Boolean, default: false });
 const props = defineProps({
   user: { type: Object, default: null },
 });
+
+const { t } = useI18n();
+const title = computed(() =>
+  props.user
+    ? t("password-dialog.title-other", { name: props.user.name })
+    : t("password-dialog.title"),
+);
 
 const store = useMainStore();
 const current = ref("");

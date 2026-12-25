@@ -42,9 +42,10 @@ async function start() {
     });
   }
 
-  require("../server/app").listen(PORT, "127.0.0.1", () =>
-    console.log(`Ready (${uri ? "MongoDB" : "in memory"})`),
-  );
+  require("../server/app").listen(PORT, "127.0.0.1", (error) => {
+    if (error) throw error;
+    console.log(`Ready (${uri ? "MongoDB" : "in memory"})`);
+  });
 }
 
 start().catch((err) => {

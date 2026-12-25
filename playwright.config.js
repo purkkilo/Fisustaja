@@ -9,6 +9,8 @@ module.exports = defineConfig({
   testDir: "e2e",
   outputDir: "e2e/results",
   timeout: 60_000,
+  // more at once only slows them past their time limits
+  workers: ci ? undefined : 3,
   forbidOnly: ci,
   reporter: ci ? [["github"], ["list"]] : "list",
   use: {

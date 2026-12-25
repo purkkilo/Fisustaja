@@ -38,7 +38,7 @@
       >
       <router-link
         :to="competitionPath($route.params.id, 'results')"
-        class="live__link"
+        class="live__link fs-tap"
         >{{ $t("weighing-page.full-leaderboard") }} →</router-link
       >
     </div>

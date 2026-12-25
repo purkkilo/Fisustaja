@@ -5,7 +5,7 @@
     <router-link
       v-if="competitionId"
       :to="{ name: 'PublicResults' }"
-      class="public__back"
+      class="public__back fs-tap"
     >
       <v-icon icon="mdi-arrow-left" size="18" />
       {{ $t("public-page.all") }}

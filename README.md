@@ -23,7 +23,7 @@ The results used as example data come from [savo-karjalacup](https://www.savokar
 |          |                                                                                  |
 | -------- | -------------------------------------------------------------------------------- |
 | Frontend | Vue 3.5, Vuetify 4, Pinia, Vue Router, vue-i18n, Chart.js, jsPDF, Vite           |
-| Backend  | Node.js, Express 4, MongoDB with Mongoose 9, Passport (JWT)                      |
+| Backend  | Node.js, Express 5, MongoDB with Mongoose 9, Passport (JWT)                      |
 | Tests    | Node's built-in test runner (API), Vitest (client helpers), Playwright (browser) |
 
 ## Getting started
@@ -74,7 +74,7 @@ This finds the duplicates, and what older versions left wrong: boats that aren't
 ```bash
 npm test              # server and client suites
 npm run test:server   # API routes only; they run against in-memory stand-ins, no MongoDB needed
-npm run test:e2e      # clicks through a race day and the accounts in a browser
+npm run test:e2e      # clicks through a race day and the accounts in a browser, checks every page's accessibility
 cd client && npm run lint
 ```
 
@@ -82,19 +82,23 @@ The browser tests in `e2e` build the client into `e2e/dist` and start their own 
 
 GitHub runs all of these on every push, the browser tests against a real MongoDB ([.github/workflows/checks.yml](.github/workflows/checks.yml)).
 
+### Security headers
+
+[server/utils/securityHeaders.js](server/utils/securityHeaders.js) tells the browser to run and load only the app's own files (the fonts are in the build too), and in production to use only HTTPS. Anything new from another site has to be allowed there. The Vite dev server doesn't send these; the browser tests do, and they fail when something is blocked.
+
 ### Environment variables
 
-| Variable       | Description                                                                           |
-| -------------- | ------------------------------------------------------------------------------------- |
-| `MONGODB_URI`  | MongoDB connection string                                                             |
-| `DB`           | Database name                                                                         |
-| `DEV_DB`       | Second database for testing, used when `TESTING=true`                                 |
-| `TESTING`      | `true` to use `DEV_DB` instead of `DB`                                                |
-| `SECRET`       | Secret for signing auth tokens                                                        |
-| `NODE_ENV`     | `development` or `production` (production sends auth cookies over HTTPS only)         |
-| `PORT`         | Optional, defaults to 5000                                                            |
-| `TRUST_PROXY`  | Optional, set to `1` behind a reverse proxy so the login limiter sees real client IPs |
-| `CORS_ORIGINS` | Optional, comma separated origins allowed to call the API from another site           |
+| Variable       | Description                                                                                |
+| -------------- | ------------------------------------------------------------------------------------------ |
+| `MONGODB_URI`  | MongoDB connection string                                                                  |
+| `DB`           | Database name                                                                              |
+| `DEV_DB`       | Second database for testing, used when `TESTING=true`                                      |
+| `TESTING`      | `true` to use `DEV_DB` instead of `DB`                                                     |
+| `SECRET`       | Secret for signing auth tokens                                                             |
+| `NODE_ENV`     | `development` or `production` (production needs HTTPS: auth cookies are sent only over it) |
+| `PORT`         | Optional, defaults to 5000                                                                 |
+| `TRUST_PROXY`  | Optional, set to `1` behind a reverse proxy so the login limiter sees real client IPs      |
+| `CORS_ORIGINS` | Optional, comma separated origins allowed to call the API from another site                |
 
 ## Project structure
 

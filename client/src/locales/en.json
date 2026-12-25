@@ -56,11 +56,16 @@
   "copy": "Copy",
   "create": "Create",
   "create-competition": {
+    "edit-species": "Edit: {name}",
+    "remove-species": "Remove: {name}",
     "information-locked": "Information locked, press 'Modify information' to change data",
     "multiplier-title": "Input multipliers and minimum sizes for the fishes",
     "no-cups-created": "No cups created. You must create a cup first, or select 'No' on the 'Does it belong to some cup?' selection",
     "submit-button": "Create competition",
-    "table-row-instruction": "Move the table with your mouse to change the place in the table"
+    "move-down": "Move down",
+    "move-up": "Move up",
+    "moved": "{name}: place {place} of {count}",
+    "order-hint": "Change the order of the species with the arrows"
   },
   "created": "Created",
   "cup": {
@@ -307,6 +312,7 @@
   "signing-delete-confirm": "Are you sure you want to remove the boat",
   "go-to-competition": "Go to competition",
   "shell": {
+    "skip": "Skip to content",
     "menu": "Main menu",
     "breadcrumb": "Location",
     "steps": "Competition steps",

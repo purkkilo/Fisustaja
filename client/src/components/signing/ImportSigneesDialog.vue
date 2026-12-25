@@ -1,6 +1,11 @@
 <template>
   <!-- Sign in boats from a CSV file: pick the file, check the rows, import -->
-  <v-dialog v-model="open" max-width="760" scrollable>
+  <v-dialog
+    v-model="open"
+    max-width="760"
+    scrollable
+    :aria-label="$t('import-page.title')"
+  >
     <v-card :title="$t('import-page.title')">
       <v-card-text class="d-flex flex-column ga-4">
         <p class="fs-muted">{{ $t("import-page.help") }}</p>

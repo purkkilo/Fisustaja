@@ -47,6 +47,16 @@ body {
   text-transform: uppercase;
 }
 
+/* a link on a line of its own: high enough to tap, only as wide as its text */
+.fs-tap,
+.fs-comp-header__crumbs a {
+  display: inline-flex;
+  align-items: center;
+  align-self: flex-start;
+  min-height: 28px;
+  margin-block: -3px; /* the page doesn't grow with it */
+}
+
 .fs-muted {
   color: rgb(var(--v-theme-muted));
 }

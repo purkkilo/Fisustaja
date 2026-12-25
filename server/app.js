@@ -6,9 +6,11 @@ const cookieParser = require("cookie-parser");
 const history = require("connect-history-api-fallback");
 const path = require("path");
 const passport = require("passport");
+const { securityHeaders } = require("./utils/securityHeaders");
 const app = express();
 
 // Middleware
+app.use(securityHeaders({ production: process.env.NODE_ENV === "production" }));
 // (the change messages in utils/liveUpdates.js ask not to be compressed)
 app.use(compression());
 app.use(express.urlencoded({ extended: false }));

@@ -56,11 +56,16 @@
   "copy": "Kopioi",
   "create": "Luo",
   "create-competition": {
+    "edit-species": "Muokkaa: {name}",
+    "remove-species": "Poista: {name}",
     "information-locked": "Tiedot lukittuna, paina 'Muuta tietoja' jos haluat vielä muokata tietoja",
     "multiplier-title": "Syötä kaloille pistekertoimet ja alamitat",
     "no-cups-created": "Ei luotuja cuppeja. Luo cup ensin 'Jatka Kilpailuja sivulla' (Voit myös luoda cupin kilpailuille, jotka ei ole missään cupissa)",
     "submit-button": "Luo kilpailu näillä tiedoilla",
-    "table-row-instruction": "Siirrä taulukon riviä hiirellä muuttaaksesi paikkaa taulukossa"
+    "move-down": "Siirrä alemmas",
+    "move-up": "Siirrä ylemmäs",
+    "moved": "{name}: paikka {place}/{count}",
+    "order-hint": "Vaihda lajien järjestystä nuolilla"
   },
   "created": "Luotu",
   "cup": {
@@ -307,6 +312,7 @@
   "signing-delete-confirm": "Oletko varma että haluat poistaa kilpailijan",
   "go-to-competition": "Siirry kilpailuun",
   "shell": {
+    "skip": "Siirry sisältöön",
     "menu": "Päävalikko",
     "breadcrumb": "Sijainti",
     "steps": "Kilpailun vaiheet",

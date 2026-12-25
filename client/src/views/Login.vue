@@ -47,7 +47,7 @@
           :loading="loading"
           >{{ $t("nav.login") }}</v-btn
         >
-        <router-link to="/" class="auth__back">
+        <router-link to="/" class="auth__back fs-tap">
           <v-icon icon="mdi-arrow-left" size="16" />
           {{ $t("auth-page.to-public") }}
         </router-link>

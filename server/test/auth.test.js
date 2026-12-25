@@ -53,6 +53,15 @@ test("login sets both cookies and starts a session", async () => {
   assert.equal(me.body.user.password, undefined);
 });
 
+test("a password stored by the older bcryptjs still works", async () => {
+  // "old-password", hashed with bcryptjs 2.4.3
+  const password =
+    "$2a$04$R7vJCJmW2k238bGi8RD.heK1JkCswa/WUbbpL0H44e9FHllqZ4wDi";
+  models.User.add({ name: "vanha", email: "v@example.com", password });
+  const cookies = await login("vanha", "old-password");
+  assert.ok(cookies.access_token);
+});
+
 test("a refresh token is not accepted as an access token", async () => {
   const { refresh_token } = await login("matti");
   const viaCookie = await call(users, "GET", "/me", {

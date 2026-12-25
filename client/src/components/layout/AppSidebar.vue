@@ -12,6 +12,7 @@
     rail-width="76"
     class="fs-sidebar"
     theme="dark"
+    :aria-label="$t('shell.menu')"
   >
     <router-link
       to="/dashboard"
@@ -22,12 +23,8 @@
       <span class="fs-display fs-sidebar__text">Fisustaja</span>
     </router-link>
 
-    <v-list
-      nav
-      density="comfortable"
-      class="fs-sidebar__list"
-      :aria-label="$t('shell.menu')"
-    >
+    <!-- links, not list items: Vuetify's own role would promise a list -->
+    <v-list nav density="comfortable" class="fs-sidebar__list" role="group">
       <template v-for="section in sections" :key="section.key">
         <v-list-subheader
           v-if="section.heading"
@@ -75,7 +72,7 @@
         <v-btn
           variant="outlined"
           size="small"
-          :aria-label="$t('shell.language')"
+          :aria-label="`${locale.toUpperCase()}: ${$t('shell.language')}`"
           @click="toggleLocale"
           >{{ locale.toUpperCase() }}</v-btn
         >
