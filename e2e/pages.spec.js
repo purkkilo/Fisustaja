@@ -108,6 +108,44 @@ test("a cup leads to its competitions and back", async ({ page, context }) => {
   ).toBeVisible();
 });
 
+test("the public list has every competition by year", async ({
+  page,
+  context,
+}) => {
+  await login(page, users.admin);
+  const name = "Listakisa";
+  const { id } = await addCompetition(context.request, name);
+  const finish = (final) =>
+    context.request.put(`/api/competitions/${id}/finish`, { data: { final } });
+  await finish(true);
+  // the same competition two years earlier
+  const old = await addCompetition(context.request, "Vanha kisa");
+  const start = new Date();
+  start.setFullYear(start.getFullYear() - 2);
+  const res = await context.request.put(`/api/competitions/${old.id}/update`, {
+    data: { $set: { start_date: start, end_date: start } },
+  });
+  expect(res.ok(), await res.text()).toBe(true);
+
+  await page.goto("/public-results");
+  const row = page.getByRole("row", { name });
+  await expect(row.getByRole("link", { name: "Kippari 3" })).toBeVisible();
+  await expect(page.getByRole("row", { name: "Vanha kisa" })).toHaveCount(0);
+
+  await page.getByRole("combobox", { name: "Vuosi" }).press("Enter");
+  const year = String(start.getFullYear());
+  await page.getByRole("option", { name: year }).click();
+  await expect(page).toHaveURL(new RegExp(`year=${year}`));
+  await expect(row).toHaveCount(0);
+
+  // a competition leads back to its own year
+  await page.getByRole("link", { name: "Vanha kisa", exact: true }).click();
+  await expect(page).toHaveURL(new RegExp(`/public-results/${old.id}`));
+  await page.getByRole("link", { name: "Kaikki julkiset kilpailut" }).click();
+  await expect(page).toHaveURL(new RegExp(`year=${year}`));
+  await expect(page.getByRole("row", { name: "Vanha kisa" })).toBeVisible();
+});
+
 test("the public search finds a competition by its locality", async ({
   page,
   context,

@@ -4,7 +4,7 @@
   <div class="fs-page public">
     <router-link
       v-if="competitionId"
-      :to="fromCup || { name: 'PublicResults' }"
+      :to="fromCup || allOfYear"
       class="public__back fs-tap"
     >
       <v-icon icon="mdi-arrow-left" size="18" />
@@ -86,7 +86,7 @@
       />
     </template>
 
-    <!-- no competition chosen: what is on now and what just ended -->
+    <!-- no competition chosen: what is on now, then all of a year -->
     <template v-else>
       <template v-if="loadingList && !competitions.length">
         <BrowseGroup
@@ -103,7 +103,7 @@
           />
         </BrowseGroup>
       </template>
-      <v-alert v-else-if="listFailed" type="error" variant="tonal">{{
+      <v-alert v-if="listFailed" type="error" variant="tonal">{{
         $t("errors.load-failed")
       }}</v-alert>
       <template v-else>
@@ -120,19 +120,32 @@
             :live="group.key === 'live'"
           />
         </BrowseGroup>
-        <p v-if="!visibleGroups.length" class="fs-panel pa-8 fs-muted">
-          {{ $t("public-page.nothing-now") }}
-        </p>
-        <p class="fs-muted text-body-medium">
-          {{ $t("public-page.search-older") }}
-        </p>
+        <RacesTable
+          :races="races"
+          :loading="loadingList && !competitions.length"
+          :no-data="$t('public-page.no-public')"
+          count-key="public-races"
+        >
+          <template v-if="years.length" #actions>
+            <v-select
+              v-model="year"
+              :items="years"
+              :aria-label="$t('year')"
+              prepend-inner-icon="mdi-calendar"
+              density="compact"
+              hide-details
+              bg-color="surface"
+              class="public__year"
+            />
+          </template>
+        </RacesTable>
       </template>
     </template>
   </div>
 </template>
 
 <script setup>
-import { computed, onMounted, ref, watch } from "vue";
+import { computed, onMounted, provide, ref, watch } from "vue";
 import { useRoute, useRouter } from "vue-router";
 import CompetitionService from "../services/CompetitionService";
 import CompetitionResults from "../components/results/CompetitionResults.vue";
@@ -143,19 +156,27 @@ import { useMainStore } from "@/store";
 import { usePageTitle } from "@/composables/usePageTitle";
 import { formatDate } from "@/utils/format";
 import { competitionPath } from "@/utils/routes";
-import { browseGroups } from "@/utils/publicBrowse";
+import {
+  browseGroups,
+  competitionYears,
+  racesOfYear,
+} from "@/utils/publicBrowse";
 import { useLivePolling } from "@/composables/useLivePolling";
 import { useSkeletonCount } from "@/composables/useSkeletonCount";
 import SkeletonBar from "@/components/skeleton/SkeletonBar.vue";
 import BrowseGroup from "@/components/public/BrowseGroup.vue";
 import PublicCompetitionCard from "@/components/public/PublicCompetitionCard.vue";
 import PublicSearch from "@/components/public/PublicSearch.vue";
+import RacesTable from "@/components/public/RacesTable.vue";
 import { competitionStatus } from "@/utils/competitionStatus";
 
 defineOptions({ name: "PublicResults" });
 const route = useRoute();
 const router = useRouter();
 const store = useMainStore();
+
+// NameLink: the winners' names open their other results
+provide("linkNames", true);
 
 const competitions = ref([]);
 const loadingList = ref(true); // the first load starts on mount
@@ -222,11 +243,6 @@ const visibleGroups = computed(() =>
   [
     { key: "live", title: "public-page.live-now", items: groups.value.live },
     {
-      key: "recent",
-      title: "public-page.recent",
-      items: groups.value.recent,
-    },
-    {
       key: "upcoming",
       title: "public-page.upcoming",
       items: groups.value.upcoming,
@@ -234,10 +250,33 @@ const visibleGroups = computed(() =>
   ].filter((g) => g.items.length),
 );
 
+// the year in the address (?year=2019) can be linked to
+const listedYears = computed(() => competitionYears(competitions.value));
+const years = computed(() => listedYears.value.years);
+const latestYear = computed(() => listedYears.value.latest);
+const year = computed({
+  get: () => {
+    const wanted = Number(route.query.year);
+    return years.value.includes(wanted) ? wanted : latestYear.value;
+  },
+  set: (value) =>
+    router.replace({
+      query: value === latestYear.value ? {} : { year: value },
+    }),
+});
+const races = computed(() => racesOfYear(competitions.value, year.value));
+// back to the list with the competition in it
+const allOfYear = computed(() => {
+  const from = shown.value && new Date(shown.value.start_date).getFullYear();
+  return {
+    name: "PublicResults",
+    query: from && from !== latestYear.value ? { year: from } : {},
+  };
+});
+
 // placeholders: as many cards per group as last time
 const expectedCards = [
   ["live", 0],
-  ["recent", 3],
   ["upcoming", 0],
 ]
   .map(([key, fallback]) =>
@@ -253,7 +292,10 @@ const expectedCards = [
 async function loadList({ quiet = false } = {}) {
   if (!quiet) loadingList.value = true;
   try {
-    const list = await CompetitionService.list({ isPublic: true });
+    const list = await CompetitionService.list({
+      isPublic: true,
+      winners: true,
+    });
     for (const c of list) {
       c.start_date = new Date(c.start_date);
       c.end_date = new Date(c.end_date);
@@ -285,6 +327,9 @@ useLivePolling(() => loadList({ quiet: true }), {
 .public__browse-head :deep(.page-head__actions) {
   flex: 1 1 280px;
   justify-content: flex-end;
+}
+.public__year {
+  flex: 0 0 130px;
 }
 /* phones: the card on a row of its own, the buttons under it */
 @media (max-width: 599px) {

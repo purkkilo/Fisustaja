@@ -14,7 +14,7 @@ The results used as example data come from [savo-karjalacup](https://www.savokar
 - **Race-day status**: the server keeps one status per competition (draft, signing, weighing, all in, final) and calculates all points, placements and cup points
 - **Results**: individual and team results, podium, biggest fishes, biggest catches and statistics charts
 - **Cup overview**: standings and statistics across all competitions in a cup; a new competition can copy its settings from the cup's previous one
-- **Sharing**: PDF and CSV export, plus phone-friendly public result pages for competitions and cups marked as public (shareable link or the phone's share sheet) and a public page listing what is live now and what just finished
+- **Sharing**: PDF and CSV export, plus phone-friendly public result pages for competitions and cups marked as public (shareable link or the phone's share sheet) and a public page listing what is live now and every competition by year with its winner
 - **Accounts**: login with httpOnly cookies and login rate limiting; everyone can change their own password; admins create users, give them a new password, remove them (their cups and competitions move to the admin) and see everyone's cups and competitions
 - Finnish and English UI, light and dark theme
 

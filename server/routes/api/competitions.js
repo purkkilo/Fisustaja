@@ -25,6 +25,7 @@ const Fish = require("../../models/Fish");
 const { recomputeCompetition } = require("../../utils/recompute");
 const { cupIdOf, moveToCup } = require("../../utils/copies");
 const { addToCup } = require("../../utils/cupBoats");
+const { withWinners } = require("../../utils/winners");
 const { withTestMark, inTestCup, markUpdate } = require("../../utils/testMark");
 const { isLocked, failLocked } = require("../../utils/lock");
 const { inTurn } = require("../../utils/inTurn");
@@ -80,9 +81,10 @@ router.get("/", requireAuthUnlessPublic, async (req, res, next) => {
         ? filter
         : limitTo(req.user, filter, access.competitionFilter),
     );
+    const list = found.map((doc) => withRole(doc, access.competitionRole(doc)));
     return ok(
       res,
-      found.map((doc) => withRole(doc, access.competitionRole(doc))),
+      parseBoolean(req.query.winners) ? await withWinners(list) : list,
     );
   } catch (err) {
     return next(err);

@@ -75,11 +75,13 @@
         @save="(options) => savePdf('Tulokset', options)"
         @sort="setShowUnfinished"
       />
-      <CupRaces
+      <RacesTable
         v-else-if="tab === 'competitions'"
-        :competitions="allCompetitions"
-        :results="allResults"
+        :races="races"
         :loading="loading"
+        :no-data="$t('cup-page.no-public')"
+        count-key="public-cup-races"
+        in-cup
       />
       <CupStats
         v-else-if="tab === 'stats'"
@@ -139,13 +141,14 @@ import { useI18n } from "vue-i18n";
 import { useRoute, useRouter } from "vue-router";
 import CompetitionService from "../services/CompetitionService";
 import CupService from "../services/CupService";
+import { cupRaces } from "@/utils/cupResults";
 import { cupProgress, cupsByYear } from "@/utils/publicBrowse";
 import { useQueryTab } from "@/composables/useQueryTab";
 import { useSkeletonCount } from "@/composables/useSkeletonCount";
 import BrowseGroup from "../components/public/BrowseGroup.vue";
-import CupRaces from "../components/public/CupRaces.vue";
 import PublicCupCard from "../components/public/PublicCupCard.vue";
 import PublicSearch from "../components/public/PublicSearch.vue";
+import RacesTable from "../components/public/RacesTable.vue";
 import { useCupStandings } from "@/composables/useCupStandings";
 import CupPoints from "../components/CupPoints.vue";
 import PillTabs from "../components/ui/PillTabs.vue";
@@ -188,6 +191,8 @@ const {
   clear,
 } = useCupStandings({ publicOnly: true });
 
+// in race order
+const races = computed(() => cupRaces(allCompetitions.value, allResults.value));
 const cups = ref([]);
 const loadingList = ref(true); // the first load starts on mount
 const listFailed = ref(false);

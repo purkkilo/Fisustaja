@@ -1,40 +1,52 @@
 // Groups for the public browse page (/public-results without an id).
 import { competitionPhase, isFinal, isWeighing } from "./competitionStatus";
 
-const DAY_MS = 24 * 60 * 60 * 1000;
-
 /**
- * Public competitions in three groups, each newest-relevant first:
+ * What is on now and what is next, the soonest first:
  * - live: running by the clock, or being weighed, and not finished
- * - recent: finished (or over) within `recentDays`, at most `recentCount`
  * - upcoming: not started yet, the next `upcomingCount`
  */
 export function browseGroups(
   competitions,
   now = new Date(),
-  { recentDays = 60, recentCount = 9, upcomingCount = 3 } = {},
+  { upcomingCount = 3 } = {},
 ) {
   const live = [];
-  const recent = [];
   const upcoming = [];
   for (const c of competitions || []) {
+    if (isFinal(c)) continue;
     const phase = competitionPhase(c, now);
-    if (!isFinal(c) && (phase === "running" || isWeighing(c))) {
-      live.push(c);
-    } else if (phase === "before" && !isFinal(c)) {
-      upcoming.push(c);
-    } else if (now - new Date(c.end_date) <= recentDays * DAY_MS) {
-      recent.push(c);
-    }
+    if (phase === "running" || isWeighing(c)) live.push(c);
+    else if (phase === "before") upcoming.push(c);
   }
   const byStart = (a, b) => new Date(a.start_date) - new Date(b.start_date);
   return {
     live: live.sort(byStart),
-    recent: recent
-      .sort((a, b) => new Date(b.end_date) - new Date(a.end_date))
-      .slice(0, recentCount),
     upcoming: upcoming.sort(byStart).slice(0, upcomingCount),
   };
+}
+
+const yearOf = (c) => new Date(c.start_date).getFullYear();
+
+/**
+ * The years with competitions, the newest first, and the one to open: that
+ * of the latest competition that has started, so next year's first one
+ * doesn't hide this year's results.
+ */
+export function competitionYears(competitions, now = new Date()) {
+  const newestFirst = (list) =>
+    [...new Set(list.map(yearOf))].sort((a, b) => b - a);
+  const years = newestFirst(competitions);
+  const started = competitions.filter((c) => new Date(c.start_date) <= now);
+  return { years, latest: newestFirst(started)[0] ?? years.at(-1) ?? null };
+}
+
+/** The year's competitions for RacesTable, the newest first. */
+export function racesOfYear(competitions, year) {
+  return competitions
+    .filter((c) => yearOf(c) === year)
+    .sort((a, b) => new Date(b.start_date) - new Date(a.start_date))
+    .map((c) => ({ ...c, final: isFinal(c), winners: c.winners ?? [] }));
 }
 
 /** Competitions of each cup: { [cup_id]: { done, total } } */

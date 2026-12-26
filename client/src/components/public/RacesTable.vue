@@ -1,11 +1,13 @@
 <template>
-  <!-- The public cup's competitions in race order: each opens its results -->
+  <!-- Public competitions with their winners: each opens its results. Used for
+       a cup's competitions and for all of a year. -->
   <FsSection
     tone="results"
     icon="mdi-calendar-multiple"
     :title="$t('comp.plural')"
     flush
   >
+    <template v-if="$slots.actions" #actions><slot name="actions" /></template>
     <v-data-table
       :headers="columns"
       :items="races"
@@ -19,7 +21,7 @@
       <template v-if="!races.length" #loading>
         <SkeletonRows :rows="expected" :row-height="narrow ? 98 : 58" />
       </template>
-      <template #no-data>{{ $t("cup-page.no-public") }}</template>
+      <template #no-data>{{ noData }}</template>
       <template #[`item.start_date`]="{ item }">
         <span class="fs-num">{{ formatDate(item.start_date) }}</span>
       </template>
@@ -28,13 +30,17 @@
           <router-link :to="resultsOf(item)" class="races__link fs-tap">{{
             item.name
           }}</router-link>
-          <span class="fs-muted text-body-small">{{ item.locality }}</span>
+          <span class="fs-muted text-body-small">{{ placeOf(item) }}</span>
           <!-- phones: the columns that don't fit -->
           <span v-if="narrow" class="fs-muted text-body-small fs-num"
             >{{ formatDate(item.start_date) }} · {{ item.boats }}
             {{ $t("dashboard.boats") }}</span
           >
         </span>
+      </template>
+      <template #[`item.cup_name`]="{ item }">
+        <span v-if="item.cup_name">{{ item.cup_name }}</span>
+        <span v-else class="fs-muted">–</span>
       </template>
       <template #[`item.winner`]="{ item }">
         <StatusChip v-if="!item.final" :status="competitionStatus(item)" />
@@ -71,7 +77,6 @@ import { useI18n } from "vue-i18n";
 import { useDisplay } from "vuetify";
 import { useSkeletonCount } from "@/composables/useSkeletonCount";
 import { competitionStatus } from "@/utils/competitionStatus";
-import { cupRaces } from "@/utils/cupResults";
 import { formatDate } from "@/utils/format";
 import NameLink from "../results/NameLink.vue";
 import SkeletonRows from "../skeleton/SkeletonRows.vue";
@@ -79,27 +84,36 @@ import StatusChip from "../StatusChip.vue";
 import FsSection from "../ui/FsSection.vue";
 
 const props = defineProps({
-  competitions: { type: Array, default: () => [] },
-  results: { type: Array, default: () => [] },
+  // competitions with { final, boats, winners }
+  races: { type: Array, default: () => [] },
   loading: Boolean,
+  noData: { type: String, default: "" },
+  // a cup's own list: its competitions lead back to the cup
+  inCup: Boolean,
+  // remembers how many rows to expect while loading
+  countKey: { type: String, required: true },
 });
 
 const { t } = useI18n();
 const { smAndDown: narrow } = useDisplay();
 
-const races = computed(() => cupRaces(props.competitions, props.results));
 const expected = useSkeletonCount(
-  "public-cup-races",
-  () => (props.loading ? null : props.competitions.length),
+  props.countKey,
+  () => (props.loading ? null : props.races.length),
   { fallback: 6, max: 12 },
 );
 
-// the competition's page then leads back to this cup
 const resultsOf = (race) => ({
   name: "PublicResults",
   params: { id: race._id },
-  query: { cup: race.cup_id },
+  query: props.inCup ? { cup: race.cup_id } : {},
 });
+
+// phones have no room for the cup's column
+const placeOf = (race) =>
+  [race.locality, narrow.value && !props.inCup && race.cup_name]
+    .filter(Boolean)
+    .join(" · ");
 
 const columns = computed(() => {
   const name = { key: "name", title: t("comp.normal") };
@@ -114,6 +128,9 @@ const columns = computed(() => {
   return [
     { key: "start_date", title: t("dashboard.col-date") },
     name,
+    ...(props.inCup
+      ? []
+      : [{ key: "cup_name", title: t("dashboard.col-cup") }]),
     winner,
     { key: "boats", title: t("cup-page.boat-count"), align: "end" },
     open,

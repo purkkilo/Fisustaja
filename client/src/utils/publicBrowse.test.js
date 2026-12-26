@@ -1,5 +1,11 @@
 import { describe, expect, it } from "vitest";
-import { browseGroups, cupProgress, cupsByYear } from "./publicBrowse";
+import {
+  browseGroups,
+  competitionYears,
+  cupProgress,
+  cupsByYear,
+  racesOfYear,
+} from "./publicBrowse";
 
 const now = new Date(2026, 5, 13, 12, 0);
 const at = (days, hours = 0) =>
@@ -29,15 +35,43 @@ describe("browseGroups", () => {
     expect(ids(groups.live)).toEqual(["weighing-late", "running"]);
   });
 
-  it("lists recently finished ones newest first, not old ones", () => {
-    expect(ids(groups.recent)).toEqual(["final-today", "last-week"]);
-  });
-
   it("lists the next upcoming ones", () => {
     expect(ids(groups.upcoming)).toEqual(["tomorrow", "next-month"]);
     expect(browseGroups(list, now, { upcomingCount: 1 }).upcoming).toHaveLength(
       1,
     );
+  });
+});
+
+describe("competitions by year", () => {
+  const on = (_id, date, extra) => ({
+    _id,
+    start_date: new Date(`${date}T09:00`),
+    status: "final",
+    ...extra,
+  });
+  const list = [
+    on("spring", "2026-05-02", { winners: [{ captain_name: "Matti" }] }),
+    on("old", "2024-08-01"),
+    on("june", "2026-06-10", { status: "signing" }),
+    on("next", "2027-05-01", { status: "signing" }),
+  ];
+
+  it("opens the year of the latest competition that has started", () => {
+    expect(competitionYears(list, now)).toEqual({
+      years: [2027, 2026, 2024],
+      latest: 2026,
+    });
+    expect(competitionYears([list[3]], now).latest).toBe(2027);
+    expect(competitionYears([], now)).toEqual({ years: [], latest: null });
+  });
+
+  it("lists every competition of the year, the newest first", () => {
+    const races = racesOfYear(list, 2026);
+    expect(races.map((r) => [r._id, r.final, r.winners.length])).toEqual([
+      ["june", false, 0],
+      ["spring", true, 1],
+    ]);
   });
 });
 
