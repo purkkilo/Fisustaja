@@ -155,7 +155,7 @@ test("a test competition stays out of the public pages and the cup", async ({
   expect(await visible(`/api/competitions?_id=${id}&`)).toBe(false);
 
   await page.goto(`/cups/${cup_id}`);
-  await expect(page.getByRole("link", { name })).toBeVisible();
+  await expect(page.getByRole("link", { name, exact: true })).toBeVisible();
   await expect(page.getByText("0 / 0", { exact: true })).toBeVisible();
   await expectAccessible(page, "a cup with a test");
 
