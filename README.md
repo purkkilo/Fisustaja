@@ -10,7 +10,7 @@ The results used as example data come from [savo-karjalacup](https://www.savokar
 
 - **Competitions and cups**: create competitions with their own fish species, multipliers and schedule, and link them into a cup with cumulative points
 - **Signing**: register boats and teams into a competition, or import them from a CSV file; a boat number can only be used once per competition
-- **Weighing**: weigh queue that narrows down as you type, per-species weight inputs, biggest fish entries, live standings and Undo after a save. Signing and weighing show the other laptops' changes right away, so several can work at once. Without a connection the weighings wait in the browser and are sent again by themselves, and typed weights are kept over a reload
+- **Weighing**: weigh queue that narrows down as you type, per-species weight inputs, biggest fish entries, live standings and Undo after a save. Signing and weighing show the other laptops' changes right away, so several can work at once. Without a connection signed boats and weighings wait in the browser and are sent again by themselves, and what is typed is kept over a reload. If another laptop gave the same number or changed the same boat meanwhile, the page asks what to do. Importing boats and deleting saved ones need the connection
 - **Race-day status**: the server keeps one status per competition (draft, signing, weighing, all in, final) and calculates all points, placements and cup points
 - **Results**: individual and team results, podium, biggest fishes, biggest catches and statistics charts
 - **Cup overview**: standings and statistics across all competitions in a cup; a new competition can copy its settings from the cup's previous one
@@ -86,7 +86,7 @@ A role in a cup is a role in each of its competitions. The rules are in `server/
 
 ### Finished competitions
 
-Finishing a competition (_Kilpailu on päättynyt_ in its publish menu) locks it: the server refuses changes to its boats, weighings, fishes and settings, and deleting it, until it is opened again. Publishing still works. A weighing that was made without a connection and arrives after the lock stays on its laptop and is sent when the competition is opened.
+Finishing a competition (_Kilpailu on päättynyt_ in its publish menu) locks it: the server refuses changes to its boats, weighings, fishes and settings, and deleting it, until it is opened again. Publishing still works. A signed boat or a weighing that was made without a connection and arrives after the lock stays on its laptop and is sent when the competition is opened.
 
 ### Production
 

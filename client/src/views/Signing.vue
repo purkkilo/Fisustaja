@@ -51,7 +51,7 @@
 </template>
 
 <script setup>
-import { computed, nextTick, onMounted, ref, watch } from "vue";
+import { computed, nextTick, onMounted, onScopeDispose, ref, watch } from "vue";
 import { useMainStore } from "@/store";
 import { confirm } from "@/plugins/alerts";
 import { t } from "@/i18n";
@@ -67,6 +67,7 @@ import {
   signeeToForm,
 } from "@/utils/signees";
 import { isFinal } from "@/utils/competitionStatus";
+import { readDraft, removeDraft, saveDraft } from "@/utils/draft";
 import { downloadCsv, toCsv } from "@/utils/csv";
 import ErrorList from "../components/ErrorList.vue";
 import SigneeForm from "../components/signing/SigneeForm.vue";
@@ -112,9 +113,42 @@ const locked = computed(() => isFinal(store.competition));
 const editing = computed(() =>
   selectedId.value ? findById(selectedId.value) : null,
 );
-const { confirmDiscard } = useUnsavedChanges(() =>
+const hasUnsaved = computed(() =>
   signeeFormChanged(form.value, savedForm.value, !!selectedId.value),
 );
+const { confirmDiscard } = useUnsavedChanges(hasUnsaved);
+
+// Kept in the browser as it is typed, so a reload or a crash doesn't lose
+// it. Leaving the page after the "unsaved" question forgets it.
+const id = String(route.params.id);
+watch(
+  () =>
+    hasUnsaved.value && {
+      user_id: store.user?._id,
+      boat_id: selectedId.value,
+      form: { ...form.value },
+    },
+  (draft) => {
+    if (draft) saveDraft("signing", id, draft);
+    else removeDraft("signing", id);
+  },
+);
+onScopeDispose(() => {
+  // when the session ended it is still there after logging in again
+  if (store.logged_in) removeDraft("signing", id);
+});
+
+/** Puts what was typed before a reload back in the form. */
+function restoreDraft() {
+  if (locked.value) return;
+  const draft = readDraft("signing", id, store.user?._id);
+  const boat = draft?.boat_id ? findById(draft.boat_id) : {};
+  if (!draft || !boat) return;
+  fillForm(boat, null);
+  form.value = draft.form;
+  notify("signing-page.draft-restored", { timeout: 6000 });
+}
+
 const clashState = computed(() =>
   boatNumberClash(signees.value, form.value.boat_number, selectedId.value),
 );
@@ -224,13 +258,16 @@ async function save() {
   errors.value = [];
 
   const existing = replaceTarget.value ?? editing.value;
-  const { error } = await saveSignee(signee, existing);
+  const { error, conflict, queued } = await saveSignee(signee, existing);
   if (error) {
     // the form keeps what was typed
     notify(error, { type: "error" });
     return showErrors([error]);
   }
-  notify(existing ? "boat-updated" : "boat-added");
+  const params = { n: signee.boat_number };
+  if (conflict) notify("signing-page.conflict", { type: "error", params });
+  else if (queued) notify("signing-page.queued", { params });
+  else notify(existing ? "boat-updated" : "boat-added");
   resetForm();
 }
 
@@ -289,8 +326,9 @@ useLiveCompetition(() => store.competition?._id, refreshQuietly, saving);
 // a fresh list and the cup's signees
 onMounted(async () => {
   resetForm();
-  await load(String(route.params.id));
-  if (!selectedId.value && !form.value.captain_name) {
+  restoreDraft();
+  await load(id);
+  if (!selectedId.value && !hasUnsaved.value) {
     form.value.boat_number = nextNumber();
   }
 });

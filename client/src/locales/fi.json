@@ -365,13 +365,43 @@
     "optional": "valinnainen",
     "save-boat": "Tallenna vene",
     "save-changes": "Tallenna muutokset",
-    "recent": "Viimeksi lisätyt"
+    "recent": "Viimeksi lisätyt",
+    "queued": "Vene {n} odottaa yhteyttä. Ilmoittautuminen tallentuu itsestään.",
+    "conflict": "Veneen {n} tietoja on muutettu toisella koneella. Valitse, kummat jäävät voimaan.",
+    "draft-restored": "Jatketaan keskeneräistä ilmoittautumista."
   },
   "unsaved": {
     "title": "Tallentamattomia muutoksia",
     "text": "Kirjoittamiasi tietoja ei ole tallennettu. Hylätäänkö ne?",
     "discard": "Hylkää",
     "stay": "Jatka muokkausta"
+  },
+  "unsent": {
+    "signings": "{n} ilmoittautuminen | {n} ilmoittautumista",
+    "weighings": "{n} punnitus | {n} punnitusta",
+    "and": "{a} ja {b}",
+    "waiting-title": "Ei yhteyttä: {what} odottaa tallennusta",
+    "waiting-text": "Veneet: {boats}. Ne tallentuvat itsestään, kun yhteys palaa. Voit jatkaa normaalisti.",
+    "retry": "Yritä nyt",
+    "all-sent": "Yhteys palasi, odottaneet tiedot on tallennettu.",
+    "locked-title": "{what} ehti perille vasta kilpailun päätyttyä",
+    "locked-text": "Veneet: {boats}. Ne ovat tallessa tällä koneella ja lähetetään, kun kilpailu avataan.",
+    "weighing-conflict-title": "Vene {n} on punnittu kahdella koneella",
+    "weighing-conflict-text": "Valitse, kumpi punnitus jää voimaan.",
+    "weighing-failed-title": "Veneen {n} punnitusta ei voitu tallentaa",
+    "weighing-failed-text": "Palvelin ei hyväksynyt sitä ({mine}). Vene on ehkä poistettu. Punnitse vene uudelleen tai hylkää punnitus.",
+    "signing-conflict-title": "Veneen {n} tietoja on muutettu kahdella koneella",
+    "signing-conflict-text": "Valitse, kummat tiedot jäävät voimaan.",
+    "signing-taken-title": "Veneen {n} ({name}) numero on jo käytössä",
+    "signing-taken-text": "Sama numero annettiin toisella koneella. Anna tälle veneelle uusi numero, tai hylkää, jos se on sama vene.",
+    "signing-failed-title": "Veneen {n} ({name}) ilmoittautumista ei voitu tallentaa",
+    "signing-failed-text": "Palvelin ei hyväksynyt sitä. Vene on ehkä poistettu. Ilmoita vene uudelleen tai hylkää.",
+    "use-mine": "Käytä tämän koneen",
+    "use-theirs": "Käytä toisen koneen",
+    "discard": "Hylkää",
+    "mine": "Tällä koneella",
+    "theirs": "Toisella koneella",
+    "none": "ei merkitty"
   },
   "weighing-page": {
     "min-size": "alamitta {size} cm",
@@ -409,20 +439,9 @@
     "no-match": "Ei vesillä olevaa venettä tällä haulla.",
     "undone": "Veneen {n} tallennus kumottu.",
     "queued": "Vene {n} odottaa yhteyttä. Punnitus tallentuu itsestään.",
-    "all-sent": "Yhteys palasi, odottaneet punnitukset on tallennettu.",
     "draft-restored": "Jatketaan keskeneräistä punnitusta: vene {n}.",
     "conflict": "Vene {n} on jo punnittu toisella koneella. Valitse, kumpi jää voimaan.",
-    "waiting-title": "Ei yhteyttä: 1 punnitus odottaa tallennusta | Ei yhteyttä: {n} punnitusta odottaa tallennusta",
-    "waiting-text": "Veneet: {boats}. Ne tallentuvat itsestään, kun yhteys palaa. Voit jatkaa punnitsemista.",
-    "retry": "Yritä nyt",
-    "conflict-title": "Vene {n} on punnittu kahdella koneella",
-    "conflict-text": "Tällä koneella {mine}, toisella koneella {theirs}. Kumpi jää voimaan?",
-    "on-water": "vesillä",
-    "use-mine": "Tämän koneen",
-    "use-theirs": "Toisen koneen",
-    "failed-title": "Veneen {n} punnitusta ei voitu tallentaa",
-    "failed-text": "Palvelin ei hyväksynyt sitä ({mine}). Vene on ehkä poistettu. Punnitse vene uudelleen tai hylkää punnitus.",
-    "discard": "Hylkää"
+    "on-water": "vesillä"
   },
   "results-page": {
     "points-value": "{n} p",
@@ -645,9 +664,7 @@
     "finish": "Päätä kilpailu",
     "finish-help": "Päättynyt kilpailu on lukittu, kunnes se avataan.",
     "unweighed": "{n} vene on vielä punnitsematta. Päätetäänkö kilpailu silti? Se lukitaan. | {n} venettä on vielä punnitsematta. Päätetäänkö kilpailu silti? Se lukitaan.",
-    "refused": "Ei tallennettu: kilpailu on päättynyt ja lukittu. Avaa kilpailu ensin.",
-    "waiting-title": "{n} punnitus ehti perille vasta kilpailun päätyttyä | {n} punnitusta ehti perille vasta kilpailun päätyttyä",
-    "waiting-text": "Veneet: {boats}. Ne ovat tallessa tällä koneella ja lähetetään, kun kilpailu avataan."
+    "refused": "Ei tallennettu: kilpailu on päättynyt ja lukittu. Avaa kilpailu ensin."
   },
   "test-mark": {
     "chip": "Testi",

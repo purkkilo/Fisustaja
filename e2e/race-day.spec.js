@@ -1,5 +1,5 @@
 // A whole race day by clicking through the app: a new cup and competition,
-// signing, weighing (also without a connection), results and publishing.
+// signing and weighing (also without a connection), results and publishing.
 const { test, expect } = require("@playwright/test");
 const { fillFirst } = require("./cursor");
 const { users, login } = require("./users");
@@ -69,14 +69,28 @@ async function createCompetition(page) {
 }
 
 async function signBoats(page, id) {
+  const captainField = page.getByLabel("Kapteeni", { exact: true });
+  const waiting = page.getByText("Ei yhteyttä: 2 ilmoittautumista odottaa");
   await page.goto(`/c/${id}/signing`);
   for (const { number, captain } of boats) {
+    // the last two without a connection
+    if (number === 3) await page.context().setOffline(true);
     await expect(page.locator("#boat-number")).toHaveValue(String(number));
-    await page.getByLabel("Kapteeni", { exact: true }).fill(captain);
+    await captainField.fill(captain);
     await page.getByLabel("Seura/Paikkakunta").fill("Kuopio");
     await page.getByRole("button", { name: "Tallenna vene" }).click();
     await expect(page.locator(".boat-form__recent")).toContainText(captain);
   }
+  await expect(waiting).toBeVisible();
+  await page.context().setOffline(false);
+  await expect(waiting).toBeHidden();
+
+  // what is typed is there after a reload, and so are the boats
+  await captainField.fill("Kesken Jäänyt");
+  page.once("dialog", (dialog) => dialog.accept());
+  await page.reload();
+  await expect(captainField).toHaveValue("Kesken Jäänyt");
+  await expect(page.locator(".signed__count")).toHaveText("4");
 
   // a number is used only once
   await page.locator("#boat-number").fill("1");

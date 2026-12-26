@@ -15,6 +15,24 @@ export const emptySigneeForm = () => ({
   team: "",
 });
 
+/** A saved boat's signing details, to compare and to send. */
+export const signingDetails = (boat) =>
+  Object.fromEntries(
+    Object.keys(emptySigneeForm()).map((key) => [key, boat[key]]),
+  );
+
+/**
+ * An id for a new boat, in the database's form: 8 characters of time and 16
+ * random ones. With it a boat can be sent again without getting it twice.
+ */
+export function newBoatId() {
+  const time = Math.floor(Date.now() / 1000).toString(16);
+  const random = crypto.getRandomValues(new Uint8Array(8));
+  return (
+    time + [...random].map((n) => n.toString(16).padStart(2, "0")).join("")
+  );
+}
+
 const clean = (v) => String(v ?? "").trim();
 
 /** The crew's names tidied like the captain's; empty and repeated ones out. */
@@ -28,6 +46,17 @@ export function normalizeCrew(crew) {
 /** Everyone but the captain, to search and sort by. */
 export const matesText = (boat) =>
   [boat.temp_captain_name, ...(boat.crew ?? [])].join(" ");
+
+/**
+ * The details that differ between two copies of a boat, as texts.
+ * @returns {[string, string, string][]} [field, in a, in b], "-" for none
+ */
+export function changedDetails(a, b) {
+  const text = (v) => (Array.isArray(v) ? v.join(", ") : clean(v)) || "-";
+  return Object.keys(emptySigneeForm())
+    .map((key) => [key, text(a?.[key]), text(b?.[key])])
+    .filter(([, mine, theirs]) => mine !== theirs);
+}
 
 /** The team names in use in a competition, in alphabetical order. */
 export function teamNames(competition) {

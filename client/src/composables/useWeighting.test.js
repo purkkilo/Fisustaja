@@ -6,7 +6,7 @@ import CompetitionService from "@/services/CompetitionService";
 import FishService from "@/services/FishService";
 import ResultService from "@/services/ResultService";
 import { useWeighting } from "./useWeighting";
-import { useWeighingOutbox } from "./useWeighingOutbox";
+import { useOutbox } from "./useOutbox";
 import { fakeStorage } from "@/utils/fakeStorage";
 
 vi.mock("@/services/CompetitionService", () => ({
@@ -50,13 +50,13 @@ describe("useWeighting: changing the boat on the scale", () => {
   });
   afterEach(() => {
     scope.stop();
-    useWeighingOutbox().setUser(null);
+    useOutbox().setUser(null);
   });
 
   /** Opens the page, as after a reload when it was open already. */
   async function open() {
     useMainStore().setSession({ _id: "u1" });
-    useWeighingOutbox().setUser("u1");
+    useOutbox().setUser("u1");
     scope = effectScope();
     weighing = scope.run(() => useWeighting());
     await weighing.start("c1");
@@ -193,6 +193,6 @@ describe("useWeighting: changing the boat on the scale", () => {
     weighing.weights.value[0].value = 700;
     expect(await weighing.saveCatch()).toBeNull();
     expect(onList(3)).toMatchObject(theirs);
-    expect(useWeighingOutbox().items.value[0].state).toBe("conflict");
+    expect(useOutbox().items.value[0].state).toBe("conflict");
   });
 });

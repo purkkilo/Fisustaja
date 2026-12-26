@@ -365,13 +365,43 @@
     "optional": "optional",
     "save-boat": "Save boat",
     "save-changes": "Save changes",
-    "recent": "Recently added"
+    "recent": "Recently added",
+    "queued": "Boat {n} is waiting for the connection. It is saved by itself.",
+    "conflict": "Boat {n}'s details have been changed on another laptop. Choose which ones stay.",
+    "draft-restored": "Continuing the unfinished sign-in."
   },
   "unsaved": {
     "title": "Unsaved changes",
     "text": "What you typed has not been saved. Discard it?",
     "discard": "Discard",
     "stay": "Keep editing"
+  },
+  "unsent": {
+    "signings": "{n} signed boat | {n} signed boats",
+    "weighings": "{n} weighing | {n} weighings",
+    "and": "{a} and {b}",
+    "waiting-title": "No connection: {what} waiting to be saved",
+    "waiting-text": "Boats: {boats}. They are saved by themselves when the connection is back. You can go on as usual.",
+    "retry": "Try now",
+    "all-sent": "The connection is back, everything that waited has been saved.",
+    "locked-title": "{what} arrived after the competition was finished",
+    "locked-text": "Boats: {boats}. They are kept on this computer and sent when the competition is opened.",
+    "weighing-conflict-title": "Boat {n} has been weighed on two laptops",
+    "weighing-conflict-text": "Choose which weighing stays.",
+    "weighing-failed-title": "The weighing of boat {n} couldn't be saved",
+    "weighing-failed-text": "The server didn't accept it ({mine}). The boat may have been deleted. Weigh the boat again or discard the weighing.",
+    "signing-conflict-title": "Boat {n}'s details have been changed on two laptops",
+    "signing-conflict-text": "Choose which details stay.",
+    "signing-taken-title": "Boat {n} ({name}): the number is already in use",
+    "signing-taken-text": "The same number was given on another laptop. Give this boat a new number, or discard it if it is the same boat.",
+    "signing-failed-title": "Boat {n} ({name}) couldn't be signed in",
+    "signing-failed-text": "The server didn't accept it. The boat may have been deleted. Sign the boat in again or discard this.",
+    "use-mine": "Use this laptop's",
+    "use-theirs": "Use the other laptop's",
+    "discard": "Discard",
+    "mine": "On this laptop",
+    "theirs": "On the other laptop",
+    "none": "not given"
   },
   "weighing-page": {
     "min-size": "min. size {size} cm",
@@ -409,20 +439,9 @@
     "no-match": "No boat on the water matches.",
     "undone": "Boat {n}: the save was undone.",
     "queued": "Boat {n} is waiting for the connection. The weighing is saved by itself.",
-    "all-sent": "The connection is back, the waiting weighings have been saved.",
     "draft-restored": "Continuing the unfinished weighing: boat {n}.",
     "conflict": "Boat {n} has already been weighed on another laptop. Choose which one stays.",
-    "waiting-title": "No connection: 1 weighing is waiting to be saved | No connection: {n} weighings are waiting to be saved",
-    "waiting-text": "Boats: {boats}. They are saved by themselves when the connection is back. You can go on weighing.",
-    "retry": "Try now",
-    "conflict-title": "Boat {n} has been weighed on two laptops",
-    "conflict-text": "{mine} on this laptop, {theirs} on the other one. Which one stays?",
-    "on-water": "on the water",
-    "use-mine": "This laptop's",
-    "use-theirs": "The other laptop's",
-    "failed-title": "The weighing of boat {n} couldn't be saved",
-    "failed-text": "The server didn't accept it ({mine}). The boat may have been deleted. Weigh the boat again or discard the weighing.",
-    "discard": "Discard"
+    "on-water": "on the water"
   },
   "results-page": {
     "points-value": "{n} p",
@@ -645,9 +664,7 @@
     "finish": "Finish the competition",
     "finish-help": "A finished competition is locked until it is opened.",
     "unweighed": "{n} boat hasn't been weighed yet. Finish the competition anyway? It will be locked. | {n} boats haven't been weighed yet. Finish the competition anyway? It will be locked.",
-    "refused": "Not saved: the competition is finished and locked. Open it first.",
-    "waiting-title": "{n} weighing arrived after the competition was finished | {n} weighings arrived after the competition was finished",
-    "waiting-text": "Boats: {boats}. They are kept on this computer and sent when the competition is opened."
+    "refused": "Not saved: the competition is finished and locked. Open it first."
   },
   "test-mark": {
     "chip": "Test",

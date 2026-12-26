@@ -21,7 +21,7 @@
     </div>
     <template v-else>
       <LockedBar v-if="isFinal(competition) && route.meta.changes" />
-      <UnsentWeighings :competition="competition" />
+      <UnsentSaves :competition="competition" />
       <router-view :key="id" />
     </template>
   </div>
@@ -34,7 +34,7 @@ import { useMainStore } from "@/store";
 import CompetitionService from "@/services/CompetitionService";
 import ResultService from "@/services/ResultService";
 import CompetitionHeader from "@/components/layout/CompetitionHeader.vue";
-import UnsentWeighings from "@/components/weighting/UnsentWeighings.vue";
+import UnsentSaves from "@/components/layout/UnsentSaves.vue";
 import CompetitionPageSkeleton from "@/components/skeleton/CompetitionPageSkeleton.vue";
 import { usePageTitle } from "@/composables/usePageTitle";
 import LockedBar from "@/components/layout/LockedBar.vue";
@@ -77,5 +77,16 @@ async function load(competitionId) {
   }
 }
 
+/**
+ * The race day's pages are fetched beforehand: they open also when the
+ * connection has been lost meanwhile.
+ */
+function fetchPages() {
+  for (const page of [import("./Signing.vue"), import("./Weighting.vue")]) {
+    page.catch((err) => console.error(err)); // tried again when it is opened
+  }
+}
+
 watch(id, load, { immediate: true });
+watch(competition, fetchPages, { once: true });
 </script>

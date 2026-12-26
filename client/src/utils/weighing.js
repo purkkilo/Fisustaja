@@ -16,6 +16,21 @@ export function catchPoints(fishes, species) {
   }, 0);
 }
 
+/**
+ * The species that weigh differently in two catches of a boat.
+ * @returns {{ name: string, grams: [number, number] }[]}
+ */
+export function changedWeights(a, b, competition) {
+  const weightOf = (fishes, id) =>
+    Number((fishes ?? []).find((f) => f.id === id)?.weights) || 0;
+  return (competition.fishes ?? [])
+    .map(({ id, name }) => ({
+      name,
+      grams: [weightOf(a, id), weightOf(b, id)],
+    }))
+    .filter(({ grams: [mine, theirs] }) => mine !== theirs);
+}
+
 /** The weighing that puts a boat back as it is now (for "Undo"). */
 export function undoWeighing(boat) {
   return boat.returned

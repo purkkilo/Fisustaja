@@ -43,7 +43,7 @@ import { useDisplay, useTheme } from "vuetify";
 import { useI18n } from "vue-i18n";
 import { useRoute, useRouter } from "vue-router";
 import { useMainStore } from "@/store";
-import { useWeighingOutbox } from "@/composables/useWeighingOutbox";
+import { useOutbox } from "@/composables/useOutbox";
 import { useDocumentTitle } from "@/composables/usePageTitle";
 import AppSidebar from "./components/layout/AppSidebar.vue";
 import AppTopBar from "./components/layout/AppTopBar.vue";
@@ -98,8 +98,8 @@ watch(locale, (lang) => (document.documentElement.lang = lang), {
   immediate: true,
 });
 
-// weighings that waited for the connection are sent whatever page is open
-const { setUser } = useWeighingOutbox();
+// what waited for the connection is sent whatever page is open
+const { setUser } = useOutbox();
 watch(() => store.user?._id ?? null, setUser, { immediate: true });
 
 watch(

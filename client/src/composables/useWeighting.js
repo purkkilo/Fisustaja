@@ -2,12 +2,12 @@ import { computed, onScopeDispose, ref, watch } from "vue";
 import CompetitionService from "@/services/CompetitionService";
 import ResultService from "@/services/ResultService";
 import FishService from "@/services/FishService";
-import { useWeighingOutbox } from "@/composables/useWeighingOutbox";
+import { useOutbox } from "@/composables/useOutbox";
 import { useMainStore } from "@/store";
 import { rankByPoints } from "@/utils/results";
 import { isLockedError, toast } from "@/composables/useToast";
 import { catchPoints, typedCatch, undoWeighing } from "@/utils/weighing";
-import { readDraft, removeDraft, saveDraft } from "@/utils/weighingDraft";
+import { readDraft, removeDraft, saveDraft } from "@/utils/draft";
 
 /**
  * State and actions of the weighing page: the competition's boats, the boat
@@ -15,7 +15,7 @@ import { readDraft, removeDraft, saveDraft } from "@/utils/weighingDraft";
  */
 export function useWeighting() {
   const store = useMainStore();
-  const outbox = useWeighingOutbox();
+  const outbox = useOutbox();
 
   const competition = ref(null);
   const signees = ref([]);
@@ -63,18 +63,22 @@ export function useWeighting() {
       },
     (draft) => {
       const id = competition.value?._id;
-      if (draft) saveDraft(id, draft);
-      else removeDraft(id);
+      if (draft) saveDraft("weighing", id, draft);
+      else removeDraft("weighing", id);
     },
   );
   onScopeDispose(() => {
     // when the session ended they are still there after logging in again
-    if (store.logged_in) removeDraft(competition.value?._id);
+    if (store.logged_in) removeDraft("weighing", competition.value?._id);
   });
 
   /** Puts the weights typed before a reload back in the form. */
   function restoreDraft() {
-    const draft = readDraft(competition.value?._id, store.user?._id);
+    const draft = readDraft(
+      "weighing",
+      competition.value?._id,
+      store.user?._id,
+    );
     const boat = signees.value.find((s) => s._id === draft?.boat_id);
     if (!boat || selectedBoat.value) return;
     selectBoat(boat);
@@ -167,10 +171,11 @@ export function useWeighting() {
     }));
   }
 
-  /** Shows the weighings still waiting for the connection as if saved. */
+  /** Shows what is still waiting for the connection as if saved. */
   function showWaiting() {
+    outbox.showSignings(signees.value, competition.value._id);
     for (const item of outbox.items.value) {
-      if (item.state !== "waiting") continue;
+      if (item.kind !== "weighing" || item.state !== "waiting") continue;
       const boat = signees.value.find((s) => s._id === item.boat_id);
       if (!boat) continue;
       const fishes = item.weighing.fishes ?? [];
@@ -318,7 +323,7 @@ export function useWeighting() {
   async function sendWeighing(boat, weighing, biggest = []) {
     saving.value = true;
     try {
-      const { saved, queued, conflict, error } = await outbox.submit({
+      const { saved, queued, conflict, error } = await outbox.submitWeighing({
         user_id: store.user?._id,
         competition_id: boat.competition_id,
         boat_id: boat._id,

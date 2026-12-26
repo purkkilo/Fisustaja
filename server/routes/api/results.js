@@ -17,6 +17,7 @@ const { resultsFor } = require("../../utils/crew");
 const { cupIdOf, renameBoat } = require("../../utils/copies");
 const { BOAT_FIELDS, addToCup } = require("../../utils/cupBoats");
 const { inTurn } = require("../../utils/inTurn");
+const { detailsOf, detailsError, sameDetails } = require("../../utils/signing");
 const { notifyChange } = require("../../utils/liveUpdates");
 const { namePatterns, searchByName } = require("../../utils/nameSearch");
 const { requireParentCompetitionAccess } = require("../../utils/ownership");
@@ -35,6 +36,7 @@ const { requireAuth, optionalAuth } = require("../../middleware/auth");
 const FIELDS = ["competition_id", "cup_id", "boat_number"];
 // the scores are calculated by the server (utils/scoring.js)
 const PROTECTED = ["competition_id", "cup_id", ...SCORE_FIELDS];
+const SIGNED_ELSEWHERE = "signed-elsewhere";
 // what the points and the race-day status are calculated from
 const SCORED_BY = ["fishes", "returned"];
 
@@ -220,6 +222,87 @@ router.put("/update-many", requireAuth, async (req, res, next) => {
     });
   } catch (err) {
     return next(err);
+  }
+});
+
+/**
+ * Save a boat's signing details, a new boat's or changed ones:
+ * { competition_id, create, details, expected }. The page makes up a new
+ * boat's id, so sending the same boat again after a lost answer changes
+ * nothing.
+ *
+ * `create`: the boat may not be saved yet. `expected` lists the details the
+ * sender knows about: newer ones from another laptop aren't replaced, the
+ * answer is a 409 with the code "signed-elsewhere" and the saved result. A
+ * number that another boat has is a 409 with that boat as the result.
+ *
+ * In a finished competition only the details that are already saved are
+ * accepted. Answers { success, result }.
+ */
+router.put("/:id/sign", requireAuth, async (req, res, next) => {
+  try {
+    const id = parseObjectId(req.params.id);
+    if (!id) return fail(res, 400, "Invalid id");
+    const { competition_id, create, expected } = req.body || {};
+    const details = detailsOf(req.body?.details);
+    const error = detailsError(details);
+    if (error) return fail(res, 400, error);
+
+    const found = await Result.findById(id);
+    if (!found && !create) return fail(res, 404, "Not found");
+    const competitionId = found?.competition_id ?? competition_id;
+
+    return await inTurn(competitionId, async () => {
+      const competition = await requireParentCompetitionAccess(
+        req,
+        res,
+        competitionId,
+      );
+      if (!competition) return;
+      // what is saved now, not before waiting for this turn
+      const saved = await Result.findById(id);
+      if (saved && sameDetails(saved, details)) {
+        return ok(res, { success: true, result: saved });
+      }
+      if (isLocked(competition)) return failLocked(res);
+      if (!saved && !create) return fail(res, 404, "Not found");
+      const known = Array.isArray(expected) ? expected : [];
+      if (saved && !known.some((boat) => sameDetails(saved, boat))) {
+        return res.status(409).json({
+          success: false,
+          error: "The boat has been changed elsewhere",
+          code: SIGNED_ELSEWHERE,
+          result: saved,
+        });
+      }
+      const holder = await Result.findOne({
+        competition_id: String(competition._id),
+        boat_number: details.boat_number,
+        _id: { $ne: id },
+      });
+      if (holder) return failTaken(res, details.boat_number, holder);
+
+      if (saved) {
+        await Result.updateOne({ _id: id }, { $set: details });
+        await renameBoat(saved, details);
+      } else {
+        await new Result({
+          ...details,
+          _id: String(id),
+          competition_id: String(competition._id),
+          cup_id: cupIdOf(competition) ?? undefined,
+          fishes: [],
+          returned: false,
+        }).save();
+      }
+      await addToCup(competition, [details]);
+      // a new boat can change the competition's status
+      if (saved) notifyChange(competitionId);
+      else await recomputeCompetition(competition);
+      return ok(res, { success: true, result: await Result.findById(id) });
+    });
+  } catch (err) {
+    return failOrNext(res, next)(err);
   }
 });
 

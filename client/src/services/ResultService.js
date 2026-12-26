@@ -39,8 +39,16 @@ class ResultService {
     );
   }
 
-  static async updateValues(id, newvalues) {
-    await axios.put(`${url}${id}/update`, newvalues);
+  /**
+   * Save a boat's signing details: { competition_id, create, details,
+   * expected }, see the route. A new boat's id is made up here.
+   * @returns {Promise<{ result: object }>} the saved boat
+   */
+  static async sign(id, signing) {
+    const res = await axios.put(`${url}${id}/sign`, signing, {
+      timeout: SAVE_TIMEOUT_MS,
+    });
+    return { result: mapDates(res.data.result) };
   }
 
   /**
@@ -57,7 +65,7 @@ class ResultService {
   }
 
   static async deleteResult(id) {
-    await axios.delete(`${url}${id}`);
+    await axios.delete(`${url}${id}`, { timeout: SAVE_TIMEOUT_MS });
   }
 }
 

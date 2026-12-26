@@ -1,5 +1,8 @@
 import { describe, expect, it } from "vitest";
 import {
+  changedDetails,
+  newBoatId,
+  signingDetails,
   signeeToForm,
   emptySigneeForm,
   signeeFormChanged,
@@ -13,6 +16,28 @@ import {
   teamNames,
   TEAM_MAX_LENGTH,
 } from "./signees";
+
+describe("signingDetails, newBoatId and changedDetails", () => {
+  it("takes only what is typed when signing in", () => {
+    const boat = { _id: "x", boat_number: 1, fishes: [], returned: true };
+    const details = signingDetails(boat);
+    expect(details.boat_number).toBe(1);
+    expect(details).not.toHaveProperty("fishes");
+    expect(details).not.toHaveProperty("_id");
+  });
+
+  it("makes ids in the database's form, never the same twice", () => {
+    const ids = Array.from({ length: 50 }, newBoatId);
+    ids.forEach((id) => expect(id).toMatch(/^[0-9a-f]{24}$/));
+    expect(new Set(ids).size).toBe(50);
+  });
+
+  it("tells which details differ", () => {
+    const mine = { boat_number: 1, captain_name: "A", crew: ["B", "C"] };
+    const theirs = { boat_number: 1, captain_name: "A", team: "-", crew: [] };
+    expect(changedDetails(mine, theirs)).toEqual([["crew", "B, C", "-"]]);
+  });
+});
 
 describe("teamNames", () => {
   it("lists every team of the boats once", () => {

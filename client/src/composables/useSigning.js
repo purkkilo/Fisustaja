@@ -1,15 +1,23 @@
 // Data side of the signing view: loading the competition, saving and
 // deleting signees. The server adds them to the cup's list of boats too.
-import { computed, ref } from "vue";
+import { computed, ref, watch } from "vue";
 import { useMainStore } from "@/store";
 import CompetitionService from "@/services/CompetitionService";
 import ResultService from "@/services/ResultService";
 import CupService from "@/services/CupService";
-import { nextBoatNumber, signeeSaveError, teamNames } from "@/utils/signees";
+import {
+  newBoatId,
+  nextBoatNumber,
+  signeeSaveError,
+  signingDetails,
+  teamNames,
+} from "@/utils/signees";
+import { useOutbox } from "@/composables/useOutbox";
 import { toast } from "@/composables/useToast";
 
 export function useSigning() {
   const store = useMainStore();
+  const outbox = useOutbox();
 
   const refreshing = ref(false);
   const saving = ref(false);
@@ -40,14 +48,16 @@ export function useSigning() {
     if (!id) return;
     competitionId.value = id;
     if (!quiet) refreshing.value = true;
-    const writesBefore = writes;
+    const before = writes + outbox.changes.value;
     try {
       const comp = await CompetitionService.getById(id);
       const results = await ResultService.list({
         competition_id: comp._id,
       });
-      if (quiet && (writes !== writesBefore || saving.value)) return false;
+      if (quiet && (writes + outbox.changes.value !== before || saving.value))
+        return false;
       comp.signees = results;
+      outbox.showSignings(results, comp._id);
       store.refreshCompetition(comp);
       cup.value = comp.isCupCompetition
         ? await CupService.getById(comp.cup_id)
@@ -65,6 +75,9 @@ export function useSigning() {
     if (!competitionId.value) return Promise.resolve();
     return load(competitionId.value, { quiet: true });
   }
+
+  // a waiting boat got through, or didn't: show what is saved now
+  watch(outbox.changes, refresh);
 
   const nextNumber = () => nextBoatNumber(signees.value);
 
@@ -84,45 +97,43 @@ export function useSigning() {
   }
 
   /**
-   * Insert a new signee, or update `existing` with the given details. An
-   * update sends only the signing details (`$set`), so it never overwrites
-   * a catch weighed on another laptop.
-   * @returns {Promise<{ signee?: object, error?: string }>} the saved
-   *   signee, or the translation key of the error
+   * Insert a new signee, or update `existing` with the given details. Only
+   * the signing details are sent, so a catch weighed on another laptop stays.
+   * Without a connection the boat waits, and is shown as if it were saved.
+   * @returns {Promise<{ ok?: boolean, queued?: boolean, conflict?: boolean, error?: string }>}
+   *   error: a translation key
    */
   async function saveSignee(details, existing = null) {
     const comp = competition.value;
     saving.value = true;
-    let signee;
+    let answer;
     try {
-      if (existing) {
-        await ResultService.updateValues(existing._id, { $set: details });
-        signee = { ...existing, ...details };
-        store.replaceSignee(signee);
-      } else {
-        signee = {
-          returned: false,
-          ...details,
-          competition_id: comp._id,
-        };
-        const created = await ResultService.insertResults([signee]);
-        signee._id = created._id;
-        store.addSignee(signee);
-      }
-      writes++;
-    } catch (err) {
-      console.error(err.response?.data?.error || err.message);
-      const error = signeeSaveError(err);
-      // someone else took the number, or finished the competition: show it
-      if (["errors.number-used", "lock.refused"].includes(error)) {
-        saving.value = false;
-        await load(comp._id, { quiet: true });
-      }
-      return { error };
+      answer = await outbox.submitSigning({
+        user_id: store.user?._id,
+        competition_id: comp._id,
+        boat_id: existing?._id ?? newBoatId(),
+        details,
+        known: existing ? signingDetails(existing) : undefined,
+      });
     } finally {
       saving.value = false;
     }
-    return { signee };
+    if (answer.error) {
+      const error = signeeSaveError(answer.error);
+      // someone else took the number, or finished the competition: show it
+      if (["errors.number-used", "lock.refused"].includes(error)) {
+        await load(comp._id, { quiet: true });
+      }
+      return { error };
+    }
+    writes++;
+    if (answer.conflict) {
+      store.replaceSignee(answer.conflict.theirs);
+      return { conflict: true };
+    }
+    if (answer.saved) store.replaceSignee(answer.saved.result);
+    else outbox.showSignings(comp.signees, comp._id);
+    return { ok: true, queued: !!answer.queued };
   }
 
   /**
@@ -154,10 +165,20 @@ export function useSigning() {
     return { count: rows.length };
   }
 
+  /**
+   * Deletes a boat. A new one that is still waiting for the connection is
+   * deleted at once; for others the server is needed.
+   */
   async function deleteSignee(signee) {
+    if (outbox.removeNewBoat(signee._id)) {
+      store.removeSignee(signee);
+      writes++;
+      return true;
+    }
     saving.value = true;
     try {
       await ResultService.deleteResult(signee._id);
+      outbox.forgetBoat(signee._id);
       store.removeSignee(signee);
       writes++;
       return true;

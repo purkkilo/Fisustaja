@@ -36,13 +36,15 @@ function repeatedBoatNumber(boatNumbers) {
 
 const isDuplicateKeyError = (err) => err?.code === 11000;
 
-function failTaken(res, boatNumber) {
+/** A 409; `holder` is the boat that has the number, for who asked. */
+function failTaken(res, boatNumber, holder) {
   const n = hasNumber(boatNumber) ? Number(boatNumber) : null;
   return res.status(409).json({
     success: false,
     error: n === null ? "Boat number taken" : `Boat number ${n} is taken`,
     code: BOAT_NUMBER_TAKEN,
     boat_number: n,
+    ...(holder && { result: holder }),
   });
 }
 

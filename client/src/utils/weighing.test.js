@@ -1,11 +1,30 @@
 import { describe, expect, it } from "vitest";
 import {
   boatToOpen,
+  changedWeights,
   crewFound,
   filterBoats,
   typedCatch,
   undoWeighing,
 } from "./weighing";
+
+describe("changedWeights", () => {
+  it("lists the species that differ, also one missing from a catch", () => {
+    const fishes = ["Hauki", "Kuha", "Ahven"].map((name, id) => ({ id, name }));
+    const mine = [
+      { id: 0, weights: 500 },
+      { id: 1, weights: 900 },
+    ];
+    const theirs = [
+      { id: 0, weights: "500" },
+      { id: 2, weights: 70 },
+    ];
+    expect(changedWeights(mine, theirs, { fishes })).toEqual([
+      { name: "Kuha", grams: [900, 0] },
+      { name: "Ahven", grams: [0, 70] },
+    ]);
+  });
+});
 
 describe("typedCatch", () => {
   it("sends whole grams and leaves empty species out", () => {
