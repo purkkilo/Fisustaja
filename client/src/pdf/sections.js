@@ -82,8 +82,9 @@ export function rowsNormalFishes(normal_weights, competition) {
   return normal_weights.map((b) => {
     const row = [placeText(b.placement), `(${b.boat_number})`, b.captain_name];
     competition.fishes.forEach((f) => {
-      const fish = b.fishes.find((item) => item.id === f.id);
-      row.push(fish ? formatNumber(fish.weights) : "-");
+      const { weights } = b.fishes.find((item) => item.id === f.id) ?? {};
+      // "-" when the boat didn't catch the species (useCompetitionResults)
+      row.push(Number.isFinite(Number(weights)) ? formatNumber(weights) : "-");
     });
     row.push(formatNumber(b.total_points));
     return row;

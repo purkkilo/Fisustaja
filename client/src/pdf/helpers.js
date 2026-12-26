@@ -2,8 +2,8 @@ import { jsPDF } from "jspdf";
 import { applyPlugin } from "jspdf-autotable";
 import { fitTable } from "./fitTable";
 import { getPdfInkSaver, setPdfInkSaver } from "../utils/pdfPreferences";
-import spaceRegularUrl from "./fonts/SpaceGrotesk-Regular.ttf?url";
-import spaceBoldUrl from "./fonts/SpaceGrotesk-Bold.ttf?url";
+import regularUrl from "./fonts/Barlow-Regular.ttf?url";
+import boldUrl from "./fonts/Barlow-Bold.ttf?url";
 
 applyPlugin(jsPDF);
 
@@ -22,7 +22,7 @@ export const PDF = {
   black: [20, 20, 20],
   marginX: 14,
   headerH: 36,
-  font: "SpaceGrotesk",
+  font: "Barlow",
 };
 
 const COLOR_THEME = {
@@ -89,8 +89,8 @@ async function loadFonts() {
   if (!fontsReady) {
     fontsReady = (async () => {
       const [regular, bold] = await Promise.all([
-        fetch(spaceRegularUrl).then((r) => r.arrayBuffer()),
-        fetch(spaceBoldUrl).then((r) => r.arrayBuffer()),
+        fetch(regularUrl).then((r) => r.arrayBuffer()),
+        fetch(boldUrl).then((r) => r.arrayBuffer()),
       ]);
       return {
         regular: arrayBufferToBase64(regular),
@@ -102,10 +102,10 @@ async function loadFonts() {
 }
 
 function registerFonts(doc, { regular, bold }) {
-  doc.addFileToVFS("SpaceGrotesk-Regular.ttf", regular);
-  doc.addFont("SpaceGrotesk-Regular.ttf", PDF.font, "normal");
-  doc.addFileToVFS("SpaceGrotesk-Bold.ttf", bold);
-  doc.addFont("SpaceGrotesk-Bold.ttf", PDF.font, "bold");
+  doc.addFileToVFS("Barlow-Regular.ttf", regular);
+  doc.addFont("Barlow-Regular.ttf", PDF.font, "normal");
+  doc.addFileToVFS("Barlow-Bold.ttf", bold);
+  doc.addFont("Barlow-Bold.ttf", PDF.font, "bold");
   doc.setFont(PDF.font, "normal");
 }
 
@@ -158,6 +158,12 @@ function looksNumeric(value) {
   if (!s || s === "-") return false;
   return /^-?\d+(\.\d+)?%?$/.test(s) || /^\(\d+\)$/.test(s);
 }
+
+/** "38 502" with a wider gap: the font's space is too narrow in numbers. */
+const wideNumbers = (text) =>
+  typeof text === "string"
+    ? text.replace(/(?<=\d)\u00a0(?=\d)/g, "$&$&")
+    : text;
 
 function tableDefaults(headRow = []) {
   const theme = activeTheme;
@@ -350,7 +356,7 @@ export function addStatTiles(doc, tiles, y) {
     doc.text(doc.splitTextToSize(String(tile.label), w - 8)[0], x + 4, y + 6.5);
 
     doc.setFontSize(17);
-    const value = String(tile.value);
+    const value = wideNumbers(String(tile.value));
     doc.text(value, x + 4, y + 15.5);
     if (tile.unit) {
       const valueW = doc.getTextWidth(value);
@@ -432,7 +438,8 @@ function fittedStyles(doc, { head, body = [] }, defaults) {
  * autoTable with active theme defaults + smart column alignment. Long names
  * wrap, and a wide table gets smaller text to stay on the page.
  */
-export function addAutoTable(doc, options = {}) {
+export function addAutoTable(doc, { body = [], ...given } = {}) {
+  const options = { ...given, body: body.map((row) => row.map(wideNumbers)) };
   const headRow = options.head?.[0] || [];
   const defaults = tableDefaults(headRow);
   const fitted = fittedStyles(doc, options, defaults);

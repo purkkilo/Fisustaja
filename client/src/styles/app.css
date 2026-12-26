@@ -4,7 +4,10 @@
 */
 :root {
   --fs-font: "Inter", system-ui, -apple-system, "Segoe UI", sans-serif;
-  --fs-display: "Space Grotesk", "Inter", system-ui, sans-serif;
+  --fs-display: "Barlow", "Inter", system-ui, sans-serif;
+  /* Vuetify's own text classes: Roboto without these */
+  --v-font-body: var(--fs-font);
+  --v-font-heading: var(--fs-display);
 }
 
 html,
@@ -34,6 +37,7 @@ body {
   font-family: var(--fs-display);
   font-weight: 700;
   letter-spacing: 0;
+  word-spacing: 0.05em; /* "11 685": the font's space is narrow */
 }
 
 .fs-num {

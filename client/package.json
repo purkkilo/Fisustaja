@@ -19,7 +19,7 @@
   },
   "dependencies": {
     "@fontsource-variable/inter": "^6.0.0",
-    "@fontsource-variable/space-grotesk": "^5.3.1",
+    "@fontsource/barlow": "^6.0.0",
     "@mdi/font": "^7.4.47",
     "axios": "^1.21.0",
     "chart.js": "^4.6.4",

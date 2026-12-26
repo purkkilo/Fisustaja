@@ -12,6 +12,7 @@ import { addAutoTable, addSectionTitle, addTitle } from "./helpers";
 import {
   biggestOfSpecies,
   columnsTeam,
+  rowsNormalFishes,
   rowsNormalPoints,
   rowsTeam,
   tableWriter,
@@ -32,6 +33,23 @@ describe("PDF rows", () => {
   it("leaves the placement of a boat on the water empty", () => {
     const boat = { boat_number: 4, placement: null, total_points: 0 };
     expect(rowsNormalPoints([boat], {})[0][0]).toBe("–");
+  });
+
+  it("prints a dash for a species the boat didn't catch", () => {
+    const boat = {
+      placement: 1,
+      boat_number: 4,
+      captain_name: "Matti",
+      total_points: 500,
+      fishes: [
+        { id: 0, weights: 500 },
+        { id: 1, weights: "-" },
+      ],
+    };
+    const fishes = [{ id: 0 }, { id: 1 }, { id: 2 }];
+    expect(rowsNormalFishes([boat], { fishes })).toEqual([
+      ["1.", "(4)", "Matti", "500", "-", "-", "500"],
+    ]);
   });
 
   it("works out one species without touching the tables on screen", () => {
