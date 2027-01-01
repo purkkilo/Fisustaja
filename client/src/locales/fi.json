@@ -750,6 +750,19 @@
     "total-kg": "kg kalaa yhteensä",
     "heaviest": "suurin kala: {fish}, vene {boat}"
   },
+  "profile": {
+    "title": "Profiili",
+    "look": "Ulkoasu",
+    "look-help": "Kieli ja teema muistetaan tällä laitteella.",
+    "language": "Kieli",
+    "theme": "Teema",
+    "light": "Vaalea",
+    "dark": "Tumma",
+    "account": "Tunnus",
+    "password-help": "Vaihto kirjaa ulos muut laitteesi.",
+    "this-device": "Tämä laite",
+    "logout-help": "Muut laitteesi pysyvät kirjautuneina."
+  },
   "password-dialog": {
     "title": "Vaihda salasana",
     "title-other": "Uusi salasana: {name}",

@@ -19,19 +19,24 @@ export function usePreferences() {
     );
   }
 
-  function toggleLocale() {
-    locale.value = locale.value === "en" ? "fi" : "en";
+  function setLocale(lang) {
+    locale.value = lang;
     save();
   }
 
-  function toggleDark() {
-    store.isDark = !store.isDark;
+  function setDark(isDark) {
+    store.isDark = isDark;
     save();
   }
+
+  const toggleLocale = () => setLocale(locale.value === "en" ? "fi" : "en");
+  const toggleDark = () => setDark(!store.isDark);
 
   return {
     locale,
     isDark: computed(() => store.isDark),
+    setLocale,
+    setDark,
     toggleLocale,
     toggleDark,
   };

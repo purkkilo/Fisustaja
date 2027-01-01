@@ -28,6 +28,11 @@ test("an account from adding it to removing it", async ({ page, browser }) => {
   await login(userPage, user);
 
   await test.step("the user changes the password", async () => {
+    await userPage.getByRole("link", { name: "kalle Käyttäjä" }).click();
+    await expect(
+      userPage.getByRole("heading", { name: "kalle", level: 1 }),
+    ).toBeVisible();
+    await expect(userPage.getByText("kalle@example.com")).toBeVisible();
     await userPage.getByRole("button", { name: "Vaihda salasana" }).click();
     const dialog = userPage.getByRole("dialog");
     const change = dialog.getByRole("button", { name: "Vaihda salasana" });
@@ -45,7 +50,7 @@ test("an account from adding it to removing it", async ({ page, browser }) => {
     await expect(userPage.getByText("Salasana vaihdettu")).toBeVisible();
     // still logged in here
     await userPage.reload();
-    await expect(userPage).toHaveURL(/dashboard/);
+    await expect(userPage).toHaveURL(/profile/);
   });
 
   const openMenu = async () => {
@@ -69,6 +74,20 @@ test("an account from adding it to removing it", async ({ page, browser }) => {
     ).toBeVisible();
 
     await userPage.reload();
+    await userPage.waitForURL("**/login?**");
+    await login(userPage, { ...user, password: "third-password" });
+  });
+
+  await test.step("the user logs out on the profile page", async () => {
+    await userPage.goto("/profile");
+    await userPage
+      .getByRole("main")
+      .getByRole("button", { name: "Kirjaudu ulos" })
+      .click();
+    await expect(
+      userPage.getByRole("banner").getByRole("link", { name: "Kirjaudu" }),
+    ).toBeVisible();
+    await userPage.goto("/profile");
     await userPage.waitForURL("**/login?**");
     await login(userPage, { ...user, password: "third-password" });
   });

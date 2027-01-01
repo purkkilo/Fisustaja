@@ -90,6 +90,15 @@ const routes = [
     },
   },
   {
+    path: "/profile",
+    name: "profile",
+    component: () => import("../views/Profile.vue"),
+    meta: {
+      title: "profile.title",
+      requiresAuth: true,
+    },
+  },
+  {
     path: "/admin",
     name: "admin",
     component: () => import("../views/Admin.vue"),

@@ -47,47 +47,27 @@
     </v-list>
 
     <template #append>
-      <div class="fs-sidebar__user">
-        <v-avatar color="signing" size="38" class="font-weight-bold">{{
-          initials
-        }}</v-avatar>
-        <div class="fs-sidebar__text fs-sidebar__who">
+      <router-link to="/profile" class="fs-sidebar__user">
+        <UserAvatar :name="store.user?.name" />
+        <span class="fs-sidebar__text fs-sidebar__who">
           <span class="font-weight-bold">{{ store.user?.name }}</span>
-          <span class="fs-sidebar__role">{{
-            store.isAdmin ? $t("shell.admin-role") : $t("shell.user-role")
-          }}</span>
-        </div>
-      </div>
-      <!-- not in a menu: the narrow bar closes when the mouse leaves it -->
-      <div class="fs-sidebar__password fs-sidebar__text">
-        <v-btn
-          variant="text"
-          size="small"
-          prepend-icon="mdi-lock-reset"
-          @click="passwordOpen = true"
-          >{{ $t("password-dialog.title") }}</v-btn
-        >
-      </div>
-      <div class="fs-sidebar__actions fs-sidebar__text">
-        <v-btn
-          variant="outlined"
-          size="small"
-          :aria-label="`${locale.toUpperCase()}: ${$t('shell.language')}`"
-          @click="toggleLocale"
-          >{{ locale.toUpperCase() }}</v-btn
-        >
-        <v-btn
-          variant="outlined"
-          size="small"
-          :icon="isDark ? 'mdi-weather-sunny' : 'mdi-weather-night'"
-          :aria-label="
-            isDark ? $t('shell.theme-light') : $t('shell.theme-dark')
-          "
-          @click="toggleDark"
+          <span class="fs-sidebar__role">{{ role }}</span>
+        </span>
+        <v-icon
+          icon="mdi-chevron-right"
+          size="22"
+          class="fs-sidebar__text fs-sidebar__chevron"
         />
+        <!-- where it leads; in the narrow bar this is its whole name -->
+        <span class="d-sr-only">{{ $t("profile.title") }}</span>
+      </router-link>
+      <!-- logging out is here too: the weighing computer is shared -->
+      <div class="fs-sidebar__actions fs-sidebar__text">
+        <PreferenceButtons />
         <v-btn
-          variant="text"
-          size="small"
+          variant="outlined"
+          height="40"
+          class="fs-sidebar__logout"
           prepend-icon="mdi-logout"
           @click="logout"
           >{{ $t("shell.logout") }}</v-btn
@@ -95,21 +75,18 @@
       </div>
     </template>
   </v-navigation-drawer>
-  <!-- outside the sidebar, which is always dark -->
-  <PasswordDialog v-model="passwordOpen" />
 </template>
 
 <script setup>
-import { computed, ref, watch } from "vue";
+import { computed, watch } from "vue";
 import { useDisplay } from "vuetify";
 import { useI18n } from "vue-i18n";
-import { useRoute, useRouter } from "vue-router";
+import { useRoute } from "vue-router";
 import { useMainStore } from "@/store";
-import { usePreferences } from "@/composables/usePreferences";
-import UserService from "@/services/UserService";
-import PasswordDialog from "../account/PasswordDialog.vue";
+import { useLogout } from "@/composables/useLogout";
+import UserAvatar from "../account/UserAvatar.vue";
 import FishLogo from "./FishLogo.vue";
-import { toast } from "@/composables/useToast";
+import PreferenceButtons from "./PreferenceButtons.vue";
 import { competitionPath, cupPath } from "@/utils/routes";
 
 const open = defineModel({ type: Boolean, default: true });
@@ -120,25 +97,17 @@ const props = defineProps({
 
 const store = useMainStore();
 const route = useRoute();
-const router = useRouter();
 const { t } = useI18n();
 const { mdAndUp } = useDisplay();
-const { locale, isDark, toggleLocale, toggleDark } = usePreferences();
-
-const passwordOpen = ref(false);
+const logout = useLogout();
 
 const railed = computed(() => props.rail && mdAndUp.value);
 
 // a drawer on phones, always open on laptops
 watch(mdAndUp, (wide) => (open.value = wide), { immediate: true });
 
-const initials = computed(() =>
-  (store.user?.name || "?")
-    .split(/\s+/)
-    .map((part) => part[0])
-    .join("")
-    .slice(0, 2)
-    .toUpperCase(),
+const role = computed(() =>
+  store.isAdmin ? t("shell.admin-role") : t("shell.user-role"),
 );
 
 const sections = computed(() => {
@@ -233,14 +202,6 @@ const sections = computed(() => {
   }
   return list;
 });
-
-async function logout() {
-  // leave the page first: with unsaved changes the user may still stay
-  if (route.path !== "/" && (await router.push({ path: "/" }))) return;
-  await UserService.logoutUser();
-  store.clearSession();
-  toast.success("notification.logout-success");
-}
 </script>
 
 <style scoped>
@@ -285,26 +246,48 @@ async function logout() {
   padding: 10px;
   border-radius: 12px;
   background: #183b52;
+  color: #ffffff;
+  text-decoration: none;
   white-space: nowrap;
+}
+.fs-sidebar__user:hover {
+  background: #21495f;
+}
+.fs-sidebar__user.router-link-active {
+  box-shadow: inset 0 0 0 2px #ffffff;
+}
+.fs-sidebar__user:focus-visible {
+  outline: 3px solid #5aa7d6;
+  outline-offset: 2px;
 }
 .fs-sidebar__who {
   display: flex;
   flex-direction: column;
+  flex: 1;
   min-width: 0;
-  color: #ffffff;
+}
+.fs-sidebar__who > span {
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.fs-sidebar__chevron {
+  color: #a9becb;
 }
 .fs-sidebar__role {
   font-size: 13px;
   color: #a9becb;
-}
-.fs-sidebar__password {
-  padding: 0 12px 8px;
 }
 .fs-sidebar__actions {
   display: flex;
   align-items: center;
   gap: 8px;
   padding: 0 12px 16px;
+}
+.fs-sidebar__logout {
+  flex: 1;
+  min-width: 0;
+  padding-inline: 8px;
+  font-size: 14px;
 }
 /* collapsed rail: icons only */
 .v-navigation-drawer--rail:not(.v-navigation-drawer--is-hovering)

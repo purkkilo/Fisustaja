@@ -38,45 +38,30 @@
         >{{ $t("shell.public-names") }}</v-btn
       >
     </template>
-    <v-btn
-      variant="outlined"
-      size="small"
-      class="mx-1 mx-sm-2 fs-topbar__lang"
-      :aria-label="`${locale.toUpperCase()}: ${$t('shell.language')}`"
-      @click="toggleLocale"
-      >{{ locale.toUpperCase() }}</v-btn
-    >
-    <!-- signed in it is in the menu -->
-    <v-btn
-      v-if="!loggedIn"
-      variant="outlined"
-      size="small"
-      class="mr-1 mr-sm-2"
-      :icon="isDark ? 'mdi-weather-sunny' : 'mdi-weather-night'"
-      :aria-label="isDark ? $t('shell.theme-light') : $t('shell.theme-dark')"
-      @click="toggleDark"
-    />
-    <v-btn
-      v-if="!loggedIn"
-      to="/login"
-      color="amber"
-      variant="flat"
-      class="mr-2 mr-sm-3 px-3 px-sm-4"
-      :prepend-icon="smAndUp ? 'mdi-login' : undefined"
-      >{{ $t("nav.login") }}</v-btn
-    >
+    <!-- signed in these are in the menu -->
+    <div v-if="!loggedIn" class="fs-topbar__actions">
+      <PreferenceButtons />
+      <v-btn
+        to="/login"
+        color="amber"
+        variant="flat"
+        height="40"
+        class="px-3 px-sm-4"
+        :prepend-icon="smAndUp ? 'mdi-login' : undefined"
+        >{{ $t("nav.login") }}</v-btn
+      >
+    </div>
   </v-app-bar>
 </template>
 
 <script setup>
 import { useDisplay } from "vuetify";
-import { usePreferences } from "@/composables/usePreferences";
 import FishLogo from "./FishLogo.vue";
+import PreferenceButtons from "./PreferenceButtons.vue";
 
 defineProps({ loggedIn: Boolean });
 const emit = defineEmits(["menu"]);
 const { smAndUp, mdAndUp } = useDisplay();
-const { locale, isDark, toggleLocale, toggleDark } = usePreferences();
 </script>
 
 <style scoped>
@@ -88,8 +73,10 @@ const { locale, isDark, toggleLocale, toggleDark } = usePreferences();
   text-decoration: none;
   font-size: 20px;
 }
-.fs-topbar__lang {
-  min-width: 40px;
-  padding-inline: 10px;
+.fs-topbar__actions {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding-inline: 8px 12px;
 }
 </style>

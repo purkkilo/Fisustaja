@@ -62,6 +62,7 @@ for (const isDark of [false, true]) {
     );
     const urls = [
       "/dashboard",
+      "/profile",
       "/admin",
       "/register",
       "/register-comp",
@@ -335,6 +336,20 @@ test("the app works with the keyboard", async ({ page, context }) => {
     await page.goto("/dashboard");
     await page.getByRole("button", { name: "Vaihda kieli" }).click();
     await expect(page.locator("html")).toHaveAttribute("lang", "en");
+  });
+
+  await test.step("the profile has the language, theme and password", async () => {
+    await page.getByRole("link", { name: /Profile$/ }).press("Enter");
+    const choice = (name) => page.getByRole("button", { name, exact: true });
+    await expect(choice("English")).toHaveAttribute("aria-pressed", "true");
+    await choice("Dark").press("Enter");
+    await choice("Suomi").press("Enter");
+    await expect(page.locator("html")).toHaveAttribute("lang", "fi");
+    // remembered
+    await page.reload();
+    await expect(choice("Tumma")).toHaveAttribute("aria-pressed", "true");
+    await choice("Vaalea").press("Enter");
+    await choice("English").press("Enter");
     await page.getByRole("button", { name: "Change password" }).click();
     await expect(
       page.getByRole("dialog", { name: "Change password" }),

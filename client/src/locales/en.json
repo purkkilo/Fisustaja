@@ -750,6 +750,19 @@
     "total-kg": "kg of fish in total",
     "heaviest": "biggest fish: {fish}, boat {boat}"
   },
+  "profile": {
+    "title": "Profile",
+    "look": "Appearance",
+    "look-help": "The language and the theme are remembered on this device.",
+    "language": "Language",
+    "theme": "Theme",
+    "light": "Light",
+    "dark": "Dark",
+    "account": "Account",
+    "password-help": "Changing it logs out your other devices.",
+    "this-device": "This device",
+    "logout-help": "Your other devices stay logged in."
+  },
   "password-dialog": {
     "title": "Change password",
     "title-other": "New password: {name}",
