@@ -65,6 +65,65 @@ const MISSING_FISHES = {
     { boat_number: 2, name: "Hauki", weight: 6210 },
   ],
 };
+// Biggest fishes the published file doesn't list, but its table proves: the
+// only fish of a boat that caught one ("kpl"), heavier than any other boat's
+// whole catch, or a weight in a column of big fishes ("+5kg") that is too
+// small to be two of them. The competition's remark tells they are deduced.
+const DEDUCED_FISHES = {
+  "2014 Akankivi-uistelu": [{ boat_number: 52, name: "Hauki", weight: 7585 }],
+  "2015 Linnanveto": [
+    { boat_number: 2, name: "Hauki", weight: 7185 },
+    { boat_number: 3, name: "Kuha", weight: 4030 },
+  ],
+  "2016 Akankivi-uistelu": [{ boat_number: 50, name: "Kuha", weight: 7440 }],
+  "2016 Linnanveto": [{ boat_number: 23, name: "Kuha", weight: 3565 }],
+  "2017 Akankivi-uistelu": [{ boat_number: 3, name: "Hauki", weight: 7955 }],
+  "2018 Akankivi-uistelu": [{ boat_number: 28, name: "Hauki", weight: 8870 }],
+  "2019 Akankivi-uistelu": [{ boat_number: 60, name: "Hauki", weight: 6715 }],
+  "2020 Akankivi-uistelu": [{ boat_number: 8, name: "Hauki", weight: 5220 }],
+  "2021 Akankivi-uistelu": [{ boat_number: 28, name: "Hauki", weight: 6875 }],
+  "2022 Akankivi-uistelu": [{ boat_number: 5, name: "Hauki", weight: 9610 }],
+  "2023 Akankivi-uistelu": [{ boat_number: 11, name: "Hauki", weight: 6740 }],
+  "2025 Akankivi-uistelu": [
+    { boat_number: 3, name: "Hauki", weight: 6595 },
+    { boat_number: 42, name: "Ahven", weight: 1050 },
+  ],
+  "2025 Puruveden syysuistelu I": [
+    { boat_number: 8, name: "Ahven/Kuha", weight: 2660 },
+  ],
+  "2025 Puruveden syysuistelu II": [
+    { boat_number: 31, name: "Lohikalat", weight: 4190 },
+    { boat_number: 53, name: "Ahven/Kuha", weight: 940 },
+  ],
+  "2026 Akankivi-uistelu": [
+    { boat_number: 22, name: "Hauki", weight: 9860 },
+    { boat_number: 3, name: "Ahven", weight: 1120 },
+  ],
+  "2026 Puruveden syysuistelu I": [
+    { boat_number: 71, name: "Lohikalat", weight: 4070 },
+    { boat_number: 44, name: "Ahven/Kuha", weight: 1740 },
+  ],
+  "2026 Puruveden syysuistelu II": [
+    { boat_number: 72, name: "Lohikalat", weight: 2370 },
+  ],
+};
+
+/** The remark about the deduced fishes that are there, or about to be. */
+function deducedNote(key, fishes) {
+  const names = (DEDUCED_FISHES[key] ?? [])
+    .filter((d) => {
+      const typed = fishes.filter((f) => f.name === d.name);
+      return typed.every(
+        (f) => f.boat_number === d.boat_number && Number(f.weight) === d.weight,
+      );
+    })
+    .map((d) => d.name);
+  if (!names.length) return undefined;
+  return names.length === 1
+    ? `Suurin kala (${names[0]}) on päätelty tulostaulukosta. Lähde ei kerro sitä erikseen.`
+    : `Suurimmat kalat (${names.join(", ")}) on päätelty tulostaulukosta. Lähde ei kerro niitä erikseen.`;
+}
+
 // biggest fishes typed in for trying the app out, and the published ones
 const TOO_SMALL = 100; // grams
 const FISHES = {
@@ -102,6 +161,10 @@ function fishChanges(competition, key, fishes, boats) {
         !fishes.some(
           (f) => f.boat_number === m.boat_number && f.name === m.name,
         ),
+    ),
+    // somebody knows better: any fish of the species that was typed in
+    ...(DEDUCED_FISHES[key] ?? []).filter(
+      (d) => !fishes.some((f) => f.name === d.name),
     ),
   ];
   if (!right.length) return null;
@@ -143,15 +206,17 @@ async function plan() {
     const boats = ADDED_BOATS[key]
       ? (await models.results.find(own, "boat_number").lean()).length
       : 0;
-    const set = missingSource(c, file, noteFor(key, boats));
+    const fishes = await models.fishes.find(own).lean();
+    const note = noteFor(key, boats) ?? deducedNote(key, fishes);
+    const set = missingSource(c, file, note);
     if (Object.keys(set).length)
       found.sources.push({ collection: "competitions", id: c._id, key, set });
 
-    if (!FISHES[key] && !MISSING_FISHES[key]) continue;
+    if (!FISHES[key] && !MISSING_FISHES[key] && !DEDUCED_FISHES[key]) continue;
     const change = fishChanges(
       c,
       key,
-      await models.fishes.find(own).lean(),
+      fishes,
       await models.results.find(own).lean(),
     );
     if (change) found.fishes.push({ key, ...change });

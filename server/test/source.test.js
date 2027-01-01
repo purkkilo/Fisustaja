@@ -228,7 +228,7 @@ test("the command tells how many boats the file doesn't have", async () => {
   add("Kerimäki-uistelu", 2017, 34);
   // a boat was removed by hand: the numbers don't hold
   add("Akankivi-uistelu", 2013, 55);
-  add("Linnanveto", 2016, 31);
+  add("Linnanveto", 2018, 31);
   await run();
   const [, two, one, changed, none] = models.Competition.all().map(
     (c) => c.source_note,
@@ -261,5 +261,46 @@ test("the command adds published biggest fishes that are missing", async () => {
     [2, "Kippari 2", "Hauki", 7000],
     [2, "Kippari 2", "Kuha", 2280],
   ]);
+  assert.equal((await run()).changed, false);
+});
+
+test("the command adds fishes deduced from the table, and says so", async () => {
+  const add = (year, boats) => {
+    const { _id } = models.Competition.add({
+      name: "Linnanveto",
+      user_id: ids.leena,
+      start_date: new Date(`${year}-08-12T06:00:00Z`),
+      fishes: [
+        { id: 1, name: "Hauki", multiplier: 1 },
+        { id: 3, name: "Kuha", multiplier: 3 },
+      ],
+    });
+    for (const boat_number of boats)
+      models.Result.add({
+        competition_id: _id,
+        boat_number,
+        captain_name: `Kippari ${boat_number}`,
+        fishes: [],
+      });
+    return _id;
+  };
+  add(2015, [2, 3]);
+  // the organizer knows the biggest one: nothing is added to it
+  const known = { boat_number: 9, captain_name: "Kippari 9", fish_id: 3 };
+  models.Fish.add({
+    ...known,
+    competition_id: add(2016, [9, 23]),
+    name: "Kuha",
+    weight: 3600,
+  });
+  await run();
+  assert.deepEqual(biggest(), [
+    [9, "Kippari 9", "Kuha", 3600],
+    [2, "Kippari 2", "Hauki", 7185],
+    [3, "Kippari 3", "Kuha", 4030],
+  ]);
+  const [, deduced, typed] = models.Competition.all();
+  assert.match(deduced.source_note, /\(Hauki, Kuha\) on päätelty/);
+  assert.equal(typed.source_note, undefined);
   assert.equal((await run()).changed, false);
 });
