@@ -366,6 +366,27 @@ test("a missing place comes from the captain's other results", () => {
   );
 });
 
+test("two captains with the same name keep their own places", () => {
+  const second = "comp-2013-02";
+  const plan = build({
+    competitions: [
+      competition(ID, "Kerimäki-uistelu"),
+      competition(second, "Linnanveto"),
+    ],
+    results: [
+      boat(ID, 1, "Matti Virtanen", 1),
+      boat(ID, 2, "Matti Virtanen", 1, { locality: "Imatra" }),
+      boat(second, 1, "Matti Virtanen", 1, { locality: "" }),
+      boat(second, 2, "Matti Virtanen", 1, { locality: "" }),
+      boat(second, 3, "Matti Virtanen", 1, { locality: "" }),
+    ],
+  });
+  assert.deepEqual(
+    plan.results.map((r) => r.locality),
+    ["Kitee", "Imatra", "Kitee", "Imatra", "-"],
+  );
+});
+
 test("the same data always gets the same ids", () => {
   const ids = (plan) => plan.results.map((r) => r._id);
   assert.deepEqual(ids(build()), ids(build()));
@@ -422,5 +443,103 @@ test("the app's own cup keeps its boats and gets the new ones", () => {
   assert.deepEqual(
     change.after.signees.map((s) => s.captain_name),
     ["Matti Virtanen", "Liisa Koski"],
+  );
+});
+
+test("mistakes of the printed cup table can be corrected", () => {
+  const cupTables = [
+    row(9, "Virtanen Matti Kitee", { [ID]: 35 }, 35),
+    row(9, "Koski Liisa Kitee", { [ID]: 5 }, 5),
+    row(7, "Niemi Olli Kitee", { [ID]: 5 }, 10),
+    row(7, "Niemi Olli Kitee", { [ID]: 5 }, 5),
+  ];
+  const results = [boat(ID, 4, "Virtanen Matti", 5000)];
+  const boats = (corrections) =>
+    build({ results, cupTables, corrections })
+      .results.map((r) => `${r.boat_number} ${r.captain_name}`)
+      .sort();
+  assert.deepEqual(boats({}), [
+    "107 Olli Niemi",
+    "109 Liisa Koski",
+    "7 Olli Niemi",
+    "9 Matti Virtanen",
+  ]);
+  const cupRows = [
+    { year: 2013, number: 9, total: 35, right: 4 },
+    { year: 2013, number: 7, total: 5, twice: true },
+  ];
+  assert.deepEqual(boats({ cupRows }), [
+    "4 Matti Virtanen",
+    "7 Olli Niemi",
+    "9 Liisa Koski",
+  ]);
+});
+
+test("points that went to the wrong row of the cup table are corrected", () => {
+  const cupTables = [
+    row(1, "Virtanen Matti Kitee", { [ID]: 0 }, 20),
+    row(2, "Koski Liisa Kitee", { [ID]: 10 }, 30),
+  ];
+  const cupRows = [
+    { year: 2013, number: 1, total: 20, points: { [ID]: 10 } },
+    { year: 2013, number: 2, total: 30, points: { [ID]: 0 } },
+  ];
+  const plan = build({ cupTables, corrections: { cupRows } });
+  assert.deepEqual(
+    plan.tables.get(2013).map((r) => [r.boat_number, r.points[ID], r.total]),
+    [
+      [1, 10, 30],
+      [2, 0, 20],
+    ],
+  );
+});
+
+test("a biggest fish is kept when only total points were printed", () => {
+  const plan = build({
+    competitions: [competition(ID, "Pajari-uistelu", { fishes: [] })],
+    results: [boat(ID, 1, "Matti Virtanen", 0, { total_points: 4321 })],
+    fishes: [
+      {
+        competition_id: ID,
+        boat_number: null,
+        captain_name: "Matti Virtanen",
+        fish_id: null,
+        name: "Hauki",
+        weight: 3210,
+      },
+    ],
+  });
+  const [fish] = plan.fishes;
+  assert.deepEqual(
+    [fish.boat_number, fish.name, fish.weight],
+    [1, "Hauki", 3210],
+  );
+  assert.ok(!plan.competitions[0].fishes.some((f) => f.id === fish.fish_id));
+});
+
+test("a boat of the cup table alone can be corrected", () => {
+  const files = {
+    cupTables: [
+      row(1, "Virtanen Matti Kitee", { [ID]: 35 }, 35),
+      row(3, "Virtanen Anna-Matti Imatra", { [ID]: 5 }, 5),
+    ],
+  };
+  const added = (corrections) => {
+    const plan = build({ ...files, corrections });
+    const { captain_name, locality } = plan.results.find(
+      (r) => r.boat_number === 3,
+    );
+    const [signee] = [...plan.signees.values()][0].filter(
+      (s) => s.boat_number === 3,
+    );
+    assert.equal(signee.captain_name, captain_name);
+    return [captain_name, locality];
+  };
+  // taken for the captain who raced
+  assert.deepEqual(added({}), ["Matti Virtanen", "Kitee"]);
+  const right = { captain_name: "Anna-Matti Virtanen", locality: "Imatra" };
+  assert.deepEqual(
+    added({ addedBoats: [{ competition: ID, number: 3, ...right }] }),
+    ["Anna-Matti Virtanen", "Imatra"],
   );
 });

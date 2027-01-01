@@ -23,6 +23,48 @@ const NOTES = {
     "Lähteessä on vain suurimmat kalat. Varsinainen tulostiedosto puuttuu savokarjalacup.com-sivulta.",
 };
 
+// Boats that only the cup table has, with the points for taking part: they
+// came back without a catch. [boats in the published file, boats added], from
+// comparing the two name by name.
+const ADDED_BOATS = {
+  "2012 Pajari-uistelu": [23, 27],
+  "2012 Akankivi-uistelu": [28, 17],
+  "2012 Suur-Saimaan lohimestaruus": [36, 37],
+  "2012 Puruveden syysuistelu I": [19, 45],
+  "2013 Kerimäki-uistelu": [49, 1],
+  "2013 Akankivi-uistelu": [40, 16],
+  "2013 Puruveden syysuistelu I": [23, 49],
+  "2013 Pajari-uistelu": [52, 1],
+  "2015 Puruveden syysuistelu I": [23, 32],
+  "2016 Puruveden syysuistelu I": [30, 36],
+  "2017 Kerimäki-uistelu": [33, 1],
+  "2017 Linnanveto": [28, 2],
+  "2017 Puruveden syysuistelu I": [32, 17],
+  "2018 Puruveden syysuistelu I": [31, 26],
+  "2018 Puruveden syysuistelu II": [23, 21],
+  "2019 Puruveden syysuistelu II": [15, 15],
+};
+
+/** The remark of a competition that has `boats` boats, if it needs one. */
+function noteFor(key, boats) {
+  if (NOTES[key]) return NOTES[key];
+  const [listed, added] = ADDED_BOATS[key] ?? [];
+  // boats added or removed since: the numbers would be wrong
+  if (!added || listed + added !== boats) return undefined;
+  const more = added === 1 ? "yksi vene" : `${added} venettä`;
+  return `Lähteessä on ${listed} venettä. Lisäksi ${more} on lisätty cup-taulukon osallistumispisteiden perusteella ilman saalista.`;
+}
+
+// biggest fishes of the published results that were never typed in
+const MISSING_FISHES = {
+  "2020 Suur-Saimaan lohimestaruus": [
+    { boat_number: 6, name: "Lohikalat", weight: 2340 },
+  ],
+  "2023 Linnanveto": [
+    { boat_number: 2, name: "Kuha", weight: 2280 },
+    { boat_number: 2, name: "Hauki", weight: 6210 },
+  ],
+};
 // biggest fishes typed in for trying the app out, and the published ones
 const TOO_SMALL = 100; // grams
 const FISHES = {
@@ -46,13 +88,23 @@ function missingSource(doc, file, note) {
 }
 
 /**
- * The biggest fishes to delete and to add. Only when all of them are the
- * tiny made-up ones: corrected by hand, they are left alone.
+ * The biggest fishes to delete and to add. They are replaced only when all of
+ * them are the tiny made-up ones: corrected by hand, they are left alone.
  */
 function fishChanges(competition, key, fishes, boats) {
-  const right = FISHES[key];
-  if (!right || !fishes.length) return null;
-  if (fishes.some((f) => Number(f.weight) >= TOO_SMALL)) return null;
+  const madeUp =
+    fishes.length && fishes.every((f) => Number(f.weight) < TOO_SMALL);
+  const remove = FISHES[key] && madeUp ? fishes : [];
+  const right = [
+    ...(remove.length ? FISHES[key] : []),
+    ...(MISSING_FISHES[key] ?? []).filter(
+      (m) =>
+        !fishes.some(
+          (f) => f.boat_number === m.boat_number && f.name === m.name,
+        ),
+    ),
+  ];
+  if (!right.length) return null;
   const add = right.map(({ boat_number, name, weight }) => {
     const boat = boats.find((b) => b.boat_number === boat_number);
     const species = competition.fishes.find((f) => f.name === name);
@@ -67,7 +119,7 @@ function fishChanges(competition, key, fishes, boats) {
       cup_id: competition.cup_id,
     };
   });
-  return { remove: fishes, add };
+  return { remove, add };
 }
 
 /**
@@ -85,14 +137,17 @@ async function plan() {
     const year = yearOf(c.start_date);
     const key = `${year} ${kindOf(c.name)}`;
     if (c.cup_id) cupYears.set(c.cup_id, year);
+    const own = { competition_id: String(c._id) };
     const file = files[kindOf(c.name)]?.[year];
     if (!file && !c.source_url) found.without.push(key);
-    const set = missingSource(c, file, NOTES[key]);
+    const boats = ADDED_BOATS[key]
+      ? (await models.results.find(own, "boat_number").lean()).length
+      : 0;
+    const set = missingSource(c, file, noteFor(key, boats));
     if (Object.keys(set).length)
       found.sources.push({ collection: "competitions", id: c._id, key, set });
 
-    if (!FISHES[key]) continue;
-    const own = { competition_id: String(c._id) };
+    if (!FISHES[key] && !MISSING_FISHES[key]) continue;
     const change = fishChanges(
       c,
       key,
@@ -124,7 +179,7 @@ async function addSources({ confirm, log = console.log }) {
   for (const { key, set } of sources)
     log(`${key}: ${Object.values(set).join(" | ")}`);
   for (const { key, remove, add } of fishes)
-    log(`${key}: ${grams(remove)} -> ${grams(add)}`);
+    log(`${key}: ${remove.length ? grams(remove) : "-"} -> ${grams(add)}`);
   for (const key of without) log(`No published file: ${key}`);
   if (!sources.length && !fishes.length) {
     log("There is nothing to add.");

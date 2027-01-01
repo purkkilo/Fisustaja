@@ -9,6 +9,7 @@ const CUP_NAME = "Savo-Karjala CUP";
 // the best results that count in full, worked out from the printed tables
 const bestOf = (year) => (year <= 2017 || [2020, 2021].includes(year) ? 4 : 5);
 const PARTICIPATION = 5;
+const ONLY_BIGGEST = 100; // a species that has no weights of its own
 
 /** The same id every time, so links stay when the import is run again. */
 const idFor = (...parts) =>
@@ -243,6 +244,34 @@ function dayOf(source, corrections) {
 }
 
 /**
+ * Mistakes of the printed cup tables. A correction finds its row by { year,
+ * number, total }, as two rows can have the same number, and has `right` (the
+ * boat's number), `points` (of a competition) or `twice` (not a row at all).
+ */
+function correctRows(rows, corrections = []) {
+  return rows.flatMap((row) => {
+    const found = corrections.find(
+      (c) =>
+        c.year === row.year &&
+        c.number === row.boat_number &&
+        c.total === row.total,
+    );
+    if (found?.twice) return [];
+    if (!found) return [row];
+    const points = { ...row.points, ...found.points };
+    const sum = (all) => Object.values(all).reduce((a, b) => a + b, 0);
+    return [
+      {
+        ...row,
+        boat_number: found.right ?? row.boat_number,
+        points,
+        total: row.total + sum(points) - sum(row.points),
+      },
+    ];
+  });
+}
+
+/**
  * @param {object} printed the import folder: { competitions, results, fishes,
  *   cupTables, corrections }
  * @param {object} app what the app already has: { competitions, cups,
@@ -254,6 +283,14 @@ function buildImport(printed, app, userId) {
   const correct = nameCorrector(corrections.names ?? {});
   // one boat of one competition: elsewhere the same name can be right
   const captains = corrections.captains ?? [];
+  // who a boat of the cup table alone is, when it was taken for someone else
+  const addedAs = (source, row) => {
+    const { competition, number, ...who } =
+      (corrections.addedBoats ?? []).find(
+        (b) => b.competition === source._id && b.number === row.boat_number,
+      ) ?? {};
+    return who;
+  };
   const captainOf = (r) =>
     captains.find(
       (c) => c.competition === r.competition_id && c.number === r.boat_number,
@@ -265,12 +302,14 @@ function buildImport(printed, app, userId) {
       ...r,
       captain_name: captainOf(r),
     })),
-    cupTables: printed.cupTables.map((row) => {
-      const name = tableName(row);
-      const right = correct(name);
-      if (right === name) return row;
-      return { ...row, text: right + tidy(row.text).slice(name.length) };
-    }),
+    cupTables: correctRows(printed.cupTables, corrections.cupRows).map(
+      (row) => {
+        const name = tableName(row);
+        const right = correct(name);
+        if (right === name) return row;
+        return { ...row, text: right + tidy(row.text).slice(name.length) };
+      },
+    ),
   };
   const { cupTables } = files;
   const open = {
@@ -449,7 +488,7 @@ function buildImport(printed, app, userId) {
           );
         if (boats.some((b) => b.boat_number === row.boat_number || listed(b)))
           continue;
-        const who = boatOfRow(row, year);
+        const who = { ...boatOfRow(row, year), ...addedAs(source, row) };
         boats.push({
           boat_number: row.boat_number,
           ...who,
@@ -511,18 +550,25 @@ function buildImport(printed, app, userId) {
     };
   }
 
-  // some lists have no places: the captain's own from the year's others
+  // some lists have no places: the captain's own from the year's others, with
+  // the same boat if possible (two captains can have the same name)
   const yearById = new Map(competitions.map((c) => [c._id, c.year]));
   const homes = new Map();
-  const homeKey = (r) =>
-    `${yearById.get(r.competition_id)} ${words(r.captain_name).join(" ")}`;
+  const homeKeys = (r) => {
+    const captain = `${yearById.get(r.competition_id)} ${words(r.captain_name).join(" ")}`;
+    return [`${captain} ${r.boat_number}`, captain];
+  };
   for (const r of results) {
     if (r.locality === "-") continue;
-    homes.set(homeKey(r), (homes.get(homeKey(r)) ?? new Set()).add(r.locality));
+    for (const key of homeKeys(r))
+      homes.set(key, (homes.get(key) ?? new Set()).add(r.locality));
   }
   for (const r of results) {
-    const known = homes.get(homeKey(r));
-    if (r.locality === "-" && known?.size === 1) [r.locality] = known;
+    if (r.locality !== "-") continue;
+    const known = homeKeys(r)
+      .map((key) => homes.get(key))
+      .find((places) => places?.size === 1);
+    if (known) [r.locality] = known;
   }
 
   // ---- cups
@@ -602,7 +648,11 @@ function buildImport(printed, app, userId) {
         r.competition_id === c._id &&
         (sameName(r.captain_name, captain) || r.boat_number === f.boat_number),
     );
-    const species = c.fishes.find((s) => s.id === f.fish_id);
+    // only total points were printed, and the biggest fish
+    const species =
+      f.fish_id == null
+        ? speciesOf({ id: ONLY_BIGGEST, name: f.name })
+        : c.fishes.find((s) => s.id === f.fish_id);
     if (!boat || !species) {
       open.fishes.push({
         label: `${c.year} ${c.name}`,
