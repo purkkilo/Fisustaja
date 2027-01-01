@@ -235,6 +235,7 @@ import LiveStatus from "./LiveStatus.vue";
 import { useI18n } from "vue-i18n";
 import { useCompetitionResults } from "@/composables/useCompetitionResults";
 import { useLivePolling } from "@/composables/useLivePolling";
+import { useReconnect } from "@/composables/useReconnect";
 import { useQueryTab } from "@/composables/useQueryTab";
 import NormalComp from "./NormalComp.vue";
 import TeamComp from "./TeamComp.vue";
@@ -384,6 +385,10 @@ useLivePolling(() => refresh({ quiet: true }), {
   active: liveActive,
   intervalMs: props.liveIntervalMs,
 });
+useReconnect(
+  () => refresh({ quiet: true }),
+  () => !!competition.value?.kept_at,
+);
 // The species each need a column: with many of them the biggest fishes go
 // under the table instead of next to it
 const leaderboardWidth = computed(

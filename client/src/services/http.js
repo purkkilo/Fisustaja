@@ -11,6 +11,15 @@ axios.defaults.timeout = 30000;
 /** The time limit when somebody is waiting to weigh the next boat. */
 export const SAVE_TIMEOUT_MS = 8000;
 
+/**
+ * Did the request end without a proper answer? No connection, or a server
+ * that is starting, overloaded or without its database.
+ */
+export function noAnswer(err) {
+  const status = err?.response?.status;
+  return !status || status >= 500 || [408, 429].includes(status);
+}
+
 let refreshPromise = null;
 
 function isAuthUrl(url = "") {

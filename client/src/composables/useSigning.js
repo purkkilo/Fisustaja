@@ -12,6 +12,7 @@ import {
   signingDetails,
   teamNames,
 } from "@/utils/signees";
+import { cupKey, keepCopy, readCopy } from "@/utils/copies";
 import { useOutbox } from "@/composables/useOutbox";
 import { toast } from "@/composables/useToast";
 
@@ -47,6 +48,11 @@ export function useSigning() {
   async function load(id = competitionId.value, { quiet = false } = {}) {
     if (!id) return;
     competitionId.value = id;
+    // opened without a connection: the page tells about it, and has the boats
+    if (competition.value?.kept_at) {
+      quiet = true;
+      showKeptCup();
+    }
     if (!quiet) refreshing.value = true;
     const before = writes + outbox.changes.value;
     try {
@@ -62,12 +68,21 @@ export function useSigning() {
       cup.value = comp.isCupCompetition
         ? await CupService.getById(comp.cup_id)
         : null;
+      if (cup.value) keepCopy(cupKey(comp.cup_id), cup.value);
     } catch (err) {
       if (quiet) console.error(err.response?.data?.error || err.message);
       else toast.failed(err, "errors.load-failed");
     } finally {
       refreshing.value = false;
     }
+  }
+
+  /** The cup's boats, for suggestions, as they were with a connection. */
+  async function showKeptCup() {
+    const { isCupCompetition, cup_id } = competition.value;
+    if (cup.value || !isCupCompetition) return;
+    const copy = await readCopy(cupKey(cup_id));
+    cup.value ??= copy?.data ?? null;
   }
 
   /** Background refresh while the page is open. */

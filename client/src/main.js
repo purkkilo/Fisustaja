@@ -1,4 +1,4 @@
-import { createApp } from "vue";
+import { createApp, watch } from "vue";
 import { createPinia } from "pinia";
 
 import App from "./App.vue";
@@ -33,5 +33,17 @@ setupAuthInterceptor({
     }
   },
 });
+
+// An organizer's device keeps the app, to open it without a connection.
+// Visitors of the public pages don't have to load what they don't see.
+if (import.meta.env.PROD && navigator.serviceWorker) {
+  watch(
+    () => store.logged_in,
+    (loggedIn) => {
+      if (!loggedIn) return;
+      navigator.serviceWorker.register("/sw.js").catch(console.error);
+    },
+  );
+}
 
 app.mount("#app");

@@ -87,3 +87,91 @@ test("boats signed in without a connection", async ({ page, browser }) => {
   });
   await other.context().close();
 });
+
+test("the app opens without a connection", async ({ page, context }) => {
+  await login(page, users.admin);
+  const { id } = await addCompetition(page.request, "Pilvikisa");
+  const { id: unopened } = await addCompetition(page.request, "Outokisa");
+  const kept = page.getByText("Ei yhteyttä palvelimeen.");
+  const list = page.locator(".signed");
+
+  await page.goto(`/c/${id}/weighing`);
+  await expect(page.getByLabel("Hae vene")).toBeVisible();
+  await page.goto("/dashboard");
+  await page.getByRole("textbox", { name: "Hae kilpailuja" }).fill("Pilvikisa");
+  await expect(page.getByRole("row", { name: "Pilvikisa" })).toBeVisible();
+  // the app itself is kept in the background
+  await page.evaluate(() => navigator.serviceWorker.ready.then(() => true));
+  await page.waitForTimeout(500);
+
+  await test.step("the pages open, and say how old they are", async () => {
+    await context.setOffline(true);
+    await page.goto("/dashboard");
+    await expect(kept).toBeVisible();
+    await expectAccessible(page, "the dashboard without a connection");
+    await page.goto(`/c/${unopened}/overview`);
+    await expect(
+      page.getByText("Kilpailua ei ole avattu tällä laitteella"),
+    ).toBeVisible();
+    await page.goto(`/c/${id}/settings`);
+    await expect(page.getByText("Asetuksia voi muuttaa vasta")).toBeVisible();
+    await page.goto(`/c/${id}/results`);
+    await expect(kept).toBeVisible();
+    await expect(page.locator(".v-data-table tbody tr").first()).toContainText(
+      "Kippari 3",
+    );
+  });
+
+  await test.step("a boat signed in and weighed outlives a reload", async () => {
+    await page.goto(`/c/${id}/signing`);
+    await expect(list).toContainText("Kippari 4");
+    await page.locator("#boat-number").fill("5");
+    await page.getByLabel("Kapteeni", { exact: true }).fill("Pilvi Vene");
+    await page.getByLabel("Seura/Paikkakunta").fill("Kuopio");
+    await page.getByRole("button", { name: "Tallenna vene" }).click();
+    await expect(list).toContainText("Pilvi Vene");
+
+    await page.goto(`/c/${id}/weighing`);
+    await page.getByLabel("Hae vene").fill("5");
+    await page.getByLabel("Hae vene").press("Enter");
+    await page.getByLabel("Hauki: paino grammoina").fill("7000");
+    await page.getByRole("button", { name: "Tallenna ja seuraava" }).click();
+    await expect(page.locator(".unsent")).toContainText("1 punnitus");
+    await page.reload();
+    await expect(page.locator(".unsent")).toContainText("1 punnitus");
+    await expect(kept).toBeVisible();
+    await expectAccessible(page, "weighing without a connection");
+  });
+
+  await test.step("everything is saved when the connection is back", async () => {
+    await context.setOffline(false);
+    await expect(page.locator(".unsent")).toBeHidden({ timeout: 15_000 });
+    await expect(kept).toBeHidden({ timeout: 20_000 });
+    await page.goto(`/c/${id}/results`);
+    const first = page.locator(".v-data-table tbody tr").first();
+    await expect(first).toContainText("Pilvi Vene");
+    await expect(first).toContainText(/7\s000/);
+  });
+
+  await test.step("logging out without one forgets the user", async () => {
+    await page.goto("/profile");
+    await context.setOffline(true);
+    await page
+      .getByRole("main")
+      .getByRole("button", { name: "Kirjaudu ulos" })
+      .click();
+    await expect(
+      page.getByRole("banner").getByRole("link", { name: "Kirjaudu" }),
+    ).toBeVisible();
+    await page.goto(`/c/${id}/weighing`);
+    await page.waitForURL("**/login?**");
+    expect(await page.evaluate(() => caches.has("fisustaja-copies"))).toBe(
+      false,
+    );
+    // the login's cookies go as soon as the server can be reached
+    await context.setOffline(false);
+    await page.goto("/dashboard");
+    await page.waitForURL("**/login?**");
+    expect((await page.request.get("/api/users/me")).status()).toBe(401);
+  });
+});

@@ -2,6 +2,7 @@ import { computed, onScopeDispose, ref, watch } from "vue";
 import CompetitionService from "@/services/CompetitionService";
 import ResultService from "@/services/ResultService";
 import FishService from "@/services/FishService";
+import { fishesKey, keepCopy, readCopy } from "@/utils/copies";
 import { useOutbox } from "@/composables/useOutbox";
 import { useMainStore } from "@/store";
 import { rankByPoints } from "@/utils/results";
@@ -221,6 +222,7 @@ export function useWeighting() {
       competition.value = found;
       signees.value = results;
       biggestFishes.value = fishes;
+      keepCopy(fishesKey(competitionId), fishes);
       showWaiting();
       // one object shared with the store (also after state changes), so the
       // competition header's boat counts stay live
@@ -257,9 +259,19 @@ export function useWeighting() {
       loadingSite.value = false;
       showWaiting();
       restoreDraft();
+      if (loaded.kept_at) showKeptFishes(competitionId);
       return load(competitionId, { quiet: true });
     }
     return load(competitionId).then(restoreDraft);
+  }
+
+  /** Opened without a connection: the biggest fishes as they were with one. */
+  async function showKeptFishes(competitionId) {
+    const copy = await readCopy(fishesKey(competitionId));
+    // the server answered first after all
+    if (!copy || !competition.value?.kept_at) return;
+    biggestFishes.value = copy.data;
+    showWaiting();
   }
 
   /** Background refresh while the page is open. */

@@ -1,6 +1,7 @@
 import { computed, ref } from "vue";
 import FishService from "@/services/FishService";
 import ResultService from "@/services/ResultService";
+import { noAnswer } from "@/services/http";
 import { isLockedError, toast } from "@/composables/useToast";
 
 // Signed boats and weighings on their way to the server. One that gets no
@@ -98,10 +99,8 @@ const canSend = () => waitingItems().some((i) => !waitsForSigning(i));
  * Can the same request go through later? No answer, a server without its
  * database, or a session that ended (after logging in again).
  */
-export function isTemporary(err) {
-  const status = err?.response?.status;
-  return !status || status >= 500 || [401, 408, 429].includes(status);
-}
+export const isTemporary = (err) =>
+  noAnswer(err) || err.response.status === 401;
 const codeOf = (err) => err?.response?.data?.code;
 const isConflict = (err) =>
   ["weighed-elsewhere", "signed-elsewhere"].includes(codeOf(err));

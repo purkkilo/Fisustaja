@@ -199,6 +199,8 @@ test("a test competition stays out of the public pages and the cup", async ({
   await expectAccessible(page, "a cup with a test");
 
   await page.goto("/dashboard");
+  // the other tests' competitions may fill the first page
+  await page.getByRole("textbox", { name: "Hae kilpailuja" }).fill(name);
   await expect(
     page.getByRole("row", { name }).getByText("Testi", { exact: true }),
   ).toBeVisible();

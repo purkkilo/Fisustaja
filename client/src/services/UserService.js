@@ -1,4 +1,5 @@
-import axios from "./http";
+import axios, { SAVE_TIMEOUT_MS } from "./http";
+import { setLogoutWaits } from "@/utils/rememberedUser";
 
 const url = "api/users/";
 const register_url = "api/users/register";
@@ -28,6 +29,7 @@ class UserService {
   static async loginUser(user) {
     try {
       const response = await axios.post(login_url, user);
+      setLogoutWaits(false);
       return {
         ...response.data,
         success: true,
@@ -41,11 +43,16 @@ class UserService {
     }
   }
 
+  /**
+   * Log out. Without a connection the login's cookies stay in the browser:
+   * they are removed when the app is opened the next time with one.
+   */
   static async logoutUser() {
     try {
-      await axios.post(logout_url);
+      await axios.post(logout_url, null, { timeout: SAVE_TIMEOUT_MS });
+      setLogoutWaits(false);
     } catch {
-      // Still clear local session even if the request fails
+      setLogoutWaits(true);
     }
   }
 

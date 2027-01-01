@@ -13,6 +13,13 @@ import {
 import { usePdfSettings } from "@/composables/usePdfSettings";
 import { showToast as notify } from "@/composables/useToast";
 import { toast } from "@/composables/useToast";
+import {
+  fishesKey,
+  freshOrKept,
+  keepCopy,
+  readCompetition,
+  readCopy,
+} from "@/utils/copies";
 import { inPoints, unitOf } from "@/utils/species";
 
 // jsPDF, its fonts and chart.js load only when a PDF is made
@@ -164,6 +171,24 @@ export function useCompetitionResults({ publicOnly = false } = {}) {
     signees.value = rawResults;
   }
 
+  async function fetchResults(competitionId, visibility) {
+    const found = await CompetitionService.getById(competitionId, visibility);
+    const [rawResults, fishes] = await Promise.all([
+      ResultService.list({ competition_id: found._id, ...visibility }),
+      FishService.list({ competition_id: found._id, ...visibility }),
+    ]);
+    if (!publicOnly) keepCopy(fishesKey(competitionId), fishes);
+    return { found, rawResults, fishes };
+  }
+
+  /** The same from this device, when the server doesn't answer. */
+  async function readKept(competitionId) {
+    const found = await readCompetition(competitionId);
+    if (!found) return null;
+    const fishes = await readCopy(fishesKey(competitionId));
+    return { found, rawResults: found.signees, fishes: fishes?.data ?? [] };
+  }
+
   // quiet: an automatic refresh. No loading bars, and if it fails the
   // results already on screen stay there.
   async function load(competitionId, { quiet = false } = {}) {
@@ -172,16 +197,17 @@ export function useCompetitionResults({ publicOnly = false } = {}) {
     try {
       // Logged-out visitors may only read public competitions
       const visibility = publicOnly ? { isPublic: true } : {};
-      const found = await CompetitionService.getById(competitionId, visibility);
-      const [rawResults, fishes] = await Promise.all([
-        ResultService.list({ competition_id: found._id, ...visibility }),
-        FishService.list({ competition_id: found._id, ...visibility }),
-      ]);
+      const request = () => fetchResults(competitionId, visibility);
+      const { found, rawResults, fishes } =
+        quiet || publicOnly
+          ? await request()
+          : await freshOrKept(request, () => readKept(competitionId));
       // everything fetched: only now replace what is on screen
       competition.value = found;
       found.fishes.forEach((fish) => (fish.weights = 0));
       resetFishLists(found.fishes);
-      processResults(rawResults);
+      // the other pages (and the copy on this device) keep the saved boats
+      processResults(structuredClone(rawResults));
       biggest_fishes.value = fishes;
 
       signee_headers.value = found.isTeamCompetition
@@ -193,7 +219,10 @@ export function useCompetitionResults({ publicOnly = false } = {}) {
       // (the same object, so the header and publish menu stay in step)
       if (!publicOnly) {
         if (store.competition?._id === found._id) {
-          Object.assign(store.competition, found, { signees: rawResults });
+          Object.assign(store.competition, found, {
+            signees: rawResults,
+            kept_at: found.kept_at,
+          });
           competition.value = store.competition;
         } else {
           store.refreshCompetition({ ...found, signees: rawResults });

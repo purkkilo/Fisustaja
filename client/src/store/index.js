@@ -1,4 +1,6 @@
 import { defineStore } from "pinia";
+import { forgetCopies } from "@/utils/copies";
+import { rememberUser } from "@/utils/rememberedUser";
 
 const byBoatNumber = (a, b) =>
   parseInt(a.boat_number) - parseInt(b.boat_number);
@@ -38,6 +40,7 @@ export const useMainStore = defineStore("main", {
         : null;
       this.logged_in = !!user;
       this.is_admin = !!user?.is_admin;
+      rememberUser(this.user);
     },
     clearSession() {
       this.user = null;
@@ -45,6 +48,8 @@ export const useMainStore = defineStore("main", {
       this.is_admin = false;
       this.refreshCompetition(null);
       this.refreshCup(null);
+      rememberUser(null);
+      forgetCopies();
     },
     addSignee(signee) {
       if (!this.competition) return;

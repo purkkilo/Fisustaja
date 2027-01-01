@@ -376,6 +376,13 @@
     "discard": "Discard",
     "stay": "Keep editing"
   },
+  "offline": {
+    "title": "The server can't be reached. Showing the data from {time}.",
+    "text": "You can sign boats in and weigh as usual. They are saved when the connection is back.",
+    "dashboard": "You can open competitions that have been opened on this device before. The page updates when the connection is back.",
+    "settings": "The settings can be changed when the connection is back.",
+    "not-kept": "The server can't be reached. This competition hasn't been opened on this device before, so it can't be shown."
+  },
   "unsent": {
     "signings": "{n} signed boat | {n} signed boats",
     "weighings": "{n} weighing | {n} weighings",

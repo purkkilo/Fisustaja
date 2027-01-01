@@ -12,6 +12,14 @@ import {
 } from "@/utils/competitionStatus";
 import { newestCupsFirst } from "@/utils/competition";
 import { competitionPath } from "@/utils/routes";
+import {
+  freshOrKept,
+  keepCopy,
+  readCompetition,
+  readCopy,
+} from "@/utils/copies";
+
+const COPY = "dashboard";
 
 export function useDashboard() {
   const store = useMainStore();
@@ -23,6 +31,8 @@ export function useDashboard() {
   const competitions = ref([]);
   const cups = ref([]);
   const todaySignees = ref(null);
+  // no connection: when the lists on the page were loaded
+  const keptAt = ref(null);
 
   const today = computed(() => pickTodaysCompetition(competitions.value));
   const upcoming = computed(() => nextCompetition(competitions.value));
@@ -46,33 +56,57 @@ export function useDashboard() {
     return progress;
   });
 
+  async function fetchLists() {
+    const [comps, cupList] = await Promise.all([
+      CompetitionService.list({ user_id: store.user?._id }),
+      CupService.list({ user_id: store.user?._id }),
+    ]);
+    const data = { comps, cupList };
+    keepCopy(COPY, data);
+    return { data, at: null };
+  }
+
+  /** Today's boats, for its card. */
+  async function boatsOf(competition, kept) {
+    if (!kept) return ResultService.list({ competition_id: competition._id });
+    return (await readCompetition(competition._id))?.signees ?? null;
+  }
+
+  /** Shows a copy from this device when the server doesn't answer. */
   async function load() {
     loading.value = true;
     error.value = null;
     try {
-      const [comps, cupList] = await Promise.all([
-        CompetitionService.list({ user_id: store.user?._id }),
-        CupService.list({ user_id: store.user?._id }),
-      ]);
-      competitions.value = comps
-        .map((c) => ({
-          ...c,
-          start_date: new Date(c.start_date),
-          end_date: new Date(c.end_date),
-        }))
-        .sort((a, b) => b.start_date - a.start_date);
-      cups.value = newestCupsFirst(cupList);
-      if (today.value) {
-        todaySignees.value = await ResultService.list({
-          competition_id: today.value._id,
-        });
-      }
+      await show(await freshOrKept(fetchLists, () => readCopy(COPY)));
     } catch (err) {
       console.error(err);
       error.value = err.response?.data?.error || "errors.something-wrong";
     } finally {
       loading.value = false;
     }
+  }
+
+  /** The copy is on the page: try again, without the page noticing. */
+  async function reconnect() {
+    try {
+      await show(await fetchLists());
+    } catch (err) {
+      console.error(err.response?.data?.error || err.message);
+    }
+  }
+
+  async function show({ data, at }) {
+    const { comps, cupList } = data;
+    keptAt.value = at;
+    competitions.value = comps
+      .map((c) => ({
+        ...c,
+        start_date: new Date(c.start_date),
+        end_date: new Date(c.end_date),
+      }))
+      .sort((a, b) => b.start_date - a.start_date);
+    cups.value = newestCupsFirst(cupList);
+    if (today.value) todaySignees.value = await boatsOf(today.value, !!at);
   }
 
   function openCompetition(competition) {
@@ -107,8 +141,10 @@ export function useDashboard() {
     today,
     upcoming,
     todaySignees,
+    keptAt,
     cupProgress,
     load,
+    reconnect,
     openCompetition,
     createCup,
   };

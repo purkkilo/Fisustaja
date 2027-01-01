@@ -15,6 +15,7 @@
       >
     </header>
 
+    <KeptCopyBar v-if="keptAt" :at="keptAt" text="offline.dashboard" boxed />
     <v-alert v-if="error" type="error" variant="tonal">{{ $t(error) }}</v-alert>
 
     <TodaySkeleton v-if="firstLoad" :today="!!expected.today" />
@@ -72,11 +73,13 @@ import { useI18n } from "vue-i18n";
 import { useMainStore } from "@/store";
 import { useDashboard } from "@/composables/useDashboard";
 import TodaySkeleton from "../components/skeleton/TodaySkeleton.vue";
+import KeptCopyBar from "../components/layout/KeptCopyBar.vue";
 import TodayCard from "../components/dashboard/TodayCard.vue";
 import CompetitionsTable from "../components/dashboard/CompetitionsTable.vue";
 import CupList from "../components/dashboard/CupList.vue";
 import CreateCupDialog from "../components/dashboard/CreateCupDialog.vue";
 import { useSkeletonCount } from "@/composables/useSkeletonCount";
+import { useReconnect } from "@/composables/useReconnect";
 import { toast } from "@/composables/useToast";
 import { CUPS_AT_FIRST } from "@/utils/competition";
 import { competitionPath } from "@/utils/routes";
@@ -94,11 +97,15 @@ const {
   today,
   upcoming,
   todaySignees,
+  keptAt,
   cupProgress,
   load,
+  reconnect,
   openCompetition,
   createCup,
 } = useDashboard();
+
+useReconnect(reconnect, () => !!keptAt.value);
 
 const loaded = ref(false);
 // today's boats come after the lists: those are shown right away

@@ -1,6 +1,7 @@
 import { fileURLToPath, URL } from "node:url";
 import { defineConfig } from "vite";
 import vue from "@vitejs/plugin-vue";
+import { offlineApp } from "./offline/plugin.js";
 import vuetify, { transformAssetUrls } from "vite-plugin-vuetify";
 
 export default defineConfig({
@@ -8,6 +9,8 @@ export default defineConfig({
     vue({ template: { transformAssetUrls } }),
     // Imports only the Vuetify components that are actually used
     vuetify({ autoImport: true }),
+    // The built app opens without a connection too
+    offlineApp(),
   ],
   resolve: {
     alias: {

@@ -11,6 +11,7 @@ The results used as example data come from [savo-karjalacup](https://www.savokar
 - **Competitions and cups**: create competitions with their own fish species, multipliers and schedule, and link them into a cup with cumulative points
 - **Signing**: register boats and teams into a competition, or import them from a CSV file; a boat number can only be used once per competition
 - **Weighing**: weigh queue that narrows down as you type, per-species weight inputs, biggest fish entries, live standings and Undo after a save. Signing and weighing show the other laptops' changes right away, so several can work at once. Without a connection signed boats and weighings wait in the browser and are sent again by themselves, and what is typed is kept over a reload. If another laptop gave the same number or changed the same boat meanwhile, the page asks what to do. Importing boats and deleting saved ones need the connection
+- **Opens without a connection**: a device where somebody is logged in keeps the app and the competitions opened on it, so a reload or a restarted browser doesn't stop signing and weighing. The page tells how old its data is, and catches up when the server answers again. Logging out removes the kept data. The app can also be added to a phone's home screen
 - **Race-day status**: the server keeps one status per competition (draft, signing, weighing, all in, final) and calculates all points, placements and cup points
 - **Results**: individual and team results, podium, biggest fishes, biggest catches and statistics charts
 - **Cup overview**: standings and statistics across all competitions in a cup; a new competition can copy its settings from the cup's previous one
@@ -140,6 +141,15 @@ cd client && npm run lint
 The browser tests in `e2e` build the client into `e2e/dist` and start their own server with made-up users. They never read `server/.env`: the data is in memory, or in a local MongoDB named by `E2E_MONGODB_URI` (its `fisustaja-e2e` database is emptied first). On Windows they use Edge; elsewhere run `npx playwright install chromium` once.
 
 GitHub runs all of these on every push, the browser tests against a real MongoDB ([.github/workflows/checks.yml](.github/workflows/checks.yml)).
+
+### Without a connection
+
+Two things are kept in the browser's Cache storage once somebody has logged in on the device:
+
+- the built app, by the service worker [client/offline/sw.js](client/offline/sw.js). The page itself is always asked from the server first; the kept one is opened when there is no answer in four seconds. A new version replaces the old one by itself. The service worker is only in the built app, not in `npm run dev`
+- the data of the pages used on a race day, by [client/src/utils/copies.js](client/src/utils/copies.js): the dashboard's lists and each competition that was opened
+
+What waits to be saved is apart from these, in localStorage ([client/src/composables/useOutbox.js](client/src/composables/useOutbox.js)). Settings, cup pages and logging in need the connection.
 
 ### Security headers
 

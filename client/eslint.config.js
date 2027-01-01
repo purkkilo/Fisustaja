@@ -4,6 +4,10 @@ import pluginVue from "eslint-plugin-vue";
 import vuetify from "eslint-plugin-vuetify";
 
 export default [
+  {
+    files: ["offline/sw.js"],
+    languageOptions: { globals: globals.serviceworker },
+  },
   { ignores: ["dist/**", "node_modules/**"] },
   js.configs.recommended,
   ...pluginVue.configs["flat/essential"],

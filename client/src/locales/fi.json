@@ -376,6 +376,13 @@
     "discard": "Hylkää",
     "stay": "Jatka muokkausta"
   },
+  "offline": {
+    "title": "Ei yhteyttä palvelimeen. Näytetään tiedot ajalta {time}.",
+    "text": "Voit ilmoittaa ja punnita normaalisti. Tiedot tallentuvat, kun yhteys palaa.",
+    "dashboard": "Voit avata kilpailut, jotka on avattu tällä laitteella aiemmin. Sivu päivittyy, kun yhteys palaa.",
+    "settings": "Asetuksia voi muuttaa vasta, kun yhteys palaa.",
+    "not-kept": "Ei yhteyttä palvelimeen. Kilpailua ei ole avattu tällä laitteella aiemmin, joten sitä ei voi näyttää."
+  },
   "unsent": {
     "signings": "{n} ilmoittautuminen | {n} ilmoittautumista",
     "weighings": "{n} punnitus | {n} punnitusta",
