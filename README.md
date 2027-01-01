@@ -72,6 +72,8 @@ Competitions made for trying things out are marked with _Testikilpailu_ in their
 
 The results of the years before the app come from PDFs. `npm run import-history:dev` adds them to the development database from the git-ignored `import/` folder and writes what to check to `import/review.md`; `npm run undo-import:dev` takes them back. Without `:dev` both work on the real database (`server/.env`). Corrections go to `import/corrections.json`, after which the import can be run again.
 
+`npm run add-sources:dev` links the Savo-Karjala Cup competitions and cups to the result files on savokarjalacup.com, and puts right the biggest fishes that are known to be wrong. It shows what would change and never replaces a link or a remark somebody has written. `npm run add-sources` does the same to the real database, after asking. The links can also be edited by hand in a competition's settings and on a cup's page.
+
 ### Sharing
 
 Each competition and cup belongs to the user who made it. The owner shares it under _Käyttäjät_, in the competition's settings or on the cup's page, with other users by their username. Admins make the accounts and can do everything everywhere.

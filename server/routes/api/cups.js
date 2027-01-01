@@ -24,6 +24,11 @@ const {
   withRole,
 } = require("../../utils/ownership");
 const { addMemberRoutes } = require("../../utils/members");
+const {
+  SOURCE_FIELDS,
+  withoutSource,
+  addSourceRoute,
+} = require("../../utils/source");
 const router = express.Router();
 const Cup = require("../../models/Cup");
 const Competition = require("../../models/Competition");
@@ -88,7 +93,7 @@ router.post("/", requireAuth, async (req, res, next) => {
       return fail(res, 400, "No cups in request");
     }
     const docs = req.body.map((item) =>
-      withTestMark(withOwner(req.user, item)),
+      withTestMark(withOwner(req.user, withoutSource(item))),
     );
     if (docs.length === 1) {
       const saved = await new Cup(docs[0]).save();
@@ -109,7 +114,11 @@ router.put("/:id/update", requireAuth, async (req, res, next) => {
     const cup = await requireCupAccess(req, res, req.params.id);
     if (!cup) return;
 
-    const { update, error } = sanitizeUpdate(req.body, ["user_id", "members"]);
+    const { update, error } = sanitizeUpdate(req.body, [
+      "user_id",
+      "members",
+      ...SOURCE_FIELDS,
+    ]);
     if (error) return fail(res, 400, error);
     // a whole list would undo what was added on another laptop
     if (changesAny(update, ["signees"])) {
@@ -213,5 +222,6 @@ router.delete("/:id/boats/:number", requireAuth, async (req, res, next) => {
 });
 
 addMemberRoutes(router, Cup, requireCupAccess);
+addSourceRoute(router, Cup, requireCupAccess);
 
 module.exports = router;

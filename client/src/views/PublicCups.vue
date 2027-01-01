@@ -56,6 +56,7 @@
           <SkeletonBar v-else width="110px" height="36px" />
         </template>
       </PageHead>
+      <SourceLine v-if="cup" :item="cup" />
       <PillTabs v-model="tab" :items="tabs" :label="$t('cup-page.views')" />
       <CupPoints
         v-if="tab === 'points'"
@@ -149,6 +150,7 @@ import BrowseGroup from "../components/public/BrowseGroup.vue";
 import PublicCupCard from "../components/public/PublicCupCard.vue";
 import PublicSearch from "../components/public/PublicSearch.vue";
 import RacesTable from "../components/public/RacesTable.vue";
+import SourceLine from "../components/public/SourceLine.vue";
 import { useCupStandings } from "@/composables/useCupStandings";
 import CupPoints from "../components/CupPoints.vue";
 import PillTabs from "../components/ui/PillTabs.vue";

@@ -762,5 +762,17 @@
     "save": "Change password",
     "saved": "Password changed",
     "saved-other": "Password of {name} changed"
+  },
+  "source": {
+    "title": "Source",
+    "help": "Where the results are from, if they were brought from elsewhere. Shown on the public page.",
+    "link": "Link to the source",
+    "note": "Remark",
+    "note-hint": "For example what the source lacks.",
+    "bad-link": "Give the whole address, e.g. https://example.com/results.pdf",
+    "save": "Save source",
+    "image": "image",
+    "table": "table",
+    "new-tab": "Opens in a new tab"
   }
 }

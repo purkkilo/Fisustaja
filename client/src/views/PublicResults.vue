@@ -77,6 +77,7 @@
           <SkeletonBar v-else width="110px" height="36px" />
         </template>
       </PageHead>
+      <SourceLine v-if="shown" :item="shown" />
       <CompetitionResults
         ref="results"
         :competition-id="competitionId"
@@ -168,6 +169,7 @@ import BrowseGroup from "@/components/public/BrowseGroup.vue";
 import PublicCompetitionCard from "@/components/public/PublicCompetitionCard.vue";
 import PublicSearch from "@/components/public/PublicSearch.vue";
 import RacesTable from "@/components/public/RacesTable.vue";
+import SourceLine from "@/components/public/SourceLine.vue";
 import { competitionStatus } from "@/utils/competitionStatus";
 
 defineOptions({ name: "PublicResults" });

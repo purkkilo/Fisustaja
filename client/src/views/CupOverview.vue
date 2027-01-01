@@ -227,6 +227,12 @@
                 @save="saveCupDetails"
               />
             </FsSection>
+            <SourcePanel
+              v-if="cup"
+              kind="cups"
+              :item="cup"
+              @saved="(source) => Object.assign(cup, source)"
+            />
             <PeoplePanel v-if="cup" kind="cups" :item="cup" />
           </template>
         </div>
@@ -301,6 +307,7 @@ import StatsSkeleton from "../components/skeleton/StatsSkeleton.vue";
 import PageHead from "../components/ui/PageHead.vue";
 import FsSection from "../components/ui/FsSection.vue";
 import PeoplePanel from "../components/ui/PeoplePanel.vue";
+import SourcePanel from "../components/ui/SourcePanel.vue";
 import SharedChip from "../components/ui/SharedChip.vue";
 import PillTabs from "../components/ui/PillTabs.vue";
 import TestChip from "../components/ui/TestChip.vue";

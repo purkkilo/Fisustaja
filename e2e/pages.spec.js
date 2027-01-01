@@ -344,3 +344,51 @@ test("the app works with the keyboard", async ({ page, context }) => {
   });
   expect(errors).toEqual([]);
 });
+
+test("the source of the results is on the public pages", async ({
+  page,
+  context,
+}) => {
+  await login(page, users.admin);
+  const { id, cup_id } = await addCompetition(context.request, "Lähdekisa");
+  const panel = page.locator("section", {
+    has: page.getByRole("heading", { name: "Lähde" }),
+  });
+  const save = panel.getByRole("button", { name: "Tallenna lähde" });
+  const link = panel.getByLabel("Linkki lähteeseen");
+
+  // also when the competition is locked
+  await context.request.put(`/api/competitions/${id}/finish`, {
+    data: { final: true },
+  });
+  await page.goto(`/c/${id}/settings`);
+  await expect(save).toBeDisabled();
+  await link.fill("tulokset.pdf");
+  await save.click();
+  await expect(panel.getByText("Anna koko osoite")).toBeVisible();
+  await expectAccessible(page, "a bad link");
+  await link.fill("https://www.example.com/tulokset.pdf");
+  await panel.getByLabel("Huomautus").fill("Vain saalista saaneet veneet.");
+  await save.click();
+  await expect(page.getByText("Tiedot päivitetty")).toBeVisible();
+  await expect(save).toBeDisabled();
+
+  await page.goto(`/cups/${cup_id}`);
+  await link.fill("https://www.example.com/cup.png");
+  await save.click();
+  await expect(save).toBeDisabled();
+
+  await page.goto(`/public-results/${id}`);
+  const source = page.getByRole("link", { name: "example.com (PDF)" });
+  await expect(source).toHaveAttribute(
+    "href",
+    "https://www.example.com/tulokset.pdf",
+  );
+  await expect(page.getByText("Vain saalista saaneet veneet.")).toBeVisible();
+  await expectAccessible(page, "results with a source");
+  await page.goto(`/public-cups/${cup_id}`);
+  await expect(
+    page.getByRole("link", { name: "example.com (kuva)" }),
+  ).toBeVisible();
+  await expectAccessible(page, "a cup with a source");
+});

@@ -82,6 +82,13 @@ const CompetitionSchema = new Schema({
   isFinished: {
     type: Boolean,
   },
+  // where the results are from, if not from the app (utils/source.js)
+  source_url: {
+    type: String,
+  },
+  source_note: {
+    type: String,
+  },
   createdAt: {
     type: Date,
     default: Date.now,

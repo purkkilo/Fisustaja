@@ -762,5 +762,17 @@
     "save": "Vaihda salasana",
     "saved": "Salasana vaihdettu",
     "saved-other": "Käyttäjän {name} salasana vaihdettu"
+  },
+  "source": {
+    "title": "Lähde",
+    "help": "Mistä tulokset ovat peräisin, jos ne on tuotu muualta. Näkyy julkisella sivulla.",
+    "link": "Linkki lähteeseen",
+    "note": "Huomautus",
+    "note-hint": "Esim. mitä lähteestä puuttuu.",
+    "bad-link": "Anna koko osoite, esim. https://esimerkki.fi/tulokset.pdf",
+    "save": "Tallenna lähde",
+    "image": "kuva",
+    "table": "taulukko",
+    "new-tab": "Avautuu uuteen välilehteen"
   }
 }

@@ -43,6 +43,13 @@
           >
         </FsSection>
 
+        <SourcePanel
+          v-if="organizer"
+          kind="competitions"
+          :item="competition"
+          @saved="(source) => Object.assign(competition, source)"
+        />
+
         <PeoplePanel v-if="organizer" kind="competitions" :item="competition" />
 
         <FsSection
@@ -184,6 +191,7 @@ import ErrorList from "../components/ErrorList.vue";
 import { HEADER_ACTIONS } from "@/components/layout/headerActions";
 import FsSection from "../components/ui/FsSection.vue";
 import PeoplePanel from "../components/ui/PeoplePanel.vue";
+import SourcePanel from "../components/ui/SourcePanel.vue";
 import SkeletonPanel from "../components/skeleton/SkeletonPanel.vue";
 import CompetitionSummary from "../components/competition-form/CompetitionSummary.vue";
 import YesNoField from "../components/competition-form/YesNoField.vue";

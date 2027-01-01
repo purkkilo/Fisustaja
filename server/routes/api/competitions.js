@@ -18,6 +18,7 @@ const {
   withRole,
 } = require("../../utils/ownership");
 const { addMemberRoutes } = require("../../utils/members");
+const { SOURCE_FIELDS, addSourceRoute } = require("../../utils/source");
 const router = express.Router();
 const Competition = require("../../models/Competition");
 const Result = require("../../models/Result");
@@ -42,8 +43,9 @@ const {
 } = require("../../middleware/auth");
 
 const FIELDS = ["cup_id", "user_id", "status"];
-// the server sets these (utils/recompute.js); "final" via PUT /:id/finish
-const SERVER_OWNED = ["status", "state", "isFinished"];
+// the server sets these (utils/recompute.js); "final" via PUT /:id/finish and
+// the source via PUT /:id/source
+const SERVER_OWNED = ["status", "state", "isFinished", ...SOURCE_FIELDS];
 // what the points are calculated from, besides the boats
 const SCORED_BY = [
   "fishes",
@@ -225,6 +227,9 @@ router.put("/:id/replace", requireAuth, (req, res, next) =>
     replacement.user_id = competition.user_id;
     replacement.members = competition.members;
     replacement.status = competition.status;
+    for (const field of SOURCE_FIELDS) {
+      if (competition[field]) replacement[field] = competition[field];
+    }
     if (link.cup) replacement.cup_name = link.cup.name;
 
     const result = await Competition.replaceOne(
@@ -292,5 +297,6 @@ router.delete("/:id", requireAuth, (req, res, next) =>
 );
 
 addMemberRoutes(router, Competition, requireCompetitionAccess);
+addSourceRoute(router, Competition, requireCompetitionAccess, notifyChange);
 
 module.exports = router;
