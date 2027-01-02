@@ -21,6 +21,7 @@ export function useCupStandings({ publicOnly = false } = {}) {
   const loading = ref(false);
   const cup = ref(null);
   const notShared = ref(false);
+  const notFound = ref(false); // or not public
   // every competition of the cup, by date; tests only in a test cup
   const allCompetitions = ref([]);
   const testCompetitions = ref([]); // the tests in a real cup: not counted
@@ -42,6 +43,7 @@ export function useCupStandings({ publicOnly = false } = {}) {
 
   async function load(cupOrId) {
     loading.value = true;
+    notFound.value = false;
     try {
       const found =
         typeof cupOrId === "string"
@@ -92,7 +94,9 @@ export function useCupStandings({ publicOnly = false } = {}) {
       setCompetitionData();
     } catch (err) {
       cup.value = null;
-      toast.failed(err, "errors.load-failed");
+      // the public page tells about it instead of the standings
+      notFound.value = publicOnly && [400, 404].includes(err.response?.status);
+      if (!notFound.value) toast.failed(err, "errors.load-failed");
     } finally {
       loading.value = false;
     }
@@ -197,6 +201,7 @@ export function useCupStandings({ publicOnly = false } = {}) {
     loading,
     cup,
     notShared,
+    notFound,
     allCompetitions,
     testCompetitions,
     competitions,

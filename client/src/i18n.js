@@ -1,6 +1,7 @@
 import { watch } from "vue";
 import { createI18n } from "vue-i18n";
-import { language } from "./utils/language";
+import { language, openingLanguage } from "./utils/language";
+import { readPreferences } from "./utils/pdfPreferences";
 
 // Load every locales/*.json file (replaces webpack's require.context)
 function loadLocaleMessages() {
@@ -15,12 +16,10 @@ function loadLocaleMessages() {
   return messages;
 }
 
-const preferences = JSON.parse(localStorage.getItem("preferences") || "{}");
-
 const i18n = createI18n({
   legacy: false, // Composition mode: the legacy API is removed in vue-i18n 12
   globalInjection: true, // $t, $i18n in templates and Options API components
-  locale: preferences.lang || import.meta.env.VITE_I18N_LOCALE || "en",
+  locale: openingLanguage(readPreferences(), import.meta.env.VITE_I18N_LOCALE),
   fallbackLocale: import.meta.env.VITE_I18N_FALLBACK_LOCALE || "en",
   messages: loadLocaleMessages(),
   missingWarn: false,

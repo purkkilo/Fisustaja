@@ -103,6 +103,21 @@ describe("useWeighting: changing the boat on the scale", () => {
     weighing.biggestFishWeight.value = "900";
   }
 
+  it("kilos aren't saved as grams, and aren't lost either", async () => {
+    weighing.selectBoat(onList(3));
+    weighing.weights.value[0].value = "1,5";
+    weighing.biggestFishName.value = "Hauki";
+    weighing.biggestFishWeight.value = "1,5";
+    expect(weighing.weightCheck.value.problem).toBe("not-grams");
+    expect(weighing.totalPoints.value).toBe(0);
+    expect(weighing.hasUnsaved.value).toBe(true);
+    expect(weighing.isNewBiggest.value).toBe(false);
+
+    weighing.weights.value[0].value = 1500;
+    weighing.biggestFishWeight.value = "1500";
+    expect(weighing.weightCheck.value).toEqual({ problem: null, heavy: [] });
+  });
+
   it("starts the next boat with an empty form", () => {
     typeForBoat3();
     weighing.selectBoat(onList(4));

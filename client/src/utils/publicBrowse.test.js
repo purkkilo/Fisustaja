@@ -5,8 +5,20 @@ import {
   cupProgress,
   cupsByYear,
   listRefreshMs,
+  openingText,
   racesOfYear,
 } from "./publicBrowse";
+
+it("a link promises results only after the start", () => {
+  const starts = (hours, status = "signing") => ({
+    status,
+    start_date: new Date(Date.now() + hours * 36e5),
+    end_date: new Date(Date.now() + (hours + 2) * 36e5),
+  });
+  expect(openingText(starts(1))).toBe("public-page.open-race");
+  expect(openingText(starts(-1))).toBe("public-page.open-results");
+  expect(openingText(starts(1, "final"))).toBe("public-page.open-results");
+});
 
 const now = new Date(2026, 5, 13, 12, 0);
 const at = (days, hours = 0) =>

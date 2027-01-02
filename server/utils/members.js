@@ -8,23 +8,10 @@ const { cupIdOf } = require("./copies");
 const { inTurn } = require("./inTurn");
 const { parseObjectId } = require("./query");
 const { ok, fail } = require("./responses");
+const { userByName } = require("./userByName");
 
 const refuse = (res, status, code, error) =>
   res.status(status).json({ success: false, code, error });
-
-/** The user with the name. Capital letters matter only between two users. */
-async function userByName(name) {
-  const text = typeof name === "string" ? name.trim().slice(0, 200) : "";
-  if (!text) return null;
-  const exact = new RegExp(
-    `^${text.replace(/[.*+?^${}()|[\]\\]/g, "\\$&")}$`,
-    "i",
-  );
-  const found = await User.find({ name: exact }, "name");
-  return (
-    found.find((u) => u.name === text) ?? (found.length === 1 ? found[0] : null)
-  );
-}
 
 /**
  * { owner, members, cup }: the names and roles. A competition has its cup's
@@ -98,7 +85,7 @@ function addMemberRoutes(router, Model, requireAccess) {
         fail(res, 400, "Unknown role");
         return null;
       }
-      const user = await userByName(name);
+      const user = await userByName(name, "name");
       if (!user) {
         refuse(res, 404, "unknown-user", "There is no user with that name");
         return null;

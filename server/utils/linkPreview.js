@@ -36,6 +36,10 @@ const PAGES = {
     description:
       "Cuppien voittajat, suurimmat kalat, saaliit ja eniten voittoja",
   },
+  "/privacy": {
+    title: "Tietosuoja",
+    description: "Mitä henkilötietoja Fisustaja käsittelee ja miksi",
+  },
 };
 
 const escapeHtml = (text) =>

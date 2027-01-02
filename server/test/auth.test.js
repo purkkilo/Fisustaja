@@ -165,7 +165,7 @@ test("the right password clears the count, a silent database doesn't add to it",
     for (let i = 0; i < 9; i++) assert.equal(await attempt("wrong"), 401);
     assert.equal(await attempt("secret"), 200);
   }
-  const silent = t.mock.method(models.User, "findOne", () =>
+  const silent = t.mock.method(models.User, "find", () =>
     Promise.reject(new Error("no database")),
   );
   for (let i = 0; i < 12; i++) assert.equal(await attempt("secret"), 500);
@@ -209,6 +209,33 @@ test("only admins can register users; passwords are hashed", async () => {
     body: { ...body, name: "other" },
   });
   assert.equal(duplicate.statusCode, 409);
+});
+
+test("a phone may start the username with a capital letter", async () => {
+  const logIn = async (name) =>
+    (
+      await call(users, "POST", "/login", {
+        body: { name, password: "secret" },
+      })
+    ).body;
+  assert.equal((await logIn("Matti")).user.name, "matti");
+  assert.equal((await logIn(" MATTI ")).user.name, "matti");
+  // a pattern isn't a name
+  for (const name of ["matt.", ".*", "mat", "matti|admin"]) {
+    assert.equal((await logIn(name)).success, false, name);
+  }
+  // two users from before: each with their own letters, and no guessing
+  await addUser({ name: "Matti" });
+  assert.equal((await logIn("Matti")).user.name, "Matti");
+  assert.equal((await logIn("matti")).user.name, "matti");
+  assert.equal((await logIn("MATTI")).success, false);
+});
+
+test("a new username has to differ by more than capital letters", async () => {
+  const cookies = await login("admin");
+  const body = { name: "MATTI", email: "m@example.com", password: "long-one" };
+  const res = await call(users, "POST", "/register", { body, cookies });
+  assert.equal(res.statusCode, 409);
 });
 
 const canLogin = async (name, password) =>

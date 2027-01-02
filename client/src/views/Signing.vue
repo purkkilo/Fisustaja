@@ -25,6 +25,7 @@
         :editing="editing"
         :next-number="nextNumber()"
         :clash="clashState"
+        :other-boat="otherBoat"
         :replacing="!!replaceTarget"
         :notification="notification"
         :recent="recent"
@@ -63,6 +64,7 @@ import { useLiveCompetition } from "@/composables/useLiveCompetition";
 import { useUnsavedChanges } from "@/composables/useUnsavedChanges";
 import {
   boatNumberClash,
+  boatOfCaptain,
   emptySigneeForm,
   normalizeSignee,
   signeeFormChanged,
@@ -155,6 +157,14 @@ function restoreDraft() {
 
 const clashState = computed(() =>
   boatNumberClash(signees.value, form.value.boat_number, selectedId.value),
+);
+// the captain is in another boat already, also when this replaces a boat
+const otherBoat = computed(() =>
+  boatOfCaptain(
+    signees.value,
+    form.value.captain_name,
+    selectedId.value ?? replaceTarget.value?._id,
+  ),
 );
 // newest first (the store keeps boats in the order they were added)
 const recent = computed(() =>

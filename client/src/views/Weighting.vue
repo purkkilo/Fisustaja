@@ -174,6 +174,7 @@ const {
   saveCatch,
   restoreCatch,
   markAllReturned,
+  weightCheck,
 } = useWeighting();
 const { confirmDiscard } = useUnsavedChanges(hasUnsaved);
 // finished: the catches can only be looked at
@@ -223,8 +224,34 @@ function savedToast(text, { boat, previous, queued }) {
   });
 }
 
+/** A digit too many is easy to type: asks about unlikely weights. */
+async function weightsAreRight() {
+  const { problem, heavy } = weightCheck.value;
+  if (problem) {
+    notify(`errors.${problem}`);
+    nextTick(() => document.querySelector("[aria-invalid=true]")?.focus());
+    return false;
+  }
+  if (!heavy.length) return true;
+  const list = heavy.map(({ name, grams, single }) =>
+    t(single ? "weighing-page.heavy-fish" : "weighing-page.heavy-catch", {
+      fish: name,
+      grams: formatNumber(grams),
+      kilos: formatNumber(grams / 1000),
+    }),
+  );
+  return confirm(
+    list.join(" "),
+    t("weighing-page.heavy-title", heavy.length),
+    "question",
+    // Enter pressed twice must not save it
+    { confirmButtonText: t("weighing-page.heavy-save"), focusCancel: true },
+  ).catch(() => false);
+}
+
 // On failure the boat and its typed weights stay in the form (error toast)
 async function saveAndNext() {
+  if (!(await weightsAreRight())) return;
   const saved = await saveCatch();
   if (!saved) return;
   savedToast("weighing-page.saved-boat", saved);

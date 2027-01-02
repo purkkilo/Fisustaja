@@ -35,7 +35,7 @@
       <li v-for="(p, index) in points" :key="index" class="ppoints__cell">
         <span class="ppoints__place fs-num">#{{ p.placement }}</span>
         <span v-if="readonly" class="fs-num font-weight-bold"
-          >{{ p.points }} p</span
+          >{{ formatNumber(p.points) }} p</span
         >
         <input
           v-else
@@ -57,6 +57,7 @@
 
 <script setup>
 import constants from "@/data/constants";
+import { formatNumber } from "@/utils/format";
 
 const points = defineModel({ type: Array, required: true });
 defineProps({

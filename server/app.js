@@ -40,6 +40,13 @@ if (corsOrigins.length) {
 app.use(passport.initialize());
 require("./config/passport")(passport);
 
+// Search engines are asked to leave out the name search and the plain data:
+// searching for a name there shouldn't bring up all that person's results
+app.use(["/api", "/public-names"], (req, res, next) => {
+  res.set("X-Robots-Tag", "noindex");
+  next();
+});
+
 const competitions = require("./routes/api/competitions");
 const users = require("./routes/api/users");
 const cups = require("./routes/api/cups");

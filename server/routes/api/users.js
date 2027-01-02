@@ -9,6 +9,7 @@ const { ok, mutated, fail } = require("../../utils/responses");
 const { requireAuth, requireAdmin } = require("../../middleware/auth");
 const { isDuplicateKeyError } = require("../../utils/boatNumbers");
 const loginLimiter = require("../../utils/loginLimiter");
+const { sameName, userByName } = require("../../utils/userByName");
 const {
   ACCESS,
   ACCESS_COOKIE,
@@ -64,7 +65,7 @@ router.post("/register", requireAdmin, async (req, res, next) => {
     if (await User.exists({ email })) {
       return res.status(409).json({ msg: "Email is already in use!" });
     }
-    if (await User.exists({ name })) {
+    if (await User.exists({ name: sameName(name) })) {
       return res.status(409).json({ msg: "Username is already taken!" });
     }
 
@@ -105,7 +106,7 @@ router.post("/login", async (req, res, next) => {
     }
 
     // asked first: a database that doesn't answer isn't a failed login
-    const user = await User.findOne({ name });
+    const user = await userByName(name);
     const wait = loginLimiter.attempt(req, name);
     if (wait) {
       res.set("Retry-After", String(wait));

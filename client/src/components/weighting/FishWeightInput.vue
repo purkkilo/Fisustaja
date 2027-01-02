@@ -13,17 +13,20 @@
     <span class="fish-row__mult fs-num">× {{ multiplierText }}</span>
     <div class="fish-row__weight">
       <div class="d-flex align-center ga-2">
-        <input
-          :id="inputId"
-          :value="modelValue ?? ''"
-          :aria-label="$t('weighing-page.weight-of', { fish: name })"
-          inputmode="numeric"
-          autocomplete="off"
-          class="fish-row__input fs-num"
-          :disabled="disabled"
-          @input="onType($event.target.value)"
-          @keypress="isNumber($event)"
-        />
+        <span class="fish-row__field">
+          <input
+            :id="inputId"
+            :value="modelValue ?? ''"
+            :aria-label="$t('weighing-page.weight-of', { fish: name })"
+            :aria-invalid="isDecimal(modelValue) || undefined"
+            inputmode="numeric"
+            autocomplete="off"
+            class="fish-row__input fs-num"
+            :disabled="disabled"
+            @input="onType(cleaned($event))"
+          />
+          <span aria-hidden="true" class="fish-row__unit">g</span>
+        </span>
         <v-btn
           icon="mdi-plus"
           variant="tonal"
@@ -36,18 +39,19 @@
       </div>
       <div v-if="adding" class="fish-row__part">
         <input
-          v-model="part"
+          :value="part"
           :aria-label="$t('weighing-page.part-weight')"
+          :aria-invalid="isDecimal(part) || undefined"
           :placeholder="$t('weighing-page.part-weight')"
           inputmode="numeric"
           class="fish-row__input fish-row__input--small fs-num"
-          @keypress="isNumber($event)"
+          @input="part = cleaned($event)"
           @keydown.enter.prevent="addPart"
         />
         <v-btn
           size="small"
           color="weighing"
-          :disabled="!(parseInt(part) > 0)"
+          :disabled="!gramsOf(part)"
           @click="addPart"
           >{{ $t("weighing-page.add") }}</v-btn
         >
@@ -55,6 +59,8 @@
           $t("cancel")
         }}</v-btn>
       </div>
+      <GramsHint :value="modelValue" @use="onType" />
+      <GramsHint :value="part" @use="(grams) => (part = String(grams))" />
       <span v-if="parts.length > 1" class="fish-row__parts fs-num">{{
         $t("weighing-page.parts", {
           n: parts.length,
@@ -68,8 +74,10 @@
 
 <script setup>
 import { computed, ref } from "vue";
-import { formatNumber, isNumber } from "@/utils/format";
+import { formatNumber } from "@/utils/format";
 import { language } from "@/utils/language";
+import { gramsOf, isDecimal, weightText } from "@/utils/weighing";
+import GramsHint from "./GramsHint.vue";
 
 const props = defineProps({
   modelValue: { type: [Number, String], default: null },
@@ -86,19 +94,28 @@ const parts = defineModel("parts", { type: Array, default: () => [] });
 const adding = ref(false);
 const part = ref("");
 
-const grams = computed(() => parseInt(props.modelValue) || 0);
+const grams = computed(() => gramsOf(props.modelValue));
 const points = computed(() => Math.round(grams.value * props.multiplier));
 const multiplierText = computed(() =>
   props.multiplier.toLocaleString(language.value, { minimumFractionDigits: 1 }),
 );
 
+/** The field's text without letters and spaces, also in the field itself. */
+function cleaned({ target }) {
+  const text = weightText(target.value);
+  if (text !== target.value) target.value = text;
+  return text;
+}
+
+// "1,5" stays as it was typed: GramsHint asks what it means
 function onType(value) {
   parts.value = []; // typed by hand: the parts no longer add up
-  emit("update:modelValue", value === "" ? null : parseInt(value) || 0);
+  const typed = isDecimal(value) ? value : gramsOf(value);
+  emit("update:modelValue", value === "" ? null : typed);
 }
 
 function addPart() {
-  const addition = parseInt(part.value) || 0;
+  const addition = gramsOf(part.value);
   if (!addition) return;
   const list = parts.value.length
     ? parts.value
@@ -156,11 +173,23 @@ function cancelPart() {
   flex-direction: column;
   gap: 6px;
 }
+.fish-row__field {
+  position: relative;
+}
+.fish-row__unit {
+  position: absolute;
+  top: 0;
+  right: 14px;
+  line-height: 48px;
+  color: rgb(var(--v-theme-muted));
+  font-weight: 600;
+  pointer-events: none;
+}
 .fish-row__input {
   width: 150px;
   height: 48px;
   box-sizing: border-box;
-  padding: 0 14px;
+  padding: 0 32px 0 14px;
   border: 2px solid rgba(var(--v-border-color), 0.3);
   border-radius: 10px;
   background: rgb(var(--v-theme-surface));
@@ -174,9 +203,13 @@ function cancelPart() {
   outline: 3px solid rgba(var(--v-theme-weighing), 0.35);
   border-color: rgb(var(--v-theme-weighing));
 }
+.fish-row__input[aria-invalid] {
+  border-color: rgb(var(--v-theme-error));
+}
 .fish-row__input--small {
   width: 130px;
   height: 40px;
+  padding-right: 14px;
   font-size: 16px;
 }
 .fish-row__part {

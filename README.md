@@ -156,6 +156,12 @@ What waits to be saved is apart from these, in localStorage ([client/src/composa
 
 [server/utils/securityHeaders.js](server/utils/securityHeaders.js) tells the browser to run and load only the app's own files (the fonts are in the build too), and in production to use only HTTPS. Anything new from another site has to be allowed there. The Vite dev server doesn't send these; the browser tests do, and they fail when something is blocked.
 
+### Privacy page and search engines
+
+`/privacy` (linked from the footer) tells what personal data the app keeps, shows and why. Its text is `privacy-page` in [client/src/locales](client/src/locales) and its date is in [Privacy.vue](client/src/views/Privacy.vue): change both when the app starts to keep or show something new. `VITE_CONTACT_EMAIL` in [client/.env](client/.env) is the address people can write to; everyone sees it. Without one the page tells them to ask the organizer.
+
+[robots.txt](client/public/robots.txt) keeps search engines off the organizers' pages, and the server asks them to leave out the name search ([server/app.js](server/app.js)). Public competitions, cups and records can be in their results.
+
 ### Environment variables
 
 | Variable       | Description                                                                                |

@@ -7,6 +7,7 @@
       :model-value="view"
       :items="tabs"
       :label="$t('results-page.views')"
+      :tight="xs"
       tone="results"
       class="skel-results__tabs"
     />
@@ -19,7 +20,7 @@
       <div class="skel-results__main">
         <ResultsPanel
           class="skel-results__table"
-          :title="tabs.find((t) => t.value === view)?.label || ''"
+          :title="title"
           :options="options"
           selected="fishes"
           searchable
@@ -42,6 +43,7 @@
 import { computed } from "vue";
 import { useI18n } from "vue-i18n";
 import { useDisplay } from "vuetify";
+import { resultViews } from "@/utils/resultViews";
 import PillTabs from "@/components/ui/PillTabs.vue";
 import ResultsPanel from "@/components/results/ResultsPanel.vue";
 import SkeletonBar from "./SkeletonBar.vue";
@@ -59,15 +61,19 @@ const props = defineProps({
   podium: Boolean,
 });
 const { t } = useI18n();
-const { smAndDown: phone } = useDisplay();
+const { smAndDown: phone, xs } = useDisplay();
 
 const leaderboard = computed(() => props.view === "normal-competition");
-const tabs = computed(() => [
-  { value: "normal-competition", label: t("results-page.leaderboard") },
-  { value: "biggest-fishes", label: t("biggest-fish") },
-  { value: "biggest-fish-amounts", label: t("biggest-amounts") },
-  { value: "stats", label: t("statistics") },
-]);
+const tabs = computed(() =>
+  resultViews({ short: xs.value }).map(({ value, label }) => ({
+    value,
+    label: t(label),
+  })),
+);
+const title = computed(() => {
+  const view = resultViews({}).find(({ value }) => value === props.view);
+  return view ? t(view.label) : "";
+});
 const options = computed(() =>
   leaderboard.value
     ? ["fishes", "points", "signees-signed"].map((value) => ({

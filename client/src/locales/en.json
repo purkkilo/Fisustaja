@@ -128,6 +128,8 @@
   "ending-date": "Ending date",
   "ending-time": "Ending time",
   "errors": {
+    "not-grams": "Write the weight in whole grams, for example 1500.",
+    "too-heavy": "The weight is too big: at most 1,000 kg per species.",
     "charts-missing": "Charts were not ready; PDF was saved without them.",
     "pdf-failed": "The PDF could not be made. Try again.",
     "check-basic-info": "Check competitions general information!",
@@ -363,6 +365,7 @@
     "open-boat": "Open boat {n}",
     "replace-boat": "Replace boat {n}",
     "replacing": "Saving replaces boat {n}'s details ({name}).",
+    "captain-twice": "{name} is already in boat {n}. You can still save.",
     "number-blocked": "Number {n} belongs to another boat.",
     "optional": "optional",
     "save-boat": "Save boat",
@@ -420,6 +423,12 @@
     "add": "Add",
     "parts": "{n} part weighings: {list} g",
     "weight": "Weight (g)",
+    "not-grams": "The weight is in whole grams.",
+    "use-grams": "Use {grams} g",
+    "heavy-title": "Is the weight right? | Are the weights right?",
+    "heavy-catch": "{fish}: {grams} g, which is {kilos} kg.",
+    "heavy-fish": "Biggest fish, {fish}: {grams} g, which is {kilos} kg.",
+    "heavy-save": "Save anyway",
     "new-leader": "New leader!",
     "best-so-far": "Biggest {fish} so far {weight} g (boat {boat})",
     "search-boat": "Find a boat",
@@ -455,6 +464,12 @@
   "results-page": {
     "points-value": "{n} p",
     "views": "Results view",
+    "leaderboard-short": "Results",
+    "teams-short": "Teams",
+    "fishes-short": "Fish",
+    "catches-short": "Catches",
+    "stats-short": "Stats",
+    "upcoming": "The competition starts on {date} at {time}. The results appear on this page when boats have been weighed.",
     "leaderboard": "Leaderboard",
     "provisional": "Provisional results – {n} boats still on the water. Placements may change.",
     "points-help": "Points = weight × species multiplier. Equal points share a placement.",
@@ -594,6 +609,50 @@
     "publish-first": "Make the results public first so the link works for others.",
     "cup-publish-first": "Make the cup public first so the link works for others."
   },
+  "privacy-page": {
+    "title": "Privacy",
+    "lead": "What personal data Fisustaja uses, why, and what you can do about it.",
+    "updated": "Updated {date}",
+    "contact": "Contact:",
+    "no-contact": "For anything about your own data, contact the organizer of the competition.",
+    "complaint": "Office of the Data Protection Ombudsman",
+    "who": {
+      "title": "Who is responsible",
+      "text": "Fisustaja is run by Jori Kosonen. The details of a competition are entered by its organizer."
+    },
+    "what": {
+      "title": "What data is used",
+      "text": "Of competitions: the names of the captain, the replacement captain and the crew, team or locality, starting place, boat number, catches, weighing time, points and placements.\nOf the organizers' accounts: username, email address, a hash of the password and the current logins. The password itself isn't stored.\nTechnical data: the IP address, used to limit login attempts. The hosting provider may also write it in its logs."
+    },
+    "from": {
+      "title": "Where the data comes from",
+      "text": "The organizer enters it when boats sign in and are weighed. Old results have been collected from result lists published by clubs and organizers. The source is on the page of the competition or cup when it is known."
+    },
+    "public": {
+      "title": "What is public",
+      "text": "The organizer decides whether a competition is public. Everyone sees the details of a public competition listed above, and results can be searched by the name of the captain and the replacement captain. Only the names of the crew aren't public: they are shown to the organizer and the administrators.\nThe pages of competitions and cups may show up in search engines. Search engines have been asked to leave out the name search."
+    },
+    "why": {
+      "title": "Why the data is used",
+      "text": "It is needed to run the competition, to calculate and publish the results, and to keep them as the history of the sport. The legal basis is the legitimate interest of the administrator and the organizer. The account details are needed for logging in.\nThe data isn't sold or used for advertising."
+    },
+    "where": {
+      "title": "Where the data is",
+      "text": "The app runs on Render's server in Frankfurt, and the data is in a MongoDB Atlas database. The companies handle the data only to provide the service. They are American, so data may be transferred outside the EU with the safeguards in their contract terms."
+    },
+    "long": {
+      "title": "How long the data is kept",
+      "text": "The results are kept until further notice. An account is kept until it is deleted. A login expires a week after it was last used."
+    },
+    "device": {
+      "title": "Cookies and what is kept on your device",
+      "text": "Cookies are used only for logging in. The language, the theme and other settings are also kept on the device. An organizer's device also keeps unfinished entries and a copy of the competition, so that the race day works without a connection.\nVisitors aren't tracked, and the pages have no content from other services."
+    },
+    "rights": {
+      "title": "What you can ask for",
+      "text": "You can ask to see the data about you, ask for a mistake to be corrected or your name to be removed, and object to the use of your data. If you think your data is used wrongly, you can complain to the Data Protection Ombudsman."
+    }
+  },
   "public-page": {
     "manage": "Go to competition",
     "not-found": "Competition not found, or its results aren't public.",
@@ -602,6 +661,7 @@
     "live-now": "Live now",
     "upcoming": "Coming up",
     "open-results": "Open results",
+    "open-race": "Open competition",
     "no-public": "No public competitions yet.",
     "search": "Search by name, locality or date",
     "all": "All public competitions",

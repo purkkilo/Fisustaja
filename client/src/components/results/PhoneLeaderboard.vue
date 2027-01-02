@@ -12,7 +12,7 @@
         <span class="font-weight-bold"><NameLink :name="row.captain" /></span>
         <span class="fs-muted text-body-small">{{ detailText(row) }}</span>
       </span>
-      <span class="fs-num pboard__points">{{
+      <span v-if="started" class="fs-num pboard__points">{{
         $t("results-page.points-value", { n: formatNumber(row.points) })
       }}</span>
     </li>
@@ -40,6 +40,8 @@ const props = defineProps({
   view: { type: String, default: "fishes" },
   search: { type: String, default: "" },
   showCup: Boolean,
+  // before the race: only who is coming
+  started: { type: Boolean, default: true },
 });
 const { t } = useI18n();
 
@@ -50,6 +52,7 @@ const list = computed(() =>
     fishes: props.fishes,
     search: props.search,
     showCup: props.showCup,
+    started: props.started,
   }),
 );
 

@@ -113,6 +113,19 @@
         :maxlength="TEAM_MAX_LENGTH"
         hide-details="auto"
       />
+      <!-- two people may have the same name: it can still be saved -->
+      <v-alert
+        v-if="otherBoat"
+        type="warning"
+        variant="tonal"
+        density="compact"
+        >{{
+          $t("signing-page.captain-twice", {
+            n: otherBoat.boat_number,
+            name: otherBoat.captain_name,
+          })
+        }}</v-alert
+      >
       <v-text-field
         v-model="form.temp_captain_name"
         :label="
@@ -214,6 +227,8 @@ const props = defineProps({
   nextNumber: { type: Number, default: 1 },
   // boatNumberClash() result for the typed number
   clash: { type: Object, required: true },
+  // a boat that already has this captain
+  otherBoat: { type: Object, default: null },
   // the user chose to overwrite the clashing boat
   replacing: Boolean,
   notification: { type: String, default: null },
@@ -307,6 +322,10 @@ const canSave = computed(
   border-radius: 12px;
   background: rgb(var(--v-theme-results-soft));
   border: 2px solid rgba(var(--v-theme-warning), 0.5);
+}
+/* the warning colour is too light for text */
+.boat-form :deep(.v-alert.text-warning .v-alert__content) {
+  color: rgb(var(--v-theme-on-surface));
 }
 .boat-form__pair {
   display: grid;

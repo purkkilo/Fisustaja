@@ -1,4 +1,4 @@
-import { range } from "./format";
+import { formatNumber, range } from "./format";
 
 const winner_headers = [
   { title: "fish", key: "name" },
@@ -42,15 +42,15 @@ export function cupDictToArray(results, competitions, type) {
       let counter = 4;
       competitions.forEach((competition) => {
         if (boat.cup_results[competition.key_name]) {
-          values[counter] = `${
-            boat.cup_results[competition.key_name].points
-          }p (${boat.cup_results[competition.key_name].placement}.)`;
+          values[counter] = `${formatNumber(
+            boat.cup_results[competition.key_name].points,
+          )}p (${boat.cup_results[competition.key_name].placement}.)`;
         } else {
           values[counter] = "-";
         }
         counter++;
       });
-      values[counter] = `${boat.cup_results["total"]}p`;
+      values[counter] = `${formatNumber(boat.cup_results["total"])}p`;
     }
 
     if (type === "signees") {

@@ -1,5 +1,6 @@
 <template>
-  <!-- The app's one toast; shown with toast.success/error from useToast -->
+  <!-- The app's one toast; shown with toast.success/error from useToast. On
+       phones it is at the top: the save buttons are at the bottom. -->
   <v-snackbar
     v-model="state.open"
     class="fs-toast"
@@ -7,7 +8,7 @@
       isError ? 'fs-toast--error' : 'fs-toast--ok',
       { 'fs-toast--dark': isDark },
     ]"
-    location="bottom"
+    :location="xs ? 'top' : 'bottom'"
     :timeout="state.timeout"
     rounded="lg"
     min-height="68"
@@ -38,13 +39,14 @@
 
 <script setup>
 import { computed } from "vue";
-import { useTheme } from "vuetify";
+import { useDisplay, useTheme } from "vuetify";
 import { useI18n } from "vue-i18n";
 import { useToast } from "@/composables/useToast";
 
 defineOptions({ name: "AppToast" });
 const { state, hideToast } = useToast();
 const theme = useTheme();
+const { xs } = useDisplay();
 const { t } = useI18n();
 
 const isDark = computed(() => theme.global.current.value.dark);

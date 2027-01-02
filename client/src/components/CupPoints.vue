@@ -101,7 +101,7 @@
               }}</span>
             </span>
             <span class="fs-num cpoints__total"
-              >{{ row.final_cup_points }} p</span
+              >{{ formatNumber(row.final_cup_points) }} p</span
             >
           </li>
         </ol>
@@ -156,7 +156,7 @@
                 item.cup_results[comp.key_name].points !==
                 comp.cup_participation_points,
             }"
-            >{{ item.cup_results[comp.key_name].points }} p
+            >{{ formatNumber(item.cup_results[comp.key_name].points) }} p
             <span class="fs-muted"
               >({{ item.cup_results[comp.key_name].placement }}.)</span
             ></span
@@ -165,7 +165,7 @@
         </template>
         <template #[`item.final_cup_points`]="{ item }">
           <strong class="fs-num cpoints__total"
-            >{{ item.final_cup_points }} p</strong
+            >{{ formatNumber(item.final_cup_points) }} p</strong
           >
         </template>
       </v-data-table>
@@ -189,6 +189,7 @@ import { computed, ref } from "vue";
 import { useI18n } from "vue-i18n";
 import { useDisplay } from "vuetify";
 import { usePdfSettings } from "@/composables/usePdfSettings";
+import { formatNumber } from "@/utils/format";
 import { useSkeletonCount } from "@/composables/useSkeletonCount";
 import SkeletonRows from "./skeleton/SkeletonRows.vue";
 import FsSection from "./ui/FsSection.vue";

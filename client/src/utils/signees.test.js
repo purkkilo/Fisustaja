@@ -7,6 +7,7 @@ import {
   emptySigneeForm,
   signeeFormChanged,
   boatNumberClash,
+  boatOfCaptain,
   nextBoatNumber,
   normalizeSignee,
   signeeSaveError,
@@ -121,6 +122,25 @@ describe("crew", () => {
     // a boat saved before there was a crew
     const old = signeeToForm({ boat_number: 2, captain_name: "B" });
     expect(signeeFormChanged({ ...old }, old, true)).toBe(false);
+  });
+});
+
+describe("boatOfCaptain", () => {
+  const signees = [
+    { _id: "a", boat_number: 1, captain_name: "Äijä Aalto" },
+    { _id: "b", boat_number: 2, captain_name: "Liisa" },
+  ];
+
+  it("finds the other boat, however the name is typed", () => {
+    expect(boatOfCaptain(signees, " äijä AALTO ")._id).toBe("a");
+    expect(boatOfCaptain(signees, "Äijä", null)).toBeNull();
+    expect(boatOfCaptain(signees, "")).toBeNull();
+    expect(boatOfCaptain(undefined, "Liisa")).toBeNull();
+  });
+
+  it("isn't the boat being edited itself", () => {
+    expect(boatOfCaptain(signees, "Liisa", "b")).toBeNull();
+    expect(boatOfCaptain(signees, "Liisa", "a")._id).toBe("b");
   });
 });
 

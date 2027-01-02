@@ -8,20 +8,21 @@ export function usePreferences() {
   const store = useMainStore();
   const { locale } = useI18n();
 
-  function save() {
+  function save(more) {
     localStorage.setItem(
       "preferences",
       JSON.stringify({
         ...readPreferences(), // the PDF settings are there too
         isDark: store.isDark,
         lang: locale.value,
+        ...more,
       }),
     );
   }
 
   function setLocale(lang) {
     locale.value = lang;
-    save();
+    save({ langPicked: true });
   }
 
   function setDark(isDark) {

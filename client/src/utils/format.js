@@ -7,14 +7,17 @@ export function formatDate(date) {
   return new Date(date).toLocaleDateString(language.value);
 }
 
-/** "24.12.2026 8.00" */
-export function formatDateTime(date) {
-  const time = new Date(date).toLocaleTimeString(language.value, {
+/** "8.00" */
+export function formatTime(date) {
+  return new Date(date).toLocaleTimeString(language.value, {
     hour: "numeric",
     minute: "2-digit",
   });
-  return `${formatDate(date)} ${time}`;
 }
+
+/** "24.12.2026 8.00" */
+export const formatDateTime = (date) =>
+  `${formatDate(date)} ${formatTime(date)}`;
 
 /** "15 425" */
 export function formatNumber(n) {
@@ -60,18 +63,4 @@ export function sortBy(field, isAscending) {
       return (b[field] > a[field]) - (b[field] < a[field]);
     }
   };
-}
-
-export function isNumber(evt) {
-  evt = evt ? evt : window.event;
-  var charCode = evt.which ? evt.which : evt.keyCode;
-  if (charCode > 31 && (charCode < 48 || charCode > 57) && charCode !== 46) {
-    evt.preventDefault();
-  } else {
-    if (charCode == 46) {
-      evt.preventDefault();
-    } else {
-      return true;
-    }
-  }
 }

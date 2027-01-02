@@ -23,7 +23,7 @@
     </template>
     <template #[`item.cup_points_multiplier`]="{ item }">
       <span v-if="item.isCupCompetition" class="fs-num font-weight-bold"
-        >× {{ item.cup_points_multiplier }}</span
+        >× {{ formatNumber(item.cup_points_multiplier) }}</span
       >
     </template>
     <template #[`item.actions`]="{ item }">
@@ -56,7 +56,7 @@
 import { computed } from "vue";
 import { useDisplay } from "vuetify";
 import { t } from "@/i18n";
-import { formatDate } from "@/utils/format";
+import { formatDate, formatNumber } from "@/utils/format";
 import { competitionPath } from "@/utils/routes";
 import SkeletonRows from "../skeleton/SkeletonRows.vue";
 

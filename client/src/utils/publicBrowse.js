@@ -1,5 +1,10 @@
 // Groups for the public browse page (/public-results without an id).
-import { competitionPhase, isFinal, isWeighing } from "./competitionStatus";
+import {
+  competitionPhase,
+  competitionStatus,
+  isFinal,
+  isWeighing,
+} from "./competitionStatus";
 
 /**
  * What is on now and what is next, the soonest first:
@@ -25,6 +30,12 @@ export function browseGroups(
     upcoming: upcoming.sort(byStart).slice(0, upcomingCount),
   };
 }
+
+/** The text of a link to a competition: before the race it has no results. */
+export const openingText = (competition) =>
+  competitionStatus(competition).key === "upcoming"
+    ? "public-page.open-race"
+    : "public-page.open-results";
 
 /**
  * How often the page asks for the list again: often when something in it is

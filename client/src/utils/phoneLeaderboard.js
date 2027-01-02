@@ -9,7 +9,8 @@ const shown = (v) => v != null && v !== "" && v !== "-";
 /**
  * @param {object[]} rows normal_points: leaderboard order, with cup points
  * @param {{ view?: "fishes"|"points"|"signees-signed", weights?: object[],
- *   fishes?: object[], search?: string, showCup?: boolean }} options
+ *   fishes?: object[], search?: string, showCup?: boolean,
+ *   started?: boolean }} options
  *   weights: normal_weights (a column per fish id), fishes: the species
  * @returns {{ key, placement, captain, boat, details: object[], points }[]}
  *   details are { key, params } translation parts, or { text }
@@ -22,6 +23,7 @@ export function phoneLeaderboardRows(
     fishes = [],
     search = "",
     showCup = false,
+    started = true,
   } = {},
 ) {
   const text = String(search || "")
@@ -63,7 +65,9 @@ export function phoneLeaderboardRows(
         params: { n: r.cup_points_total },
       });
     }
-    if (r.placement == null) details.push({ key: "public-page.on-water" });
+    if (started && r.placement == null) {
+      details.push({ key: "public-page.on-water" });
+    }
     return {
       key: r.boat_number,
       placement: r.placement ?? null,

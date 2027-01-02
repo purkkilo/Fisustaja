@@ -3,8 +3,15 @@ const { AxeBuilder } = require("@axe-core/playwright");
 
 const RULES = ["wcag2a", "wcag2aa", "wcag21a", "wcag21aa", "wcag22aa"];
 
-/** A cup, a competition in it and weighed boats, straight through the API. */
-async function addCompetition(request, name) {
+/**
+ * A cup, a competition in it and weighed boats, straight through the API.
+ * @param {{ startsIn?: number, boats?: number }} options startsIn: hours
+ */
+async function addCompetition(
+  request,
+  name,
+  { startsIn = -1, boats = 4 } = {},
+) {
   const post = async (url, item) => {
     const res = await request.post(url, { data: [item] });
     expect(res.status(), await res.text()).toBe(201);
@@ -27,8 +34,8 @@ async function addCompetition(request, name) {
   const id = await post("/api/competitions", {
     name,
     locality: "Kuopio",
-    start_date: new Date(Date.now() - 36e5).toISOString(),
-    end_date: new Date(Date.now() + 36e5).toISOString(),
+    start_date: new Date(Date.now() + startsIn * 36e5).toISOString(),
+    end_date: new Date(Date.now() + (startsIn + 2) * 36e5).toISOString(),
     start_time: "08:00",
     end_time: "16:00",
     isPublic: true,
@@ -44,7 +51,7 @@ async function addCompetition(request, name) {
       fish(2, "Ahven", "#42A5F5"),
     ],
   });
-  for (const n of [1, 2, 3, 4]) {
+  for (let n = 1; n <= boats; n++) {
     await post("/api/results", {
       competition_id: id,
       boat_number: n,

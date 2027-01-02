@@ -117,7 +117,9 @@
                 <strong>{{ fish.name }}</strong>
               </span>
             </td>
-            <td class="text-end fs-num">× {{ fish.multiplier }}</td>
+            <td class="text-end fs-num">
+              × {{ formatNumber(fish.multiplier) }}
+            </td>
             <td class="text-end fs-num">
               {{ minSizeText(fish.minsize) || "–" }}
             </td>
@@ -142,7 +144,7 @@
 <script setup>
 import { computed } from "vue";
 import { useI18n } from "vue-i18n";
-import { minSizeText } from "@/utils/format";
+import { formatNumber, minSizeText } from "@/utils/format";
 import { inPoints, onlyPoints } from "@/utils/species";
 import FsSection from "../ui/FsSection.vue";
 import StatTile from "../ui/StatTile.vue";

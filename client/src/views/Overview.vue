@@ -77,7 +77,7 @@
               <div class="catch-list__name">
                 <strong>{{ fish.name }}</strong>
                 <span class="fs-muted">
-                  × {{ fish.multiplier
+                  × {{ formatNumber(fish.multiplier)
                   }}<template v-if="Number(fish.minsize) > 0">
                     ·
                     {{
@@ -128,7 +128,7 @@
             <template v-if="competition.isCupCompetition">
               <div>
                 <dt>{{ $t("overview-page.cup-multiplier") }}</dt>
-                <dd>× {{ competition.cup_points_multiplier }}</dd>
+                <dd>× {{ formatNumber(competition.cup_points_multiplier) }}</dd>
               </div>
               <div>
                 <dt>{{ $t("participation-points") }}</dt>
@@ -169,6 +169,7 @@
 import { computed } from "vue";
 import { useI18n } from "vue-i18n";
 import { useMainStore } from "@/store";
+import { formatNumber } from "@/utils/format";
 import { competitionSummary, formatKg, resultsNote } from "@/utils/overview";
 import { activeStep, competitionStatus } from "@/utils/competitionStatus";
 import { competitionPath } from "@/utils/routes";
@@ -250,6 +251,17 @@ const when = computed(() => {
   gap: 14px;
   padding: 12px 0;
   border-bottom: 1px solid rgba(var(--v-border-color), var(--v-border-opacity));
+}
+/* phones: the bar goes under the name and the weight */
+@media (max-width: 600px) {
+  .catch-list li {
+    grid-template-columns: 14px minmax(0, 1fr) auto;
+    row-gap: 8px;
+  }
+  .catch-list li .catch-list__bar {
+    grid-row: 2;
+    grid-column: 2 / -1;
+  }
 }
 .catch-list li:last-child {
   border-bottom: 0;

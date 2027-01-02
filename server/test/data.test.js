@@ -306,6 +306,26 @@ test("a late weighing doesn't replace a newer one from another laptop", async ()
   assert.equal((await send(700, [onWater])).statusCode, 200);
 });
 
+test("more than a tonne of a species is refused", async () => {
+  const { competition, boats } = addCompetition([null]);
+  const weigh = (weights) =>
+    put(results, "/:id/weigh", boats[0]._id, { fishes: [{ id: 0, weights }] });
+  const biggest = (weight) =>
+    call(fishes, "PUT", "/biggest", {
+      cookies: matti,
+      body: {
+        competition_id: String(competition._id),
+        boat_number: boats[0].boat_number,
+        fish_id: 0,
+        weight,
+      },
+    });
+  for (const save of [weigh, biggest]) {
+    assert.equal((await save(1000001)).statusCode, 400);
+    assert.equal((await save(1000000)).statusCode, 200);
+  }
+});
+
 // ---- the cup's boats --------------------------------------------------------
 
 const cupBoats = (method, number, body, cookies = matti) =>

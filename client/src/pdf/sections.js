@@ -63,7 +63,8 @@ export function rowsNormalPoints(normal_points, competition) {
       b.locality,
       formatNumber(b.total_points),
     ];
-    if (competition.isCupCompetition) row.push(b.cup_points_total);
+    if (competition.isCupCompetition)
+      row.push(formatNumber(b.cup_points_total));
     return row;
   });
 }
@@ -219,7 +220,7 @@ export function tableWriter(doc, head) {
 export function fishSpecsRows(competition) {
   const rows = competition.fishes.map((f) => [
     f.name,
-    `x ${f.multiplier}`,
+    `x ${formatNumber(f.multiplier)}`,
     minSizeText(f.minsize) || "–",
     inPoints(f)
       ? `${formatNumber(f.weights)} p`

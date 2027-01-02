@@ -8,6 +8,7 @@ const { requireParentCompetitionAccess } = require("../../utils/ownership");
 const { isLocked, failLocked } = require("../../utils/lock");
 const { answerVisitors } = require("../../utils/publicCompetition");
 const { inTurn } = require("../../utils/inTurn");
+const { MAX_GRAMS, TOO_HEAVY } = require("../../utils/weighing");
 const router = express.Router();
 const Fish = require("../../models/Fish");
 const Result = require("../../models/Result");
@@ -40,6 +41,7 @@ router.put("/biggest", requireAuth, (req, res, next) => {
   if (!Number.isInteger(grams) || grams <= 0) {
     return fail(res, 400, "Weights must be whole grams");
   }
+  if (grams > MAX_GRAMS) return fail(res, 400, TOO_HEAVY);
 
   return inTurn(competition_id, async () => {
     const competition = await requireParentCompetitionAccess(

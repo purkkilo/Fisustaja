@@ -28,7 +28,7 @@
     </PageHead>
 
     <v-alert
-      v-if="cupId && notPublic"
+      v-if="cupId && notFound"
       type="info"
       variant="tonal"
       icon="mdi-lock-outline"
@@ -174,6 +174,7 @@ const router = useRouter();
 
 const {
   loading,
+  notFound,
   cup,
   allCompetitions,
   competitions,
@@ -205,12 +206,6 @@ provide("linkNames", true);
 
 // /public-cups/<id>: the id in the address is the shareable link
 const cupId = computed(() => route.params.id || null);
-const listed = computed(() => cups.value.find((c) => c._id === cupId.value));
-// the list holds every public cup: an id missing from it is not public
-const notPublic = computed(
-  () =>
-    !loadingList.value && !listFailed.value && !!cupId.value && !listed.value,
-);
 usePageTitle(() => (cupId.value && cup.value ? cup.value.name : ""));
 
 const years = computed(() => cupsByYear(cups.value));

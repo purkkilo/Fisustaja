@@ -22,6 +22,8 @@
           v-model="name"
           :label="$t('username')"
           autocomplete="username"
+          autocapitalize="none"
+          spellcheck="false"
           maxlength="40"
           prepend-inner-icon="mdi-account-outline"
           hide-details="auto"
@@ -160,6 +162,10 @@ async function handleSubmit() {
   flex-direction: column;
   gap: 16px;
   padding: 40px;
+}
+/* Vuetify's alert and fields would share the height, and cut a long message */
+.auth__form > * {
+  flex: none;
 }
 .auth__form h1 {
   margin: 0 0 4px;

@@ -1,5 +1,9 @@
 // Reading a boat's catch from a request.
 
+// a tonne of one species is a typing mistake
+const MAX_GRAMS = 1000000;
+const TOO_HEAVY = `A weight can be at most ${MAX_GRAMS} grams`;
+
 /**
  * The species caught and their grams, checked against the competition.
  * @param {unknown} list [{ id, weights }]
@@ -21,10 +25,11 @@ function catchOf(list, competition) {
     if (!Number.isInteger(weights) || weights < 0) {
       return { error: "Weights must be whole grams" };
     }
+    if (weights > MAX_GRAMS) return { error: TOO_HEAVY };
     seen.add(key);
     if (weights > 0) fishes.push({ id: species.get(key), weights });
   }
   return { fishes };
 }
 
-module.exports = { catchOf };
+module.exports = { catchOf, MAX_GRAMS, TOO_HEAVY };

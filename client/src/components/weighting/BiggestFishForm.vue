@@ -13,15 +13,18 @@
       class="biggest__species"
     />
     <v-text-field
-      v-model="weight"
+      :model-value="weight"
       :label="$t('weighing-page.weight')"
       inputmode="numeric"
       hide-details
+      :error="isDecimal(weight)"
+      :aria-invalid="isDecimal(weight) || undefined"
       :disabled="disabled || !fishName"
       class="biggest__weight"
-      @keypress="isNumber($event)"
+      @update:model-value="(text) => (weight = weightText(text))"
     />
     <div class="biggest__note">
+      <GramsHint :value="weight" @use="(grams) => (weight = String(grams))" />
       <span v-if="isNew" class="biggest__badge">{{
         $t("weighing-page.new-leader")
       }}</span>
@@ -38,7 +41,9 @@
 
 <script setup>
 import { computed } from "vue";
-import { formatNumber, isNumber } from "@/utils/format";
+import { formatNumber } from "@/utils/format";
+import { isDecimal, weightText } from "@/utils/weighing";
+import GramsHint from "./GramsHint.vue";
 
 const props = defineProps({
   fishes: { type: Array, required: true },

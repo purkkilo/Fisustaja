@@ -146,6 +146,18 @@ export function boatNumberClash(signees, boatNumber, editingId = null) {
   return { status: editingId ? "blocked" : "confirm-replace", clash };
 }
 
+/** Another boat with the same captain, or null: often a mistake. */
+export function boatOfCaptain(signees, name, editingId = null) {
+  const same = (text) => clean(text).toLocaleLowerCase("fi");
+  const wanted = same(name);
+  if (!wanted) return null;
+  return (
+    (signees || []).find(
+      (s) => s._id !== editingId && same(s.captain_name) === wanted,
+    ) ?? null
+  );
+}
+
 /** First free boat number after the highest one in use. */
 export function nextBoatNumber(signees) {
   const numbers = (signees || []).map((s) => Number(s.boat_number) || 0);

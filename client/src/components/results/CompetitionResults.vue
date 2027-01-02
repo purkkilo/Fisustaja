@@ -2,11 +2,12 @@
   <!-- Results of one competition, used by /c/:id/results and /public-results:
        view switch + actions, provisional banner, podium and the tables. -->
   <div class="cresults">
-    <div class="cresults__bar">
+    <div v-if="!empty" class="cresults__bar">
       <PillTabs
         v-model="tab"
         :items="views"
         :label="$t('results-page.views')"
+        :tight="xs"
         tone="results"
       />
       <div class="cresults__actions">
@@ -17,26 +18,27 @@
           :active="liveActive"
         />
         <slot name="actions" :competition="competition" :loading="loading" />
-        <div class="cresults__pdf">
-          <v-btn
-            color="results"
-            prepend-icon="mdi-file-pdf-box"
-            :disabled="!hasResults || !competition"
-            :loading="makingPdf"
-            :title="$t('results-page.pdf-all-help')"
-            @click="allPdf"
-            >{{ $t("download-all-results") }}</v-btn
-          >
-          <PdfSettingsMenu
-            v-model:landscape="isLandscape"
-            v-model:ink-saver="inkSaver"
-            :help="$t('results-page.pdf-settings-help')"
-          />
-        </div>
+        <AllResultsPdf
+          v-if="!phone"
+          v-model:landscape="isLandscape"
+          v-model:ink-saver="inkSaver"
+          :disabled="!hasResults || !competition"
+          :loading="makingPdf"
+          @download="allPdf"
+        />
       </div>
     </div>
 
-    <div v-if="provisional" role="status" class="cresults__banner">
+    <div v-if="upcoming" class="cresults__banner">
+      <v-icon icon="mdi-calendar-clock" />
+      {{
+        $t("results-page.upcoming", {
+          date: formatDate(competition.start_date),
+          time: formatTime(competition.start_date),
+        })
+      }}
+    </div>
+    <div v-else-if="provisional" role="status" class="cresults__banner">
       <v-icon icon="mdi-clock-outline" />
       {{ $t("results-page.provisional", { n: onWater }) }}
     </div>
@@ -47,7 +49,7 @@
       :banner="!!expected.banner"
       :podium="!!expected.podium"
     />
-    <template v-else-if="competition">
+    <template v-else-if="competition && !empty">
       <ResultsPodium
         v-if="tab === 'normal-competition' && podium.length"
         :rows="podium"
@@ -81,6 +83,7 @@
                 :view="selected_normal"
                 :search="search"
                 :show-cup="!!competition.isCupCompetition"
+                :started="!upcoming"
               />
               <v-btn
                 variant="text"
@@ -209,6 +212,15 @@
           </div>
         </aside>
       </div>
+      <!-- phones: the results first -->
+      <AllResultsPdf
+        v-if="phone"
+        v-model:landscape="isLandscape"
+        v-model:ink-saver="inkSaver"
+        :disabled="!hasResults"
+        :loading="makingPdf"
+        @download="allPdf"
+      />
     </template>
 
     <!-- the charts of a PDF, drawn out of sight -->
@@ -229,7 +241,8 @@
 </template>
 
 <script setup>
-import { formatNumber } from "@/utils/format";
+import { formatDate, formatNumber, formatTime } from "@/utils/format";
+import { competitionStatus } from "@/utils/competitionStatus";
 import { computed, defineAsyncComponent, h, provide, ref, watch } from "vue";
 import LiveStatus from "./LiveStatus.vue";
 import { useI18n } from "vue-i18n";
@@ -237,14 +250,15 @@ import { useCompetitionResults } from "@/composables/useCompetitionResults";
 import { useLivePolling } from "@/composables/useLivePolling";
 import { useReconnect } from "@/composables/useReconnect";
 import { useQueryTab } from "@/composables/useQueryTab";
+import { resultViews } from "@/utils/resultViews";
 import NormalComp from "./NormalComp.vue";
 import TeamComp from "./TeamComp.vue";
 import CatchTable from "./CatchTable.vue";
 import ResultsPanel from "./ResultsPanel.vue";
 import ResultsPodium from "./ResultsPodium.vue";
 import PhoneLeaderboard from "./PhoneLeaderboard.vue";
+import AllResultsPdf from "./AllResultsPdf.vue";
 import { useDisplay } from "vuetify";
-import PdfSettingsMenu from "@/components/PdfSettingsMenu.vue";
 import PillTabs from "@/components/ui/PillTabs.vue";
 import ResultsSkeleton from "@/components/skeleton/ResultsSkeleton.vue";
 import StatsSkeleton from "@/components/skeleton/StatsSkeleton.vue";
@@ -315,18 +329,14 @@ const {
   allPdf,
 } = useCompetitionResults({ publicOnly: props.publicOnly });
 
-const { smAndDown: phone } = useDisplay();
+const { smAndDown: phone, xs } = useDisplay();
 const fullTable = ref(false);
 
-const views = computed(() => [
-  { value: "normal-competition", label: t("results-page.leaderboard") },
-  ...(isTeamCompetition.value
-    ? [{ value: "team-competition", label: t("team-comp") }]
-    : []),
-  { value: "biggest-fishes", label: t("biggest-fish") },
-  { value: "biggest-fish-amounts", label: t("biggest-amounts") },
-  { value: "stats", label: t("statistics") },
-]);
+const views = computed(() =>
+  resultViews({ teams: isTeamCompetition.value, short: xs.value }).map(
+    ({ value, label }) => ({ value, label: t(label) }),
+  ),
+);
 // the open view is in the address: ?tab=biggest-fishes
 useQueryTab(tab, {
   allowed: () => views.value.map((v) => v.value),
@@ -338,11 +348,21 @@ const normalOptions = computed(() =>
 const fishOptions = (names) =>
   names.map((value) => ({ value, label: optionLabel(value) }));
 
+// not started yet: there is nothing to rank, and without boats nothing to show.
+// By the time of the latest refresh: an open page notices the start too.
+const upcoming = computed(
+  () =>
+    !!competition.value &&
+    competitionStatus(competition.value, lastUpdated.value ?? undefined).key ===
+      "upcoming",
+);
+const empty = computed(() => upcoming.value && !signees.value.length);
 const onWater = computed(() => signees.value.filter((s) => !s.returned).length);
 const provisional = computed(
   () =>
     !!competition.value &&
     competition.value.status !== "final" &&
+    !upcoming.value &&
     onWater.value > 0,
 );
 const podium = computed(() =>
@@ -415,7 +435,14 @@ watch(
   { immediate: true },
 );
 
-defineExpose({ refresh, competition, loading, updatedAt, liveActive });
+defineExpose({
+  refresh,
+  competition,
+  loading,
+  lastUpdated,
+  updatedAt,
+  liveActive,
+});
 </script>
 
 <style scoped>
@@ -436,11 +463,6 @@ defineExpose({ refresh, competition, loading, updatedAt, liveActive });
   flex-wrap: wrap;
   align-items: center;
   gap: 10px;
-}
-.cresults__pdf {
-  display: flex;
-  align-items: center;
-  gap: 4px;
 }
 .cresults__charts {
   position: fixed;

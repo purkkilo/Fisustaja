@@ -45,14 +45,14 @@
       <v-tooltip location="bottom">
         <template #activator="{ props }">
           <span v-bind="props" class="cup-points fs-num">{{
-            item.cup_points_total
+            formatNumber(item.cup_points_total)
           }}</span>
         </template>
         <span
           >{{ $t("placement-points") }} + {{ $t("participation-points") }}:
-          {{ item.cup_placement_points }} +
-          {{ item.cup_participation_points }} =
-          {{ item.cup_points_total }}</span
+          {{ formatNumber(item.cup_placement_points) }} +
+          {{ formatNumber(item.cup_participation_points) }} =
+          {{ formatNumber(item.cup_points_total) }}</span
         >
       </v-tooltip>
     </template>

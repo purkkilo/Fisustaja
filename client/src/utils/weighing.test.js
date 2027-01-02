@@ -2,8 +2,11 @@ import { describe, expect, it } from "vitest";
 import {
   boatToOpen,
   changedWeights,
+  checkWeights,
   crewFound,
   filterBoats,
+  gramsOf,
+  kilosAsGrams,
   typedCatch,
   undoWeighing,
 } from "./weighing";
@@ -26,6 +29,64 @@ describe("changedWeights", () => {
   });
 });
 
+describe("grams and kilos", () => {
+  it("only whole numbers are grams", () => {
+    expect([1200, "1200", "", null, "1,5", "1.5"].map(gramsOf)).toEqual([
+      1200, 1200, 0, 0, 0, 0,
+    ]);
+  });
+
+  it("a decimal is read as kilos", () => {
+    expect(["1,5", "0.35", "12,345", "1.500"].map(kilosAsGrams)).toEqual([
+      1500, 350, 12345, 1500,
+    ]);
+    for (const text of ["1500", "1,", ",5", "1,2,3", "1,2345", "", null]) {
+      expect(kilosAsGrams(text)).toBeNull();
+    }
+  });
+});
+
+describe("checkWeights", () => {
+  const check = (hauki, fish = null, saved) =>
+    checkWeights(
+      [
+        { id: 0, name: "Hauki", value: hauki },
+        { id: 1, name: "Kuha", value: 900 },
+      ],
+      { name: "Hauki", value: fish },
+      saved,
+    );
+
+  it("lets an ordinary catch through", () => {
+    expect(check(50000, "25000")).toEqual({ problem: null, heavy: [] });
+    expect(check(null)).toEqual({ problem: null, heavy: [] });
+  });
+
+  it("asks about a catch or a fish with a digit too many", () => {
+    expect(check(85000, "30000")).toEqual({
+      problem: null,
+      heavy: [
+        { name: "Hauki", grams: 85000, single: false },
+        { name: "Hauki", grams: 30000, single: true },
+      ],
+    });
+  });
+
+  it("doesn't ask again about what was saved already", () => {
+    expect(check(85000, null, [{ id: 0, weights: 85000 }]).heavy).toEqual([]);
+    expect(check(86000, null, [{ id: 0, weights: 85000 }]).heavy).toHaveLength(
+      1,
+    );
+  });
+
+  it("stops kilos, and more than the server accepts", () => {
+    expect(check("1,5").problem).toBe("not-grams");
+    expect(check(1500, "1.5").problem).toBe("not-grams");
+    expect(check(1000001).problem).toBe("too-heavy");
+    expect(check(1000000).problem).toBeNull();
+  });
+});
+
 describe("typedCatch", () => {
   it("sends whole grams and leaves empty species out", () => {
     expect(
@@ -33,7 +94,7 @@ describe("typedCatch", () => {
         { id: 1, value: "1200" },
         { id: 2, value: null },
         { id: 3, value: "0" },
-        { id: 4, value: "350.7" },
+        { id: 4, value: 350 },
       ]),
     ).toEqual([
       { id: 1, weights: 1200 },

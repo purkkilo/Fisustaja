@@ -67,8 +67,8 @@
           icon="mdi-arrow-right"
           density="comfortable"
           :to="resultsOf(item)"
-          :title="$t('public-page.open-results')"
-          :aria-label="`${$t('public-page.open-results')}: ${item.name}`"
+          :title="$t(openingText(item))"
+          :aria-label="`${$t(openingText(item))}: ${item.name}`"
         />
       </template>
     </v-data-table>
@@ -82,6 +82,7 @@ import { useDisplay } from "vuetify";
 import { useSkeletonCount } from "@/composables/useSkeletonCount";
 import { competitionStatus } from "@/utils/competitionStatus";
 import { formatDate } from "@/utils/format";
+import { openingText } from "@/utils/publicBrowse";
 import NameLink from "../results/NameLink.vue";
 import SkeletonRows from "../skeleton/SkeletonRows.vue";
 import StatusChip from "../StatusChip.vue";

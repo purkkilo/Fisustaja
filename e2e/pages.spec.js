@@ -55,6 +55,7 @@ for (const isDark of [false, true]) {
 
     await check(page, "/");
     await check(page, "/login");
+    await check(page, "/privacy");
     await login(page, users.admin);
     const { id, cup_id } = await addCompetition(
       context.request,

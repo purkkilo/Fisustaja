@@ -28,7 +28,8 @@
       />
       <router-view />
       <footer v-if="ready && !bare" class="fs-footer">
-        2018–{{ new Date().getFullYear() }} © Jori Kosonen
+        2018–{{ new Date().getFullYear() }} © Jori Kosonen ·
+        <router-link to="/privacy">{{ $t("privacy-page.title") }}</router-link>
       </footer>
     </v-main>
     <AppToast />
@@ -45,6 +46,7 @@ import { useRoute, useRouter } from "vue-router";
 import { useMainStore } from "@/store";
 import { useOutbox } from "@/composables/useOutbox";
 import { useDocumentTitle } from "@/composables/usePageTitle";
+import { readPreferences } from "@/utils/pdfPreferences";
 import AppSidebar from "./components/layout/AppSidebar.vue";
 import AppTopBar from "./components/layout/AppTopBar.vue";
 import AppToast from "./components/AppToast.vue";
@@ -108,16 +110,7 @@ watch(
   { immediate: true },
 );
 
-const preferences = JSON.parse(localStorage.getItem("preferences") || "null");
-if (!preferences) {
-  localStorage.setItem(
-    "preferences",
-    JSON.stringify({ isDark: false, lang: locale.value }),
-  );
-} else {
-  store.isDark = !!preferences.isDark;
-  if (preferences.lang) locale.value = preferences.lang;
-}
+store.isDark = !!readPreferences().isDark;
 </script>
 
 <style>
@@ -155,5 +148,8 @@ if (!preferences) {
   text-align: center;
   font-size: 13px;
   color: rgb(var(--v-theme-muted));
+}
+.fs-footer a {
+  color: inherit;
 }
 </style>

@@ -4,12 +4,17 @@ import { useMainStore } from "@/store";
 import CupService from "@/services/CupService";
 import CompetitionService from "@/services/CompetitionService";
 import ResultService from "@/services/ResultService";
+import { toast } from "./useToast";
 import { useCupStandings } from "./useCupStandings";
 
 const { empty } = vi.hoisted(() => ({
   empty: () => ({ default: { list: vi.fn(async () => []) } }),
 }));
 vi.mock("@/i18n", () => ({ t: (key) => key }));
+vi.mock("./useToast", () => ({
+  showToast: vi.fn(),
+  toast: { failed: vi.fn() },
+}));
 vi.mock("@/services/CompetitionService", empty);
 vi.mock("@/services/ResultService", empty);
 vi.mock("@/services/FishService", empty);
@@ -46,6 +51,27 @@ describe("useCupStandings: the sidebar's selected cup", () => {
     expect(standings.cup.value).toBe(null);
     expect(standings.notShared.value).toBe(true);
     expect(standings.loading.value).toBe(false);
+  });
+});
+
+describe("useCupStandings: a cup that isn't there", () => {
+  const openWith = async (status, options) => {
+    setActivePinia(createPinia());
+    toast.failed.mockClear();
+    CupService.getById.mockRejectedValueOnce({ response: { status } });
+    const standings = useCupStandings(options);
+    await standings.load("c");
+    return [standings.notFound.value, toast.failed.mock.calls.length];
+  };
+
+  it("is told on the public page, without an error message", async () => {
+    expect(await openWith(404, { publicOnly: true })).toEqual([true, 0]);
+    expect(await openWith(400, { publicOnly: true })).toEqual([true, 0]);
+  });
+
+  it("other failures get the message", async () => {
+    expect(await openWith(500, { publicOnly: true })).toEqual([false, 1]);
+    expect(await openWith(404)).toEqual([false, 1]);
   });
 });
 

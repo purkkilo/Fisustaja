@@ -1,11 +1,70 @@
 // Pure helpers of the weighing page (tested in weighing.test.js). The server
 // scores a weighing (PUT /api/results/:id/weigh); these build what is sent.
 
+// Heavier ones are asked about before saving. Of the boats in the real
+// competitions one in a hundred has had over 50 kg of a species, and the
+// biggest single fish has been 13 kg.
+export const HEAVY_CATCH = 50000;
+export const HEAVY_FISH = 25000;
+// the server refuses more (server/utils/weighing.js)
+export const MAX_GRAMS = 1000000;
+
+/** What is left of the text typed in a weight field: digits, comma and dot. */
+export const weightText = (value) =>
+  String(value ?? "").replace(/[^\d.,]/g, "");
+
+/** "1,5": probably kilos, and not grams in any case. */
+export const isDecimal = (value) =>
+  typeof value === "string" && /[.,]/.test(value);
+
+/** Typed grams; 0 for an empty field and for what isn't whole grams. */
+export const gramsOf = (value) =>
+  isDecimal(value) ? 0 : Math.trunc(Number(value)) || 0;
+
+/** "1,5" and "1.500" as kilos in grams (1500), or null. */
+export function kilosAsGrams(value) {
+  const [, kilos, rest] = /^(\d+)[.,](\d{1,3})$/.exec(value ?? "") ?? [];
+  return kilos ? Number(kilos) * 1000 + Number(rest.padEnd(3, "0")) : null;
+}
+
 /** Typed weights as a weighing: [{ id, weights }] in whole grams, no zeros. */
 export function typedCatch(weights) {
   return weights
-    .map((w) => ({ id: w.id, weights: parseInt(w.value) || 0 }))
+    .map((w) => ({ id: w.id, weights: gramsOf(w.value) }))
     .filter((f) => f.weights > 0);
+}
+
+/**
+ * What is wrong or unlikely in the typed weights.
+ * @param {{ id, name: string, value: unknown }[]} weights the catch
+ * @param {{ name: string | null, value: unknown }} biggest the single fish
+ * @param {{ id, weights: number }[]} saved the boat's catch before: what was
+ *   accepted once isn't asked about again
+ * @returns {{ problem: "not-grams" | "too-heavy" | null,
+ *   heavy: { name: string, grams: number, single: boolean }[] }}
+ */
+export function checkWeights(weights, biggest, saved = []) {
+  const typed = [
+    ...weights.map((w) => ({
+      name: w.name,
+      value: w.value,
+      limit: HEAVY_CATCH,
+      before: saved.find((f) => f.id === w.id)?.weights,
+      single: false,
+    })),
+    { ...biggest, limit: HEAVY_FISH, single: true },
+  ].map((w) => ({ ...w, grams: gramsOf(w.value) }));
+  const problem = typed.some((w) => isDecimal(w.value))
+    ? "not-grams"
+    : typed.some((w) => w.grams > MAX_GRAMS)
+      ? "too-heavy"
+      : null;
+  return {
+    problem,
+    heavy: typed
+      .filter((w) => w.grams > w.limit && w.grams !== Number(w.before))
+      .map(({ name, grams, single }) => ({ name, grams, single })),
+  };
 }
 
 /** Points of a weighing's catch, before the server has scored it. */

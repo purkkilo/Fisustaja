@@ -36,7 +36,7 @@
       <template v-if="info.isCupCompetition">
         <div>
           <dt>{{ $t("overview-page.cup-multiplier") }}</dt>
-          <dd>× {{ info.cup_points_multiplier }}</dd>
+          <dd>× {{ formatNumber(info.cup_points_multiplier) }}</dd>
         </div>
         <div>
           <dt>{{ $t("participation-points") }}</dt>
@@ -52,7 +52,8 @@
           v-for="p in info.cup_placement_points"
           :key="p.placement"
           class="csummary__pill fs-num"
-          >#{{ p.placement }} <strong>{{ p.points }} p</strong></span
+          >#{{ p.placement }}
+          <strong>{{ formatNumber(p.points) }} p</strong></span
         >
       </div>
     </template>
@@ -67,7 +68,7 @@
         ></span>
         <strong>{{ fish.name }}</strong>
         <span class="fs-muted"
-          >× {{ fish.multiplier
+          >× {{ formatNumber(fish.multiplier)
           }}<template v-if="minSizeText(fish.minsize)">
             · {{ $t("min-size") }} {{ minSizeText(fish.minsize) }}</template
           ></span
@@ -78,7 +79,7 @@
 </template>
 
 <script setup>
-import { formatDateTime, minSizeText } from "@/utils/format";
+import { formatDateTime, formatNumber, minSizeText } from "@/utils/format";
 
 defineProps({
   // the competition's basic info as saved (or as it will be saved)

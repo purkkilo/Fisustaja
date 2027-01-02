@@ -1,0 +1,14 @@
+# The public competitions, cups and records may be in search engines. The
+# organizers' own pages need a login, so there is nothing to find in them.
+# /public-names isn't here on purpose: an address closed here can still be
+# listed, so the server asks to leave it out instead (server/app.js).
+User-agent: *
+Disallow: /admin
+Disallow: /c/
+Disallow: /cup-overview
+Disallow: /cups/
+Disallow: /dashboard
+Disallow: /login
+Disallow: /profile
+Disallow: /register
+Disallow: /screen/

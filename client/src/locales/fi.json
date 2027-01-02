@@ -128,6 +128,8 @@
   "ending-date": "Lopetuspäivä",
   "ending-time": "Loppumisaika",
   "errors": {
+    "not-grams": "Kirjoita paino kokonaisina grammoina, esimerkiksi 1500.",
+    "too-heavy": "Paino on liian suuri: enintään 1 000 kg lajia kohti.",
     "charts-missing": "Kaavioita ei saatu mukaan; PDF tallennettiin ilman niitä.",
     "pdf-failed": "PDF-tiedostoa ei saatu tehtyä. Yritä uudelleen.",
     "check-basic-info": "Tarkista kilpailun perustiedot!",
@@ -363,6 +365,7 @@
     "open-boat": "Avaa vene {n}",
     "replace-boat": "Korvaa veneen {n} tiedot",
     "replacing": "Tallennus korvaa veneen {n} ({name}) tiedot.",
+    "captain-twice": "{name} on jo veneessä {n}. Voit silti tallentaa.",
     "number-blocked": "Numero {n} kuuluu toiselle veneelle.",
     "optional": "valinnainen",
     "save-boat": "Tallenna vene",
@@ -420,6 +423,12 @@
     "add": "Lisää",
     "parts": "{n} osapunnitusta: {list} g",
     "weight": "Paino (g)",
+    "not-grams": "Paino on kokonaisina grammoina.",
+    "use-grams": "Käytä {grams} g",
+    "heavy-title": "Onko paino oikein? | Ovatko painot oikein?",
+    "heavy-catch": "{fish}: {grams} g eli {kilos} kg.",
+    "heavy-fish": "Suurin kala, {fish}: {grams} g eli {kilos} kg.",
+    "heavy-save": "Tallenna silti",
     "new-leader": "Uusi kärki!",
     "best-so-far": "Suurin {fish} tähän asti {weight} g (vene {boat})",
     "search-boat": "Hae vene",
@@ -439,7 +448,7 @@
     "back-on-water": "Palauta vesille",
     "back-on-water-confirm": "Poistetaanko veneen {n} punnitus ja palautetaanko se vesille?",
     "pick-boat": "Valitse punnittava vene",
-    "pick-boat-help": "Hae numerolla, kipparin, varakapteenin tai miehistön nimellä, tai valitse vene listasta.",
+    "pick-boat-help": "Hae numerolla, kapteenin, varakapteenin tai miehistön nimellä, tai valitse vene listasta.",
     "save-failed": "Punnitusta ei tallennettu! Painot ovat yhä lomakkeella, yritä uudelleen.",
     "saved-boat": "Vene {n} punnittu.",
     "no-catch-saved": "Vene {n} palasi ilman saalista.",
@@ -455,6 +464,12 @@
   "results-page": {
     "points-value": "{n} p",
     "views": "Tulosnäkymä",
+    "leaderboard-short": "Tulokset",
+    "teams-short": "Tiimit",
+    "fishes-short": "Kalat",
+    "catches-short": "Saaliit",
+    "stats-short": "Tilastot",
+    "upcoming": "Kilpailu alkaa {date} klo {time}. Tulokset näkyvät tällä sivulla, kun veneitä on punnittu.",
     "leaderboard": "Tulostaulu",
     "provisional": "Väliaikatulokset – {n} venettä vielä vesillä. Sijoitukset voivat muuttua.",
     "points-help": "Pisteet = paino × lajikerroin. Tasapisteissä sama sija.",
@@ -594,6 +609,50 @@
     "publish-first": "Julkaise tulokset ensin, niin linkki toimii muillekin.",
     "cup-publish-first": "Tee cupista julkinen ensin, niin linkki toimii muillekin."
   },
+  "privacy-page": {
+    "title": "Tietosuoja",
+    "lead": "Mitä henkilötietoja Fisustaja käsittelee, miksi, ja miten niihin voi vaikuttaa.",
+    "updated": "Päivitetty {date}",
+    "contact": "Yhteydenotot:",
+    "no-contact": "Itseäsi koskevissa asioissa voit ottaa yhteyttä kilpailun järjestäjään.",
+    "complaint": "Tietosuojavaltuutetun toimisto",
+    "who": {
+      "title": "Kuka tiedoista vastaa",
+      "text": "Fisustajaa ylläpitää Jori Kosonen. Kilpailun tiedot kirjaa kilpailun järjestäjä."
+    },
+    "what": {
+      "title": "Mitä tietoja käsitellään",
+      "text": "Kilpailuista: kapteenin, varakapteenin ja miehistön nimet, seura tai paikkakunta, tiimi, lähtöpaikka, veneen numero, saaliit, punnitusaika, pisteet ja sijoitukset.\nJärjestäjien käyttäjätunnuksista: käyttäjänimi, sähköpostiosoite, salasanan tiiviste ja voimassa olevat kirjautumiset. Itse salasanaa ei tallenneta.\nTeknisistä tiedoista: IP-osoite, jolla rajoitetaan kirjautumisyrityksiä. Myös palvelintilan tarjoaja voi kirjata sen lokiinsa."
+    },
+    "from": {
+      "title": "Mistä tiedot saadaan",
+      "text": "Järjestäjä kirjaa tiedot ilmoittautumisen ja punnituksen yhteydessä. Vanhoja tuloksia on koottu seurojen ja järjestäjien julkaisemista tulosluetteloista. Lähde kerrotaan kilpailun tai cupin sivulla, kun se on tiedossa."
+    },
+    "public": {
+      "title": "Mitkä tiedot ovat julkisia",
+      "text": "Järjestäjä valitsee, onko kilpailu julkinen. Julkisesta kilpailusta kaikki näkevät edellä luetellut kilpailun tiedot, ja tuloksia voi hakea kapteenin ja varakapteenin nimellä. Vain miehistön nimet eivät ole julkisia: ne näkyvät järjestäjälle ja ylläpidolle.\nKilpailujen ja cuppien sivut voivat näkyä hakukoneissa. Nimihaun hakukoneita on pyydetty jättämään pois."
+    },
+    "why": {
+      "title": "Miksi tietoja käsitellään",
+      "text": "Tietoja tarvitaan kilpailun järjestämiseen, tulosten laskemiseen ja julkaisemiseen sekä tulosten säilyttämiseen lajin historiana. Peruste on ylläpitäjän ja järjestäjän oikeutettu etu. Käyttäjätunnuksen tietoja tarvitaan kirjautumiseen.\nTietoja ei myydä eikä käytetä mainontaan."
+    },
+    "where": {
+      "title": "Missä tiedot ovat",
+      "text": "Sovellus toimii Renderin palvelimella Frankfurtissa, ja tiedot ovat MongoDB Atlas -tietokannassa. Yhtiöt käsittelevät tietoja vain palvelun toteuttamiseksi. Ne ovat yhdysvaltalaisia, joten tietoja voi siirtyä EU:n ulkopuolelle niiden sopimusehtojen suojatoimilla."
+    },
+    "long": {
+      "title": "Kuinka kauan tietoja säilytetään",
+      "text": "Tulokset säilytetään toistaiseksi. Käyttäjätunnus säilyy, kunnes se poistetaan. Kirjautuminen vanhenee viikon kuluttua viimeisestä käytöstä."
+    },
+    "device": {
+      "title": "Evästeet ja laitteelle tallentuvat tiedot",
+      "text": "Evästeitä käytetään vain kirjautumiseen. Laitteelle tallentuvat myös kieli, teema ja muut asetukset. Järjestäjän laitteelle tallentuvat lisäksi keskeneräiset kirjaukset ja kopio kilpailun tiedoista, jotta kilpailupäivä onnistuu ilman yhteyttä.\nKävijöitä ei seurata, eikä sivuilla ole muiden palvelujen sisältöä."
+    },
+    "rights": {
+      "title": "Mitä voit pyytää",
+      "text": "Voit pyytää nähtäväksi itseäsi koskevat tiedot, pyytää korjaamaan virheen tai poistamaan nimesi, ja vastustaa tietojesi käsittelyä. Jos tietojasi käsitellään mielestäsi väärin, voit tehdä valituksen tietosuojavaltuutetulle."
+    }
+  },
   "public-page": {
     "manage": "Siirry kilpailuun",
     "not-found": "Kilpailua ei löytynyt, tai sen tulokset eivät ole julkisia.",
@@ -602,6 +661,7 @@
     "live-now": "Käynnissä nyt",
     "upcoming": "Tulossa",
     "open-results": "Avaa tulokset",
+    "open-race": "Avaa kilpailu",
     "no-public": "Ei vielä julkisia kilpailuja.",
     "search": "Hae nimellä, paikkakunnalla tai päivällä",
     "all": "Kaikki julkiset kilpailut",

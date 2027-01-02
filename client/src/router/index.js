@@ -82,6 +82,15 @@ const routes = [
     },
   },
   {
+    path: "/privacy",
+    name: "Privacy",
+    component: () => import("../views/Privacy.vue"),
+    meta: {
+      title: "privacy-page.title",
+      requiresAuth: false,
+    },
+  },
+  {
     // the big screen at the venue: own competitions with a login, public
     // ones without (a TV doesn't need to log in)
     path: "/screen/:id",

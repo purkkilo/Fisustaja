@@ -4,7 +4,7 @@
     :to="{ name: 'PublicResults', params: { id: competition._id } }"
     :name="competition.name"
     :meta="meta"
-    :open="$t('public-page.open-results')"
+    :open="$t(openingText(competition))"
     :live="live"
   >
     <template #top>
@@ -23,6 +23,7 @@ import { useI18n } from "vue-i18n";
 import BrowseCard from "./BrowseCard.vue";
 import StatusChip from "@/components/StatusChip.vue";
 import { competitionStatus } from "@/utils/competitionStatus";
+import { openingText } from "@/utils/publicBrowse";
 
 defineOptions({ name: "PublicCompetitionCard" });
 const props = defineProps({

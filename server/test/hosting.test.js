@@ -44,6 +44,14 @@ test("a visitor can't make up an address", async () => {
   assert.equal(await seen(`1.2.3.4, ${chain}`), "203.0.113.7");
 });
 
+test("search engines leave out the name search, not the results", async () => {
+  const asks = async (path) =>
+    (await fetch(`${urlOf(server)}${path}`)).headers.get("x-robots-tag");
+  assert.equal(await asks("/public-names?name=Matti"), "noindex");
+  assert.equal(await asks("/api/health"), "noindex");
+  assert.equal(await asks("/public-results"), null);
+});
+
 test("a shutdown finishes the running save and ends the live pages", async () => {
   let finishSave;
   const live = await start(

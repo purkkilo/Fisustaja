@@ -26,7 +26,7 @@
         <!-- phones: the columns that don't fit -->
         <span v-if="narrow" class="fs-muted text-body-small fs-num"
           >{{ formatDate(item.start_date) }} · ×
-          {{ item.cup_points_multiplier }}</span
+          {{ formatNumber(item.cup_points_multiplier) }}</span
         >
       </span>
     </template>
@@ -51,7 +51,7 @@
     </template>
     <template #[`item.cup_points_multiplier`]="{ item }">
       <span class="fs-num font-weight-bold"
-        >× {{ item.cup_points_multiplier }}</span
+        >× {{ formatNumber(item.cup_points_multiplier) }}</span
       >
     </template>
     <template #[`item.choose`]="{ item }">
@@ -75,7 +75,7 @@ import { useI18n } from "vue-i18n";
 import { useDisplay } from "vuetify";
 import PublicChip from "./PublicChip.vue";
 import SkeletonRows from "../skeleton/SkeletonRows.vue";
-import { formatDate } from "@/utils/format";
+import { formatDate, formatNumber } from "@/utils/format";
 import { competitionPath } from "@/utils/routes";
 import { isOrganizer } from "@/utils/roles";
 

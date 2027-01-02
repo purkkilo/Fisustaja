@@ -8,7 +8,13 @@ import { useOutbox } from "@/composables/useOutbox";
 import { useMainStore } from "@/store";
 import { rankByPoints } from "@/utils/results";
 import { isLockedError, toast } from "@/composables/useToast";
-import { catchPoints, typedCatch, undoWeighing } from "@/utils/weighing";
+import {
+  catchPoints,
+  checkWeights,
+  gramsOf,
+  typedCatch,
+  undoWeighing,
+} from "@/utils/weighing";
 import { readDraft, removeDraft, saveDraft } from "@/utils/draft";
 
 /**
@@ -44,10 +50,19 @@ export function useWeighting() {
   // ---- unsaved changes: the catch compared to when the boat was opened ----
   const openedWith = ref("");
   const catchState = () => JSON.stringify(typedCatch(weights.value));
+  const weightCheck = computed(() =>
+    checkWeights(
+      weights.value,
+      { name: biggestFishName.value, value: biggestFishWeight.value },
+      selectedBoat.value?.fishes,
+    ),
+  );
   const hasUnsaved = computed(
     () =>
       !!selectedBoat.value &&
-      (catchState() !== openedWith.value || !!biggestFishWeight.value),
+      (catchState() !== openedWith.value ||
+        !!weightCheck.value.problem ||
+        !!biggestFishWeight.value),
   );
 
   // Kept in the browser as they are typed, so a reload or a crash doesn't
@@ -123,7 +138,7 @@ export function useWeighting() {
   });
   // the typed biggest fish beats the current leader of its species
   const isNewBiggest = computed(() => {
-    const w = parseInt(biggestFishWeight.value) || 0;
+    const w = gramsOf(biggestFishWeight.value);
     if (!biggestFishName.value || !w) return false;
     return w > (biggestByName.value[biggestFishName.value]?.weight ?? 0);
   });
@@ -144,13 +159,10 @@ export function useWeighting() {
   });
 
   const totalWeight = computed(() =>
-    weights.value.reduce((sum, w) => sum + (parseInt(w.value) || 0), 0),
+    weights.value.reduce((sum, w) => sum + gramsOf(w.value), 0),
   );
   const totalPoints = computed(() =>
-    weights.value.reduce(
-      (sum, w) => sum + (parseInt(w.value) || 0) * w.multiplier,
-      0,
-    ),
+    weights.value.reduce((sum, w) => sum + gramsOf(w.value) * w.multiplier, 0),
   );
   // Where the boat would place with the weights typed in so far
   const previewPlacement = computed(() => {
@@ -343,12 +355,13 @@ export function useWeighting() {
     const fish = competition.value.fishes.find(
       (cf) => cf.name === biggestFishName.value,
     );
-    if (!fish || !biggestFishWeight.value) return [];
+    const weight = gramsOf(biggestFishWeight.value);
+    if (!fish || !weight) return [];
     return [
       {
         fish_id: fish.id,
         name: fish.name,
-        weight: Number(biggestFishWeight.value),
+        weight,
       },
     ];
   }
@@ -512,5 +525,6 @@ export function useWeighting() {
     saveCatch,
     restoreCatch,
     markAllReturned,
+    weightCheck,
   };
 }

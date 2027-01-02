@@ -48,19 +48,21 @@
         tone="results"
       >
         <template #actions>
-          <LiveStatus
-            v-if="results?.updatedAt"
-            :updated-at="results.updatedAt"
-            :active="results.liveActive"
-            class="public__live"
-          />
-          <SkeletonBar
-            v-else-if="results?.loading"
-            width="172px"
-            height="49px"
-            radius="12px"
-            class="public__live"
-          />
+          <template v-if="changing">
+            <LiveStatus
+              v-if="results?.updatedAt"
+              :updated-at="results.updatedAt"
+              :active="results.liveActive"
+              class="public__live"
+            />
+            <SkeletonBar
+              v-else-if="results?.loading !== false"
+              width="172px"
+              height="49px"
+              radius="12px"
+              class="public__live"
+            />
+          </template>
           <v-btn
             v-if="shown && store.canManage(shown)"
             color="results"
@@ -77,7 +79,7 @@
           <SkeletonBar v-else width="110px" height="36px" />
         </template>
       </PageHead>
-      <SourceLine v-if="shown" :item="shown" />
+      <SourceLine v-if="shown && !phone" :item="shown" />
       <CompetitionResults
         ref="results"
         :competition-id="competitionId"
@@ -86,6 +88,8 @@
         @loaded="(c) => (loaded = c)"
         @missing="(id) => (missing = id)"
       />
+      <!-- phones: the results first -->
+      <SourceLine v-if="shown && phone" :item="shown" />
     </template>
 
     <!-- no competition chosen: what is on now, then all of a year -->
@@ -149,6 +153,7 @@
 <script setup>
 import { computed, provide, ref, watch } from "vue";
 import { useRoute, useRouter } from "vue-router";
+import { useDisplay } from "vuetify";
 import CompetitionService from "../services/CompetitionService";
 import CompetitionResults from "../components/results/CompetitionResults.vue";
 import LiveStatus from "../components/results/LiveStatus.vue";
@@ -200,6 +205,21 @@ const shown = computed(() =>
   loaded.value?._id === competitionId.value ? loaded.value : listed.value,
 );
 usePageTitle(() => shown.value?.name);
+const { smAndDown: phone } = useDisplay();
+
+// do the results still change by themselves? Before the race there are none
+const changesNow = (c, now) =>
+  !["finished", "upcoming"].includes(competitionStatus(c, now).key);
+const expectedChanging = useSkeletonCount(
+  "public-changing",
+  () => (loaded.value ? Number(changesNow(loaded.value)) : null),
+  { fallback: 0, min: 0 },
+);
+const changing = computed(() =>
+  shown.value
+    ? changesNow(shown.value, results.value?.lastUpdated ?? undefined)
+    : !!expectedChanging,
+);
 
 // opened from a cup's list of competitions: the way back is to the list
 const fromCup = computed(
