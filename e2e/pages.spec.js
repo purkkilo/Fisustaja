@@ -312,6 +312,8 @@ test("a page asks the server for each thing once", async ({
   const { id } = await addCompetition(context.request, "Kerralla");
   /** What the page asks for when it opens, by the part of the API. */
   const callsOf = async (tab, path, ready) => {
+    // what the page before it was still loading doesn't count
+    await tab.goto("about:blank");
     const calls = [];
     const note = (request) => {
       const { pathname } = new URL(request.url());
