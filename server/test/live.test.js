@@ -13,6 +13,8 @@ const {
 } = require("./helpers");
 const {
   MAX_LISTENERS,
+  MAX_VISITORS,
+  MAX_PER_ADDRESS,
   listen,
   listenerCount,
 } = require("../utils/liveUpdates");
@@ -187,12 +189,8 @@ test("making a competition private ends the public connections", async () => {
   assert.equal(listenerCount(), 1);
 });
 
-test("closed screens are forgotten, and there is a limit", async () => {
-  const screen = await connect(open._id);
-  assert.equal(listenerCount(), 1);
-  screen.close();
-  await until(() => listenerCount() === 0);
-
+/** Takes the place of `count` listeners; close() frees them. */
+function fill(count, options) {
   const closers = [];
   const fake = () => ({
     on: (event, close) => closers.push(close),
@@ -200,11 +198,44 @@ test("closed screens are forgotten, and there is a limit", async () => {
     write() {},
     end() {},
   });
-  for (let i = 0; i < MAX_LISTENERS; i++) {
-    assert.equal(listen("x", fake(), { publicOnly: true }), true);
+  for (let i = 0; i < count; i++) {
+    assert.equal(listen("x", fake(), options(i)), true);
   }
+  return { close: () => closers.forEach((close) => close()) };
+}
+
+test("one address can't take the other visitors' room", async () => {
+  const address = "127.0.0.1"; // the test's own
+  const taken = fill(MAX_PER_ADDRESS, () => ({ publicOnly: true, address }));
   assert.equal((await connect(open._id)).status, 503);
-  closers.forEach((close) => close());
+  const other = fill(1, () => ({ publicOnly: true, address: "10.0.0.1" }));
+  // the competition's own people aren't counted
+  assert.equal((await connect(own._id, matti)).status, 200);
+  taken.close();
+  other.close();
+  assert.equal((await connect(open._id)).status, 200);
+});
+
+test("visitors leave room for the competitions' people", async () => {
+  const taken = fill(MAX_VISITORS, (i) => ({
+    publicOnly: true,
+    address: `10.0.0.${i}`,
+  }));
+  assert.equal((await connect(open._id)).status, 503);
+  assert.equal((await connect(own._id, matti)).status, 200);
+  taken.close();
+});
+
+test("closed screens are forgotten, and there is a limit", async () => {
+  const screen = await connect(open._id);
+  assert.equal(listenerCount(), 1);
+  screen.close();
+  await until(() => listenerCount() === 0);
+
+  const taken = fill(MAX_LISTENERS, () => ({ publicOnly: false }));
+  assert.equal((await connect(open._id)).status, 503);
+  assert.equal((await connect(own._id, matti)).status, 503);
+  taken.close();
   assert.equal(listenerCount(), 0);
   assert.equal((await connect(open._id)).status, 200);
 });

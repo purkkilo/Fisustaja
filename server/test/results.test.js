@@ -20,7 +20,11 @@ beforeEach(async () => {
   resetDb();
   const m = await addUser({ name: "matti" });
   matti = await login("matti");
-  comp = models.Competition.add({ user_id: String(m._id), name: "A" });
+  comp = models.Competition.add({
+    user_id: String(m._id),
+    name: "A",
+    fishes: [{ id: 1, name: "Hauki", multiplier: 1 }],
+  });
   other = models.Competition.add({ user_id: String(m._id), name: "B" });
   boat1 = models.Result.add({
     competition_id: String(comp._id),
@@ -129,4 +133,30 @@ test("the results model has a unique index on competition and boat number", () =
   );
   assert.ok(unique, "index missing");
   assert.equal(unique[1].unique, true);
+});
+
+test("a catch that can't be read isn't saved", async () => {
+  const params = { id: String(boat1._id) };
+  const send = (method, path, body) =>
+    call(results, method, path, { cookies: matti, params, body });
+  const ids = [String(boat1._id)];
+  const bad = [[null], "x", [{ id: 1, weights: "much" }], [{ id: 9 }]];
+  for (const fishes of bad) {
+    const shown = JSON.stringify(fishes);
+    for (const res of [
+      await send("PUT", "/:id/update", { $set: { fishes } }),
+      await send("PUT", "/update-many", { ids, valueToSet: { fishes } }),
+      await send("POST", "/", [{ ...signee(comp, 7), fishes }]),
+    ]) {
+      assert.equal(res.statusCode, 400, shown);
+    }
+  }
+  for (const body of [
+    { $set: { "fishes.0": null } },
+    { $unset: { "fishes.0": "" } },
+  ]) {
+    assert.equal((await send("PUT", "/:id/update", body)).statusCode, 400);
+  }
+  assert.equal(models.Result.all().length, 2);
+  assert.deepEqual(models.Result.all()[0].fishes, []);
 });

@@ -279,3 +279,71 @@ test("results can't be edited in, or moved out of, someone else's competition", 
   });
   assert.equal(many.statusCode, 403);
 });
+
+test("a competition's species need an id and a name", async () => {
+  const params = { id: String(mattiPublic._id) };
+  const send = async (method, path, body) =>
+    (await call(competitions, method, path, { cookies: matti, params, body }))
+      .statusCode;
+  const hauki = { id: 0, name: "Hauki", multiplier: 1 };
+  const bad = [
+    [null],
+    "Hauki",
+    [hauki, { id: 1, name: 123 }],
+    [hauki, { id: 1, name: " " }],
+    [{ name: "Hauki" }],
+  ];
+  for (const fishes of bad) {
+    const shown = JSON.stringify(fishes);
+    const item = { name: "New", fishes };
+    assert.equal(await send("POST", "/", [item]), 400, shown);
+    assert.equal(await send("PUT", "/:id/update", { fishes }), 400, shown);
+    assert.equal(
+      await send("PUT", "/:id/replace", { ...mattiPublic, fishes }),
+      400,
+      shown,
+    );
+  }
+  for (const body of [
+    { $set: { "fishes.0.name": 123 } },
+    { $unset: { "fishes.0": "" } },
+  ]) {
+    assert.equal(await send("PUT", "/:id/update", body), 400);
+  }
+  assert.equal(models.Competition.all().length, 2);
+  assert.deepEqual(mattiPublic.fishes, []);
+
+  assert.equal(await send("PUT", "/:id/update", { fishes: [hauki] }), 200);
+  assert.equal(await send("POST", "/", [{ name: "New" }]), 201);
+});
+
+test("a public cup shows only the boats of its public competitions", async () => {
+  const boat = (boat_number, captain_name, competition) => ({
+    boat_number,
+    captain_name,
+    crew: ["Pekka"],
+    ...(competition && { competition_id: String(competition._id) }),
+  });
+  mattiCup.signees = [
+    boat(1, "In both, first in the private one", mattiPrivate),
+    boat(2, "Public", mattiPublic),
+    boat(3, "Private", mattiPrivate),
+    boat(4, "Added by hand"),
+  ];
+  const seenBy = async (cookies) => {
+    const query = { _id: String(mattiCup._id), isPublic: "true" };
+    const res = await call(cups, "GET", "/", { cookies, query });
+    return res.body.signees;
+  };
+  const shown = [
+    { boat_number: 1, captain_name: "In both, first in the private one" },
+    { boat_number: 2, captain_name: "Public" },
+    { boat_number: 4, captain_name: "Added by hand" },
+  ];
+  assert.deepEqual(await seenBy({}), shown);
+  assert.deepEqual(await seenBy(liisa), shown);
+  assert.equal((await seenBy(matti)).length, 4);
+  assert.equal((await seenBy(admin)).length, 4);
+  // hidden, not removed
+  assert.equal(mattiCup.signees.length, 4);
+});

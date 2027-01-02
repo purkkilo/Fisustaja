@@ -313,6 +313,32 @@ async function publicRecords() {
   };
 }
 
+// ---- the answer kept in memory: it is the same for every visitor ----
+const KEPT_MS = 5 * 60 * 1000;
+let kept = null; // { at, records: a promise }
+
+/**
+ * publicRecords(), which reads every public result, counted only once however
+ * many ask. The routes call forgetRecords() when something in it changes; the
+ * time limit is for changes made straight to the database (the scripts).
+ */
+function keptRecords() {
+  if (!kept || Date.now() - kept.at >= KEPT_MS) {
+    const counting = { at: Date.now(), records: publicRecords() };
+    kept = counting;
+    // a failed one isn't kept: the next visitor tries again
+    counting.records.catch(() => {
+      if (kept === counting) kept = null;
+    });
+  }
+  return kept.records;
+}
+
+/** A competition or a cup changed, or is no longer public. */
+function forgetRecords() {
+  kept = null;
+}
+
 /** One public cup's summary, or null. */
 async function publicCupSummary(cupId) {
   const cup = await Cup.findOne({ _id: cupId, isPublic: true }).lean();
@@ -327,4 +353,10 @@ async function publicCupSummary(cupId) {
   return cupSummary(cup, competitions, results);
 }
 
-module.exports = { cupSummary, publicRecords, publicCupSummary };
+module.exports = {
+  cupSummary,
+  publicRecords,
+  keptRecords,
+  forgetRecords,
+  publicCupSummary,
+};

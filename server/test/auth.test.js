@@ -124,6 +124,55 @@ test("too many failed logins from one IP are limited", async () => {
   assert.equal(otherIp.statusCode, 200);
 });
 
+test("guesses sent at once are limited like ones sent one by one", async () => {
+  const counted = async (requests) => {
+    const count = {};
+    for (const { statusCode } of await Promise.all(requests)) {
+      count[statusCode] = (count[statusCode] ?? 0) + 1;
+    }
+    return count;
+  };
+  const guesses = [...Array(30).keys()].map((i) => `guess-${i}`);
+  const logins = guesses.map((password) =>
+    call(users, "POST", "/login", {
+      body: { name: "admin", password },
+      ip: "10.0.0.3",
+    }),
+  );
+  assert.deepEqual(await counted(logins), { 401: 10, 429: 20 });
+
+  // the current password, when changing it
+  const cookies = await login("matti");
+  const changes = guesses.map((current) =>
+    call(users, "PUT", "/me/password", {
+      body: { current, password: "new-password" },
+      cookies,
+      ip: "10.0.0.3",
+    }),
+  );
+  assert.deepEqual(await counted(changes), { 400: 10, 429: 20 });
+});
+
+test("the right password clears the count, a silent database doesn't add to it", async (t) => {
+  const attempt = async (password) =>
+    (
+      await call(users, "POST", "/login", {
+        body: { name: "admin", password },
+        ip: "10.0.0.4",
+      })
+    ).statusCode;
+  for (let round = 0; round < 3; round++) {
+    for (let i = 0; i < 9; i++) assert.equal(await attempt("wrong"), 401);
+    assert.equal(await attempt("secret"), 200);
+  }
+  const silent = t.mock.method(models.User, "findOne", () =>
+    Promise.reject(new Error("no database")),
+  );
+  for (let i = 0; i < 12; i++) assert.equal(await attempt("secret"), 500);
+  silent.mock.restore();
+  assert.equal(await attempt("secret"), 200);
+});
+
 test("only admins can register users; passwords are hashed", async () => {
   const body = {
     name: "new",

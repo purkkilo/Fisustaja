@@ -29,6 +29,8 @@ const { addToCup } = require("../../utils/cupBoats");
 const { withWinners } = require("../../utils/winners");
 const { withTestMark, inTestCup, markUpdate } = require("../../utils/testMark");
 const { isLocked, failLocked } = require("../../utils/lock");
+const { speciesError, speciesUpdateError } = require("../../utils/species");
+const { forgetRecords } = require("../../utils/records");
 const { inTurn } = require("../../utils/inTurn");
 const {
   listen,
@@ -105,7 +107,8 @@ router.get("/:id/events", optionalAuth, async (req, res, next) => {
       !!competition && !!(await roleInCompetition(req.user, competition));
     // someone else's private competition looks the same as a missing one
     if (!own && !competition?.isPublic) return fail(res, 404, "Not found");
-    if (!listen(competition._id, res, { publicOnly: !own })) {
+    const visitor = { publicOnly: !own, address: req.ip };
+    if (!listen(competition._id, res, visitor)) {
       return fail(res, 503, "Too many listeners");
     }
   } catch (err) {
@@ -120,6 +123,8 @@ router.post("/", requireAuth, async (req, res, next) => {
     }
     const docs = [];
     for (const item of req.body) {
+      const wrong = speciesError(item?.fishes);
+      if (wrong) return fail(res, 400, wrong);
       const link = await requireCupLink(req, res, item?.cup_id);
       if (!link) return;
       const doc = withOwner(req.user, withoutServerOwned(item));
@@ -131,9 +136,11 @@ router.post("/", requireAuth, async (req, res, next) => {
     }
     if (docs.length === 1) {
       const saved = await new Competition(docs[0]).save();
+      forgetRecords();
       return created(res, withRole(saved, "owner"));
     }
     const saved = await Competition.insertMany(docs);
+    forgetRecords();
     return created(
       res,
       saved.map((doc) => withRole(doc, "owner")),
@@ -162,7 +169,8 @@ router.put("/:id/update", requireAuth, (req, res, next) =>
       "members",
       ...SERVER_OWNED,
     ]);
-    if (error) return fail(res, 400, error);
+    const wrong = error ?? speciesUpdateError(update);
+    if (wrong) return fail(res, 400, wrong);
     const onlyPublishing = Object.values(update).every((changes) =>
       Object.keys(changes).every((key) => key === "isPublic"),
     );
@@ -187,6 +195,7 @@ router.put("/:id/update", requireAuth, (req, res, next) =>
       { _id: competition._id },
       update,
     );
+    forgetRecords();
     if (result.matchedCount === 0) return fail(res, 404, "Not found");
     if (changesAny(update, ["cup_id", "isCupCompetition"])) {
       await moveToCup(
@@ -216,6 +225,8 @@ router.put("/:id/replace", requireAuth, (req, res, next) =>
     if (!competition) return;
 
     if (isLocked(competition)) return failLocked(res);
+    const wrong = speciesError(req.body?.fishes);
+    if (wrong) return fail(res, 400, wrong);
     const link = await requireCupChange(req, res, competition, req.body ?? {});
     if (!link) return;
     const replacement = withTestMark(
@@ -236,6 +247,7 @@ router.put("/:id/replace", requireAuth, (req, res, next) =>
       { _id: competition._id },
       replacement,
     );
+    forgetRecords();
     if (result.matchedCount === 0) return fail(res, 404, "Not found");
     await moveToCup(competition._id, cupIdOf(replacement));
     await joinCup(competition, competition._id);
@@ -268,6 +280,7 @@ router.put("/:id/finish", requireAuth, (req, res, next) =>
       { _id: competition._id },
       { $set: { status }, $unset: { state: "", isFinished: "" } },
     );
+    forgetRecords();
     notifyChange(competition._id);
     return ok(res, { success: true, status });
   }).catch(next),
@@ -290,6 +303,7 @@ router.delete("/:id", requireAuth, (req, res, next) =>
       Fish.deleteMany({ competition_id: competitionId }),
     ]);
     const result = await Competition.deleteOne({ _id: competition._id });
+    forgetRecords();
     if (result.deletedCount === 0) return fail(res, 404, "Not found");
     notifyChange(competitionId);
     return mutated(res);

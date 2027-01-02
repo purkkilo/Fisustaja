@@ -5,6 +5,7 @@ const {
   sanitizeUpdate,
   updatedValue,
   changesAny,
+  changesPartOf,
 } = require("../../utils/updates");
 const {
   takenBoatNumber,
@@ -55,6 +56,19 @@ async function requireResult(res, id) {
     return null;
   }
   return result;
+}
+
+/**
+ * Checks the catch in a sanitized update like a weighing's: one that can't be
+ * read would stop the competition's scoring and the public records.
+ * @returns {string | undefined} why it can't be saved
+ */
+function checkCatch(update, competition) {
+  if (changesPartOf(update, "fishes")) return "Send the whole catch";
+  if (update.$set?.fishes === undefined) return undefined;
+  const { fishes, error } = catchOf(update.$set.fishes, competition);
+  update.$set.fishes = fishes;
+  return error;
 }
 
 /** Answers a boat number clash with a 409, passes other errors on. */
@@ -116,9 +130,16 @@ router.post("/", requireAuth, (req, res, next) => {
       (await takenBoatNumber(competitionId, numbers));
     if (taken !== null) return failTaken(res, taken);
 
-    const items = req.body.map((item) => {
+    const catches = req.body.map((item) =>
+      catchOf(item.fishes ?? [], competition),
+    );
+    const wrong = catches.find(({ error }) => error);
+    if (wrong) return fail(res, 400, wrong.error);
+
+    const items = req.body.map((item, i) => {
       const boat = {
         ...item,
+        fishes: catches[i].fishes,
         competition_id: String(competition._id),
         cup_id: cupIdOf(competition) ?? undefined,
       };
@@ -170,7 +191,8 @@ router.put("/:id/update", requireAuth, async (req, res, next) => {
         found.competition_id,
       );
       if (!competition) return;
-      if (error) return fail(res, 400, error);
+      const wrong = error ?? checkCatch(update, competition);
+      if (wrong) return fail(res, 400, wrong);
       if (!Object.keys(update).length) return mutated(res);
 
       const boatNumber = updatedValue(update, "boat_number");
@@ -237,6 +259,8 @@ router.put("/update-many", requireAuth, async (req, res, next) => {
     return await inTurn(competitionId, async () => {
       const competition = await requireOpenCompetition(req, res, competitionId);
       if (!competition) return;
+      const wrong = checkCatch(update, competition);
+      if (wrong) return fail(res, 400, wrong);
       if (Object.keys(update).length) {
         await Result.updateMany({ _id: { $in: objectIds } }, update);
         await recomputeCompetition(competition);

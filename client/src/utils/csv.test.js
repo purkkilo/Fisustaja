@@ -30,6 +30,29 @@ describe("toCsv", () => {
   });
 });
 
+describe("names that look like formulas", () => {
+  const columns = [{ key: "name", title: "Nimi" }];
+  const cellOf = (name) => toCsv([{ name }], columns).split("\r\n")[1];
+  const formulas = ["=1+1", "+358", "-2+3", "@SUM(A1)", "\t=1+1"];
+
+  it("are written as text", () => {
+    for (const name of formulas) expect(cellOf(name)).toBe(`'${name}`);
+    expect(cellOf('=HYPERLINK("x";"y")')).toBe(`"'=HYPERLINK(""x"";""y"")"`);
+  });
+
+  it("leaves other values as they are", () => {
+    for (const value of ["-", "Matti", "A-P", "'Vippa'", -5, 0]) {
+      expect(cellOf(value)).toBe(String(value));
+    }
+  });
+
+  it("are read back the same", () => {
+    for (const name of [...formulas, "-", "'Vippa'"]) {
+      expect(parseCsv(toCsv([{ name }], columns))[1]).toEqual([name]);
+    }
+  });
+});
+
 describe("parseCsv", () => {
   it("reads semicolon files with quotes, a BOM and CRLF", () => {
     const text =

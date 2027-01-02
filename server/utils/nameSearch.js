@@ -30,18 +30,23 @@ function namePatterns(text) {
   return words.map((word) => new RegExp(`(^|[\\s.'-])${anyCase(word)}`, "i"));
 }
 
+// Saved before they were checked (utils/species.js), these may hold anything:
+// one competition's mistake mustn't stop a page about all of them.
+const readable = (fishes) =>
+  (Array.isArray(fishes) ? fishes : []).filter((f) => f?.id !== undefined);
+
 /** What the boat caught: [{ name, weights }] in grams, by species. */
 function catchOf(result, competition) {
-  const species = competition.fishes || [];
+  const species = readable(competition.fishes);
   const names = new Map(species.map((f) => [String(f.id), f.name]));
   // imported old results may only have points
   const inPoints = new Set(
     species.filter((f) => f.unit === "p").map((f) => String(f.id)),
   );
-  return (result.fishes || [])
+  return readable(result.fishes)
     .filter((f) => !inPoints.has(String(f.id)))
     .map((f) => ({
-      name: names.get(String(f.id)) ?? f.name,
+      name: String(names.get(String(f.id)) ?? f.name ?? "").trim(),
       weights: Number(f.weights) || 0,
     }))
     .filter((f) => f.name && f.weights > 0);

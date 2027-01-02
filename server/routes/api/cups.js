@@ -10,6 +10,7 @@ const {
 const { failTaken } = require("../../utils/boatNumbers");
 const { sameNumber, changeBoats } = require("../../utils/cupBoats");
 const { renameCup } = require("../../utils/copies");
+const { forgetRecords } = require("../../utils/records");
 const {
   withTestMark,
   markUpdate,
@@ -68,7 +69,7 @@ router.get("/", requireAuthUnlessPublic, async (req, res, next) => {
       if (!doc || (isPublic !== true && !itsPeople)) {
         return fail(res, 404, "Not found");
       }
-      return ok(res, withRole(cupFor(doc, itsPeople), role));
+      return ok(res, withRole(await cupFor(doc, itsPeople), role));
     }
 
     const filter = { ...pickQuery(req.query, FIELDS), ...visibility };
@@ -136,6 +137,7 @@ router.put("/:id/update", requireAuth, async (req, res, next) => {
     if (isTest !== undefined && isTest !== !!cup.isTest) {
       await markCompetitions(cup._id, isTest);
     }
+    forgetRecords();
     return mutated(res);
   } catch (err) {
     return next(err);
@@ -143,6 +145,7 @@ router.put("/:id/update", requireAuth, async (req, res, next) => {
 });
 
 // ---- the cup's boats, one at a time; all answer with the new list ----
+// (the records have the captains' names from it)
 
 const EDITABLE = [
   "captain_name",
@@ -178,7 +181,9 @@ router.post("/:id/boats", requireAuth, async (req, res, next) => {
         ? null
         : [...list, boat],
     );
-    return boats ? created(res, boats) : failTaken(res, boat_number);
+    if (!boats) return failTaken(res, boat_number);
+    forgetRecords();
+    return created(res, boats);
   } catch (err) {
     return next(err);
   }
@@ -200,6 +205,7 @@ router.put("/:id/boats/:number", requireAuth, async (req, res, next) => {
         : null,
     );
     if (!boats) return fail(res, 404, "Not found");
+    forgetRecords();
     return ok(res, { success: true, data: boats });
   } catch (err) {
     return next(err);
@@ -215,6 +221,7 @@ router.delete("/:id/boats/:number", requireAuth, async (req, res, next) => {
       list.filter((b) => !sameNumber(b.boat_number, req.params.number)),
     );
     if (!boats) return fail(res, 404, "Not found");
+    forgetRecords();
     return ok(res, { success: true, data: boats });
   } catch (err) {
     return next(err);

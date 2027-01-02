@@ -7,8 +7,12 @@
 const HEARTBEAT_MS = 25000; // keeps proxies from closing a quiet connection
 const MAX_AGE_MS = 30 * 60 * 1000; // then reconnect, which checks access again
 const MAX_LISTENERS = 500;
+// visitors of the public pages always leave room for the competitions' people
+const MAX_VISITORS = 400;
+// and one of them can't take it all: a venue's phones may share an address
+const MAX_PER_ADDRESS = 100;
 
-/** competition id -> Set of { res, publicOnly } */
+/** competition id -> Set of { res, publicOnly, address } */
 const listeners = new Map();
 let total = 0;
 let heartbeat = null;
@@ -19,19 +23,32 @@ function beat() {
   }
 }
 
+/** Is there room for one more? The pages of those left out ask now and then. */
+function hasRoom({ publicOnly, address }) {
+  if (total >= MAX_LISTENERS) return false;
+  if (!publicOnly) return true;
+  const visitors = [...listeners.values()]
+    .flatMap((set) => [...set])
+    .filter((listener) => listener.publicOnly);
+  return (
+    visitors.length < MAX_VISITORS &&
+    visitors.filter((v) => v.address === address).length < MAX_PER_ADDRESS
+  );
+}
+
 /**
  * Keep the response open and send it the competition's changes.
  * @param {string} competitionId
  * @param {import("express").Response} res
- * @param {{ publicOnly: boolean }} options publicOnly: may listen only
- *   because the competition is public
+ * @param {{ publicOnly: boolean, address?: string }} options publicOnly: may
+ *   listen only because the competition is public; address: the visitor's IP
  * @returns {boolean} false when the server has enough listeners already
  */
-function listen(competitionId, res, { publicOnly }) {
-  if (total >= MAX_LISTENERS) return false;
+function listen(competitionId, res, { publicOnly, address }) {
+  if (!hasRoom({ publicOnly, address })) return false;
   if (res.destroyed) return true; // gone already: no "close" to come
   const id = String(competitionId);
-  const listener = { res, publicOnly };
+  const listener = { res, publicOnly, address };
   if (!listeners.has(id)) listeners.set(id, new Set());
   listeners.get(id).add(listener);
   total++;
@@ -89,6 +106,8 @@ const listenerCount = () => total;
 
 module.exports = {
   MAX_LISTENERS,
+  MAX_VISITORS,
+  MAX_PER_ADDRESS,
   listen,
   notifyChange,
   dropPublicListeners,

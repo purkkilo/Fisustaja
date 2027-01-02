@@ -29,7 +29,8 @@ function isDestructive(title, type) {
 function baseOptions(title, message, type, options = {}, destructive) {
   const dark = isDark();
   return {
-    title,
+    // `title` would be read as HTML, and names are written by the users
+    titleText: title,
     text: message,
     icon: type,
     buttonsStyling: false,

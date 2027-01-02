@@ -2,8 +2,14 @@
 // (Finnish locale) opens it with columns and UTF-8 letters intact; import
 // takes semicolon or comma separated files.
 
+// Excel runs a cell that begins like one of these as a formula. An apostrophe
+// before it makes the cell text. A "-" alone is a detail that isn't given.
+const FORMULA = /^(?:[=+@\t\r]|-.)/s;
+const ESCAPED = /^'(?=[=+@\t\r]|-.)/s;
+
 const quote = (value) => {
-  const text = value == null ? "" : String(value);
+  let text = value == null ? "" : String(value);
+  if (typeof value === "string" && FORMULA.test(text)) text = `'${text}`;
   return /[";\n\r]/.test(text) ? `"${text.replace(/"/g, '""')}"` : text;
 };
 
@@ -33,7 +39,8 @@ export function downloadCsv(filename, text) {
 /**
  * Parse CSV text into rows of cells. Handles a BOM, quoted cells (with
  * "" for a quote and line breaks inside), CRLF, and ";" or "," as the
- * separator (whichever the first line has more of). Empty lines are skipped.
+ * separator (whichever the first line has more of). Empty lines are skipped,
+ * and the apostrophes that toCsv adds are taken away.
  * @returns {string[][]}
  */
 export function parseCsv(text) {
@@ -74,5 +81,7 @@ export function parseCsv(text) {
   }
   row.push(cell);
   rows.push(row);
-  return rows.filter((r) => r.some((c) => c.trim() !== ""));
+  return rows
+    .filter((r) => r.some((c) => c.trim() !== ""))
+    .map((r) => r.map((c) => c.replace(ESCAPED, "")));
 }

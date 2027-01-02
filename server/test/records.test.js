@@ -4,7 +4,16 @@ const assert = require("node:assert/strict");
 const fs = require("node:fs");
 const os = require("node:os");
 const path = require("node:path");
-const { models, resetDb, loadRouter, call } = require("./helpers");
+const {
+  models,
+  resetDb,
+  loadRouter,
+  call,
+  addUser,
+  login,
+} = require("./helpers");
+const { forgetRecords } = require("../utils/records");
+const { namePatterns, searchByName } = require("../utils/nameSearch");
 
 const folder = fs.mkdtempSync(path.join(os.tmpdir(), "fisustaja-"));
 process.env.PUBLIC_DIR = folder;
@@ -65,7 +74,10 @@ const addFish = (competition, captain_name, name, weight) =>
     weight,
   });
 
-beforeEach(resetDb);
+beforeEach(() => {
+  resetDb();
+  forgetRecords();
+});
 
 test("the cups' best three by year, from the best competitions", async () => {
   const old = addCup("Testicup", 2020, { meaningful_competitions: 1 });
@@ -298,6 +310,22 @@ test("wins and competitions by name", async () => {
   );
 });
 
+test("species saved before they were checked don't stop the page", async () => {
+  const boat = (fishes) => [["Anna", 500, 0, { fishes }]];
+  const caught = [{ id: 0, weights: 500 }];
+  const add = (name, fishes, catches) =>
+    addCompetition(null, name, "2020-06-01", boat(catches), { fishes });
+  add("Numero", [{ id: 0, name: 123 }], caught);
+  add("Tyhjä", [null], [null, { id: 0, weights: 700 }]);
+  add("Teksti", "Hauki", "500");
+  add("Oikea", [{ id: 0, name: "Hauki" }], caught);
+  const { competitions, catches } = await records();
+  assert.equal(competitions, 4);
+  assert.deepEqual(catches.species.map((s) => s.name).sort(), ["123", "Hauki"]);
+  const found = await searchByName(namePatterns("anna"));
+  assert.equal(found.total, 4);
+});
+
 test("nothing public yet", async () => {
   assert.deepEqual(await records(), {
     competitions: 0,
@@ -308,6 +336,90 @@ test("nothing public yet", async () => {
     people: [],
     races: { closest: [], boats: [], weight: [] },
   });
+});
+
+// ---- kept in memory ----
+
+/** How many times the results have been read from now on. */
+function countReads(t) {
+  const { mock } = t.mock.method(models.Result, "find");
+  return () => mock.callCount();
+}
+
+test("the records are counted once for everyone who asks", async (t) => {
+  addCompetition(null, "A", "2020-06-01", [["Anna", 100]]);
+  t.mock.timers.enable({ apis: ["Date"], now: new Date("2026-06-01") });
+  const reads = countReads(t);
+  const all = await Promise.all([...Array(20)].map(records));
+  assert.ok(all.every(({ competitions }) => competitions === 1));
+  assert.equal(reads(), 1);
+
+  // straight to the database: seen after five minutes
+  addCompetition(null, "B", "2021-06-01", [["Bertta", 100]]);
+  t.mock.timers.tick(4 * 60 * 1000);
+  assert.equal((await records()).competitions, 1);
+  assert.equal(reads(), 1);
+  t.mock.timers.tick(60 * 1000);
+  assert.equal((await records()).competitions, 2);
+  assert.equal(reads(), 2);
+});
+
+test("a failed count isn't kept", async (t) => {
+  addCompetition(null, "A", "2020-06-01", [["Anna", 100]]);
+  const broken = t.mock.method(models.Cup, "find", () => ({
+    lean: () => Promise.reject(new Error("no database")),
+  }));
+  const ask = () => call(loadRouter("records"), "GET", "/");
+  assert.equal((await ask()).statusCode, 500);
+  broken.mock.restore();
+  assert.equal((await ask()).body.competitions, 1);
+});
+
+test("the organizers' changes show in the records right away", async () => {
+  await addUser({ name: "admin", is_admin: true });
+  const cookies = await login("admin");
+  const change = async (router, method, path, params, body) => {
+    const request = { cookies, params, body };
+    const res = await call(loadRouter(router), method, path, request);
+    assert.ok(res.statusCode < 300, `${method} ${path}: ${res.statusCode}`);
+  };
+  const cup = addCup("Testicup", 2020, {
+    signees: [{ boat_number: 1, captain_name: "Anna" }],
+  });
+  const c = addCompetition(cup, "A", "2020-06-01", [["Anna", 100, 50]]);
+  const inCompetition = { id: String(c._id) };
+  const inCup = { id: String(cup._id) };
+  const winner = async () => (await records()).cups[0]?.best[0].captain_name;
+  const count = async () => (await records()).competitions;
+  assert.equal(await winner(), "Anna");
+
+  await change(
+    "cups",
+    "PUT",
+    "/:id/boats/:number",
+    { ...inCup, number: "1" },
+    { captain_name: "Anna Aalto" },
+  );
+  assert.equal(await winner(), "Anna Aalto");
+  await change("cups", "PUT", "/:id/update", inCup, { isPublic: false });
+  assert.equal(await winner(), undefined);
+
+  const publish = (isPublic) =>
+    change("competitions", "PUT", "/:id/update", inCompetition, { isPublic });
+  assert.equal(await count(), 1);
+  await publish(false);
+  assert.equal(await count(), 0);
+  await publish(true);
+  assert.equal(await count(), 1);
+  const finish = (final) =>
+    change("competitions", "PUT", "/:id/finish", inCompetition, { final });
+  await finish(false);
+  assert.equal(await count(), 0);
+  await finish(true);
+  assert.equal(await count(), 1);
+  await finish(false);
+  await change("competitions", "DELETE", "/:id", inCompetition);
+  assert.equal(await count(), 0);
 });
 
 // ---- previews of shared links ----

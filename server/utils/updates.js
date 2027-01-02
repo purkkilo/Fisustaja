@@ -62,4 +62,10 @@ const changesAny = (update, fields) =>
     Object.keys(changes).some((key) => isOneOf(key, fields)),
   );
 
-module.exports = { sanitizeUpdate, updatedValue, changesAny };
+/** Does it change only a part of the field ("fishes.0.name")? */
+const changesPartOf = (update, field) =>
+  Object.values(update).some((changes) =>
+    Object.keys(changes).some((key) => key.startsWith(`${field}.`)),
+  );
+
+module.exports = { sanitizeUpdate, updatedValue, changesAny, changesPartOf };

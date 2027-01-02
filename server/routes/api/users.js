@@ -104,7 +104,9 @@ router.post("/login", async (req, res, next) => {
         .json({ msg: "Username and password are required", success: false });
     }
 
-    const wait = loginLimiter.retryAfter(req, name);
+    // asked first: a database that doesn't answer isn't a failed login
+    const user = await User.findOne({ name });
+    const wait = loginLimiter.attempt(req, name);
     if (wait) {
       res.set("Retry-After", String(wait));
       return res
@@ -112,12 +114,10 @@ router.post("/login", async (req, res, next) => {
         .json({ msg: "Too many login attempts", success: false });
     }
 
-    const user = await User.findOne({ name });
     const isMatch = user
       ? await bcrypt.compare(password, user.password)
       : false;
     if (!isMatch) {
-      loginLimiter.recordFailure(req, name);
       // Same answer for unknown user and wrong password
       return res
         .status(401)
@@ -210,14 +210,13 @@ router.get("/", requireAdmin, async (req, res, next) => {
  */
 async function confirmPassword(req, res, password) {
   const { user } = req;
-  const wait = loginLimiter.retryAfter(req, user.name);
+  const wait = loginLimiter.attempt(req, user.name);
   if (wait) {
     res.set("Retry-After", String(wait));
     fail(res, 429, "Too many attempts");
     return false;
   }
   if (!(await bcrypt.compare(password, user.password))) {
-    loginLimiter.recordFailure(req, user.name);
     res.status(400).json({
       success: false,
       error: "The current password is wrong",
