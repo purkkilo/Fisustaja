@@ -18,11 +18,19 @@ const readKept = async () => (logoutWaits() ? null : rememberedUser());
 
 let bootstrapPromise = null;
 
-/** Resolve the session once from HttpOnly cookies (/me, with refresh via interceptor). */
-export function bootstrapAuth() {
+/**
+ * Resolve the session once from HttpOnly cookies (/me, with refresh via interceptor).
+ * @param {{ needed?: boolean }} options false: the page is the same without a
+ *   login. Then only a device where somebody has logged in asks the server,
+ *   and the others when they come to a page that needs it.
+ */
+export function bootstrapAuth({ needed = true } = {}) {
   const store = useMainStore();
   if (store.authChecked) {
     return Promise.resolve(store.logged_in);
+  }
+  if (!needed && !rememberedUser() && !logoutWaits()) {
+    return Promise.resolve(false);
   }
   if (!bootstrapPromise) {
     bootstrapPromise = (async () => {

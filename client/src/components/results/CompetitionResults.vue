@@ -266,13 +266,15 @@ const props = defineProps({
   live: Boolean,
   liveIntervalMs: { type: Number, default: 30000 },
 });
-const emit = defineEmits(["loaded"]);
+// missing: there is no such competition, or it isn't public
+const emit = defineEmits(["loaded", "missing"]);
 // NameLink: on the public page the names open their other results
 provide("linkNames", props.publicOnly);
 const { t, locale } = useI18n();
 
 const {
   loading,
+  notFound,
   competition,
   signees,
   hasGottenFishCount,
@@ -371,9 +373,11 @@ const biggestPerSpecies = computed(() => {
   return [...best.values()];
 });
 
-async function refresh({ quiet = false } = {}) {
-  await load(props.competitionId, { quiet });
+async function refresh(options) {
+  const id = props.competitionId;
+  await load(id, options);
   if (competition.value) emit("loaded", competition.value);
+  else if (notFound.value) emit("missing", id);
 }
 
 // Live leaderboard: refresh quietly until the competition is finished
@@ -407,7 +411,7 @@ const updatedAt = computed(() =>
 
 watch(
   () => props.competitionId,
-  (id) => (id ? refresh() : clear()),
+  (id) => (id ? refresh({ opening: true }) : clear()),
   { immediate: true },
 );
 

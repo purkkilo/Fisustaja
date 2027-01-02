@@ -18,6 +18,7 @@ const { resultsFor } = require("../../utils/crew");
 const { cupIdOf, renameBoat } = require("../../utils/copies");
 const { BOAT_FIELDS, addToCup } = require("../../utils/cupBoats");
 const { importBoats } = require("../../utils/importBoats");
+const { answerVisitors } = require("../../utils/publicCompetition");
 const { inTurn } = require("../../utils/inTurn");
 const { detailsOf, detailsError, sameDetails } = require("../../utils/signing");
 const { notifyChange } = require("../../utils/liveUpdates");
@@ -77,24 +78,29 @@ const failOrNext = (res, next) => (err) =>
     ? failTaken(res, err.keyValue?.boat_number)
     : next(err);
 
-router.get("/", optionalAuth, async (req, res, next) => {
-  try {
-    const scope = await readScope(req, res, FIELDS);
-    if (!scope) return;
-    const { filter, owns } = scope;
+router.get(
+  "/",
+  optionalAuth,
+  answerVisitors("results", "competition_id"),
+  async (req, res, next) => {
+    try {
+      const scope = await readScope(req, res, FIELDS);
+      if (!scope) return;
+      const { filter, owns } = scope;
 
-    if (req.query._id !== undefined) {
-      const id = parseObjectId(req.query._id);
-      if (!id) return fail(res, 400, "Invalid id");
-      const doc = await Result.findOne({ ...filter, _id: id });
-      if (!doc) return fail(res, 404, "Not found");
-      return ok(res, resultsFor([doc], owns)[0]);
+      if (req.query._id !== undefined) {
+        const id = parseObjectId(req.query._id);
+        if (!id) return fail(res, 400, "Invalid id");
+        const doc = await Result.findOne({ ...filter, _id: id });
+        if (!doc) return fail(res, 404, "Not found");
+        return ok(res, resultsFor([doc], owns)[0]);
+      }
+      return ok(res, resultsFor(await Result.find(filter), owns));
+    } catch (err) {
+      return next(err);
     }
-    return ok(res, resultsFor(await Result.find(filter), owns));
-  } catch (err) {
-    return next(err);
-  }
-});
+  },
+);
 
 /**
  * Public results of everyone with the name, for all visitors:

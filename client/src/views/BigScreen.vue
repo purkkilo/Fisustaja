@@ -866,7 +866,8 @@ const refresh = oneAtATime(() => load(id.value, { quiet: true }));
 const { connected } = useLiveEvents(
   () =>
     competition.value && CompetitionService.eventsUrl(competition.value._id),
-  () => {
+  (version) => {
+    if (version && version === competition.value?.live_version) return;
     refresh();
     if (cupWanted.value) refreshCup();
   },

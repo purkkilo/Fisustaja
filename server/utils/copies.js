@@ -5,6 +5,7 @@
 const Competition = require("../models/Competition");
 const Result = require("../models/Result");
 const Fish = require("../models/Fish");
+const { notifyChange } = require("./liveUpdates");
 
 /** The cup a competition belongs to, or null. */
 function cupIdOf(competition) {
@@ -30,10 +31,10 @@ async function moveToCup(competitionId, cupId) {
 
 /** A renamed cup is renamed in its competitions too. */
 async function renameCup(cupId, name) {
-  await Competition.updateMany(
-    { cup_id: String(cupId) },
-    { $set: { cup_name: name } },
-  );
+  const own = { cup_id: String(cupId) };
+  await Competition.updateMany(own, { $set: { cup_name: name } });
+  const competitions = await Competition.find(own, "_id").lean();
+  notifyChange(...competitions.map((c) => c._id));
 }
 
 /**

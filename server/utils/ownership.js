@@ -179,7 +179,7 @@ async function requireCupChange(req, res, competition, after) {
 
 /** Force user_id on create payloads to the session user. */
 function withOwner(user, doc) {
-  const { members, role, ...rest } = doc;
+  const { members, role, live_version, ...rest } = doc;
   return { ...rest, user_id: String(user._id) };
 }
 

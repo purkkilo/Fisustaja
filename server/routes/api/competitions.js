@@ -31,9 +31,12 @@ const { withTestMark, inTestCup, markUpdate } = require("../../utils/testMark");
 const { isLocked, failLocked } = require("../../utils/lock");
 const { speciesError, speciesUpdateError } = require("../../utils/species");
 const { forgetRecords } = require("../../utils/records");
+const { answerVisitors } = require("../../utils/publicCompetition");
 const { inTurn } = require("../../utils/inTurn");
 const {
   listen,
+  versionOf,
+  markChanged,
   notifyChange,
   dropPublicListeners,
 } = require("../../utils/liveUpdates");
@@ -45,6 +48,12 @@ const {
 } = require("../../middleware/auth");
 
 const FIELDS = ["cup_id", "user_id", "status"];
+// what the lists show (?brief=true): the species and the cup's points, which
+// they don't, are most of a competition
+const BRIEF =
+  "name locality start_date end_date start_time end_time status cup_id " +
+  "cup_name isCupCompetition isTeamCompetition isPublic isTest " +
+  "source_url source_note user_id members";
 // the server sets these (utils/recompute.js); "final" via PUT /:id/finish and
 // the source via PUT /:id/source
 const SERVER_OWNED = ["status", "state", "isFinished", ...SOURCE_FIELDS];
@@ -62,38 +71,52 @@ function withoutServerOwned(item) {
   return copy;
 }
 
-router.get("/", requireAuthUnlessPublic, async (req, res, next) => {
-  try {
-    const isPublic = parseBoolean(req.query.isPublic);
-    const visibility = isPublic === undefined ? {} : { isPublic };
+/**
+ * One competition (?_id=) or a list. `winners=true` adds the winners and the
+ * number of boats to a list, `brief=true` leaves out what a list doesn't show.
+ */
+router.get(
+  "/",
+  requireAuthUnlessPublic,
+  answerVisitors("competition", "_id"),
+  async (req, res, next) => {
+    try {
+      const isPublic = parseBoolean(req.query.isPublic);
+      const visibility = isPublic === undefined ? {} : { isPublic };
 
-    if (req.query._id !== undefined) {
-      const id = parseObjectId(req.query._id);
-      if (!id) return fail(res, 400, "Invalid id");
-      const doc = await Competition.findOne({ _id: id, ...visibility });
-      const role = await roleInCompetition(req.user, doc);
-      if (!doc || (isPublic !== true && !role)) {
-        return fail(res, 404, "Not found");
+      if (req.query._id !== undefined) {
+        const id = parseObjectId(req.query._id);
+        if (!id) return fail(res, 400, "Invalid id");
+        const live_version = versionOf(id); // before reading it
+        const doc = await Competition.findOne({ _id: id, ...visibility });
+        const role = await roleInCompetition(req.user, doc);
+        if (!doc || (isPublic !== true && !role)) {
+          return fail(res, 404, "Not found");
+        }
+        return ok(res, { ...withRole(doc, role), live_version });
       }
-      return ok(res, withRole(doc, role));
-    }
 
-    const filter = { ...pickQuery(req.query, FIELDS), ...visibility };
-    const access = await accessOf(req.user);
-    const found = await Competition.find(
-      isPublic === true
-        ? filter
-        : limitTo(req.user, filter, access.competitionFilter),
-    );
-    const list = found.map((doc) => withRole(doc, access.competitionRole(doc)));
-    return ok(
-      res,
-      parseBoolean(req.query.winners) ? await withWinners(list) : list,
-    );
-  } catch (err) {
-    return next(err);
-  }
-});
+      const filter = { ...pickQuery(req.query, FIELDS), ...visibility };
+      const access = await accessOf(req.user);
+      const visible =
+        isPublic === true
+          ? filter
+          : limitTo(req.user, filter, access.competitionFilter);
+      const found = parseBoolean(req.query.brief)
+        ? await Competition.find(visible, BRIEF).lean()
+        : await Competition.find(visible);
+      const list = found.map((doc) =>
+        withRole(doc, access.competitionRole(doc)),
+      );
+      return ok(
+        res,
+        parseBoolean(req.query.winners) ? await withWinners(list) : list,
+      );
+    } catch (err) {
+      return next(err);
+    }
+  },
+);
 
 /**
  * Server-Sent Events: "change" whenever the competition, its results or its
@@ -195,6 +218,7 @@ router.put("/:id/update", requireAuth, (req, res, next) =>
       { _id: competition._id },
       update,
     );
+    markChanged(competition._id); // nobody gets the old one from now on
     forgetRecords();
     if (result.matchedCount === 0) return fail(res, 404, "Not found");
     if (changesAny(update, ["cup_id", "isCupCompetition"])) {
@@ -247,6 +271,7 @@ router.put("/:id/replace", requireAuth, (req, res, next) =>
       { _id: competition._id },
       replacement,
     );
+    markChanged(competition._id);
     forgetRecords();
     if (result.matchedCount === 0) return fail(res, 404, "Not found");
     await moveToCup(competition._id, cupIdOf(replacement));

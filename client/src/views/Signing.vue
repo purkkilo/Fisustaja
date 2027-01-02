@@ -85,6 +85,7 @@ const store = useMainStore();
 const {
   refreshing,
   saving,
+  busy,
   cup,
   signees,
   teams,
@@ -341,14 +342,14 @@ async function refresh() {
 }
 
 // Boats signed on other laptops show up without a manual refresh
-useLiveCompetition(() => store.competition?._id, refreshQuietly, saving);
+useLiveCompetition(() => store.competition, refreshQuietly, busy);
 
-// CompetitionLayout has loaded the boats: show them at once, then fetch
-// a fresh list and the cup's signees
+// CompetitionLayout has loaded the boats: show them at once, then fetch the
+// cup's boats, and the list again unless it was loaded just now
 onMounted(async () => {
   resetForm();
   restoreDraft();
-  await load(id);
+  await load(id, { opening: true });
   if (!selectedId.value && !hasUnsaved.value) {
     form.value.boat_number = nextNumber();
   }

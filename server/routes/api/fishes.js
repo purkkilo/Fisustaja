@@ -6,6 +6,7 @@ const { saveBiggest } = require("../../utils/biggestFish");
 const { notifyChange } = require("../../utils/liveUpdates");
 const { requireParentCompetitionAccess } = require("../../utils/ownership");
 const { isLocked, failLocked } = require("../../utils/lock");
+const { answerVisitors } = require("../../utils/publicCompetition");
 const { inTurn } = require("../../utils/inTurn");
 const router = express.Router();
 const Fish = require("../../models/Fish");
@@ -14,15 +15,20 @@ const { requireAuth, optionalAuth } = require("../../middleware/auth");
 
 const FIELDS = ["competition_id", "cup_id", "boat_number", "fish_id"];
 
-router.get("/", optionalAuth, async (req, res, next) => {
-  try {
-    const scope = await readScope(req, res, FIELDS);
-    if (!scope) return;
-    return ok(res, await Fish.find(scope.filter));
-  } catch (err) {
-    return next(err);
-  }
-});
+router.get(
+  "/",
+  optionalAuth,
+  answerVisitors("fishes", "competition_id"),
+  async (req, res, next) => {
+    try {
+      const scope = await readScope(req, res, FIELDS);
+      if (!scope) return;
+      return ok(res, await Fish.find(scope.filter));
+    } catch (err) {
+      return next(err);
+    }
+  },
+);
 
 /**
  * Save a boat's biggest fish of a species: { competition_id, boat_number,

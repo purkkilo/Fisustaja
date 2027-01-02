@@ -8,6 +8,7 @@ import ResultService from "@/services/ResultService";
 import { useWeighting } from "./useWeighting";
 import { useOutbox } from "./useOutbox";
 import { fakeStorage } from "@/utils/fakeStorage";
+import { rememberLoaded } from "@/utils/loadedCompetition";
 
 vi.mock("@/services/CompetitionService", () => ({
   default: { getById: vi.fn() },
@@ -61,6 +62,36 @@ describe("useWeighting: changing the boat on the scale", () => {
     weighing = scope.run(() => useWeighting());
     await weighing.start("c1");
   }
+
+  it("asks only for the biggest fishes when the boats were loaded just now", async () => {
+    const loaded = {
+      _id: "c1",
+      live_version: "v1",
+      fishes: [{ id: 0, name: "Hauki", multiplier: 1 }],
+      signees: [boat(3)],
+    };
+    const openAfterLayout = () => {
+      vi.clearAllMocks();
+      useMainStore().refreshCompetition(loaded);
+      return weighing.start("c1");
+    };
+    FishService.list.mockResolvedValue([{ boat_number: 3, weight: 900 }]);
+    rememberLoaded(loaded);
+    const opening = openAfterLayout();
+    expect(weighing.busy.value).toBe(true);
+    await opening;
+    expect(weighing.busy.value).toBe(false);
+    expect(CompetitionService.getById).not.toHaveBeenCalled();
+    expect(ResultService.list).not.toHaveBeenCalled();
+    expect(weighing.biggestFishes.value).toHaveLength(1);
+    expect(weighing.signees.value).toHaveLength(1);
+
+    // from another page, a moment later
+    await openAfterLayout();
+    expect(CompetitionService.getById).toHaveBeenCalledTimes(1);
+    expect(ResultService.list).toHaveBeenCalledTimes(1);
+    FishService.list.mockResolvedValue([]);
+  });
 
   const onList = (n) => weighing.signees.value.find((s) => s.boat_number === n);
 

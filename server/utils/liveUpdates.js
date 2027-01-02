@@ -1,9 +1,10 @@
 // Tells open pages that a competition changed (Server-Sent Events). The
-// message carries no data: the page fetches the results through the normal
-// routes, which check what it may see.
+// message carries no data, only the competition's new version: the page
+// fetches the results through the normal routes, which check what it may see,
+// and not at all when it has that version already.
 //
-// The listeners live in this process's memory. Several server processes
-// would need a shared channel (e.g. Redis) between them.
+// The listeners and the versions live in this process's memory. Several server
+// processes would need a shared channel (e.g. Redis) between them.
 const HEARTBEAT_MS = 25000; // keeps proxies from closing a quiet connection
 const MAX_AGE_MS = 30 * 60 * 1000; // then reconnect, which checks access again
 const MAX_LISTENERS = 500;
@@ -16,6 +17,27 @@ const MAX_PER_ADDRESS = 100;
 const listeners = new Map();
 let total = 0;
 let heartbeat = null;
+
+// never the same as before a restart, when changes may have been missed
+const started = Date.now().toString(36);
+/** competition id -> how many times it has changed since the start */
+const changes = new Map();
+
+/**
+ * The competition's version: another one after every change to it, its boats
+ * or its fish. Ask for it before reading the data it is sent with.
+ */
+const versionOf = (competitionId) =>
+  `${started}-${changes.get(String(competitionId)) ?? 0}`;
+
+/** A new version, when notifyChange() comes only after other work. */
+function markChanged(competitionId) {
+  const id = String(competitionId);
+  changes.set(id, (changes.get(id) ?? 0) + 1);
+}
+
+const message = (event, competitionId) =>
+  `event: ${event}\ndata: {"version":"${versionOf(competitionId)}"}\n\n`;
 
 function beat() {
   for (const set of listeners.values()) {
@@ -75,14 +97,20 @@ function listen(competitionId, res, { publicOnly, address }) {
   });
   // how long the browser waits before it reconnects
   res.write("retry: 3000\n\n");
+  // did something change before the connection was up?
+  res.write(message("version", id));
   return true;
 }
 
-/** Tell everyone listening to these competitions to fetch them again. */
+/**
+ * After a change to these competitions: a new version, and everyone listening
+ * hears about it.
+ */
 function notifyChange(...competitionIds) {
   for (const id of new Set(competitionIds.map(String))) {
+    markChanged(id);
     for (const { res } of listeners.get(id) ?? []) {
-      res.write("event: change\ndata: {}\n\n");
+      res.write(message("change", id));
     }
   }
 }
@@ -108,6 +136,8 @@ module.exports = {
   MAX_LISTENERS,
   MAX_VISITORS,
   MAX_PER_ADDRESS,
+  versionOf,
+  markChanged,
   listen,
   notifyChange,
   dropPublicListeners,

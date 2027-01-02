@@ -10,11 +10,11 @@ const Result = require("../models/Result");
 async function withWinners(competitions) {
   const idOf = (c) => String(c._id);
   const [boats, firsts, cups] = await Promise.all([
-    // only the index is read
-    Result.find(
-      { competition_id: { $in: competitions.map(idOf) } },
-      "competition_id -_id",
-    ).lean(),
+    // counted by the database, which reads only the index
+    Result.aggregate([
+      { $match: { competition_id: { $in: competitions.map(idOf) } } },
+      { $group: { _id: "$competition_id", count: { $sum: 1 } } },
+    ]),
     Result.find(
       {
         competition_id: {
@@ -31,7 +31,7 @@ async function withWinners(competitions) {
   const lists = new Map(
     competitions.map((c) => [idOf(c), { boats: 0, winners: [] }]),
   );
-  for (const { competition_id } of boats) lists.get(competition_id).boats++;
+  for (const { _id, count } of boats) lists.get(_id).boats = count;
   for (const { competition_id, boat_number, captain_name, ...r } of firsts) {
     if (!(r.total_points > 0)) continue;
     lists.get(competition_id).winners.push({ boat_number, captain_name });

@@ -97,6 +97,8 @@ async function connect(id, cookies = {}) {
     text: "",
     ended: false,
     changes: () => stream.text.split("event: change").length - 1,
+    versions: () =>
+      [...stream.text.matchAll(/"version":"([^"]+)"/g)].map((m) => m[1]),
     close: () => abort.abort(),
   };
   streams.push(stream);
@@ -128,6 +130,32 @@ test("a weighing reaches the competition's listeners, without its data", async (
   await until(() => screen.changes() === 1);
   assert.doesNotMatch(screen.text, /Matti|1200/);
   assert.equal(other.changes(), 0);
+});
+
+test("the version tells whether a page has the newest results", async () => {
+  const load = async () =>
+    (
+      await call(competitions, "GET", "/", {
+        query: { _id: String(open._id) },
+        cookies: matti,
+      })
+    ).body.live_version;
+  const loaded = await load();
+  const screen = await connect(open._id);
+  await until(() => screen.versions().length === 1);
+  // nothing happened before the connection was up
+  assert.equal(screen.versions()[0], loaded);
+
+  assert.equal((await weigh()).statusCode, 200);
+  await until(() => screen.changes() === 1);
+  assert.notEqual(screen.versions()[1], loaded);
+  assert.equal(screen.versions()[1], await load());
+
+  // the screen was away: on connecting again it hears about the change
+  const late = await connect(open._id);
+  await until(() => late.versions().length === 1);
+  assert.equal(late.changes(), 0);
+  assert.notEqual(late.versions()[0], loaded);
 });
 
 test("fish, finishing and settings count as changes too", async () => {

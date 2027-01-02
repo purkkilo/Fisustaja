@@ -9,24 +9,30 @@ vi.mock("@/services/CompetitionService", () => ({
 vi.mock("./useLiveEvents", async () => {
   const { ref: r } = await import("vue");
   return {
-    useLiveEvents: (url, onChange) => {
+    useLiveEvents: (url, onVersion) => {
+      let n = 0;
+      // without a version: the next one
+      const onChange = (version = `v${++n}`) => onVersion(version);
       Object.assign(events, { url, onChange });
       return { connected: r(true) };
     },
   };
 });
-vi.mock("./useLivePolling", () => ({ useLivePolling: vi.fn() }));
+vi.mock("./useLivePolling", () => ({
+  useLivePolling: (tick) => (events.poll = tick),
+}));
 
 const settle = () => vi.advanceTimersByTimeAsync(1000);
 
 describe("useLiveCompetition", () => {
-  let scope, busy, refresh;
+  let scope, busy, refresh, competition;
   beforeEach(() => {
     vi.useFakeTimers();
     busy = ref(false);
     refresh = vi.fn(async () => {});
+    competition = ref({ _id: "c1", live_version: "v0" });
     scope = effectScope();
-    scope.run(() => useLiveCompetition("c1", refresh, busy));
+    scope.run(() => useLiveCompetition(competition, refresh, busy));
   });
   afterEach(() => {
     scope.stop();
@@ -47,6 +53,35 @@ describe("useLiveCompetition", () => {
     scope.stop(); // the page was left
     await settle();
     expect(refresh).toHaveBeenCalledTimes(2);
+  });
+
+  it("doesn't load what the page already has", async () => {
+    events.onChange("v0"); // connected, and nothing has happened
+    await settle();
+    expect(refresh).not.toHaveBeenCalled();
+
+    // the page's own load brought the change before it was asked for
+    events.onChange("v7");
+    competition.value = { _id: "c1", live_version: "v7" };
+    await settle();
+    expect(refresh).not.toHaveBeenCalled();
+
+    events.onChange("v8");
+    await settle();
+    expect(refresh).toHaveBeenCalledTimes(1);
+  });
+
+  it("always loads when the version isn't known, or the copy is a kept one", async () => {
+    events.poll();
+    await settle();
+    expect(refresh).toHaveBeenCalledTimes(1);
+    events.onChange(null);
+    await settle();
+    expect(refresh).toHaveBeenCalledTimes(2);
+    competition.value = { ...competition.value, kept_at: new Date() };
+    events.onChange("v0");
+    await settle();
+    expect(refresh).toHaveBeenCalledTimes(3);
   });
 
   it("waits for a save, and misses no change made during it", async () => {

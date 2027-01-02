@@ -119,7 +119,7 @@
           v-for="c in group.cups"
           :key="c._id"
           :cup="c"
-          :progress="progress[c._id]"
+          :progress="progress?.[c._id]"
         />
       </BrowseGroup>
       <p v-if="!years.length" class="fs-panel pa-8 fs-muted">
@@ -198,7 +198,7 @@ const races = computed(() => cupRaces(allCompetitions.value, allResults.value));
 const cups = ref([]);
 const loadingList = ref(true); // the first load starts on mount
 const listFailed = ref(false);
-const progress = ref({}); // competitions of each cup
+const progress = ref(null); // competitions of each cup
 const tab = ref("points");
 // NameLink: the names open their other results
 provide("linkNames", true);
@@ -259,17 +259,28 @@ useQueryTab(tab, {
 
 watch(cupId, (id) => (id ? load(id) : clear()), { immediate: true });
 
+/** For the list's cards; one cup's page does without it. */
+async function loadProgress() {
+  if (cupId.value || progress.value) return;
+  try {
+    progress.value = cupProgress(
+      await CompetitionService.list({ isPublic: true, brief: true }),
+    );
+  } catch (err) {
+    console.error(err.message); // the cards do without the counts
+  }
+}
+watch(cupId, loadProgress);
+
 onMounted(async () => {
   loadingList.value = true;
   try {
-    const [list, competitions] = await Promise.all([
+    const [list] = await Promise.all([
       CupService.list({ isPublic: true }),
-      // the cards do without the counts if these don't load
-      CompetitionService.list({ isPublic: true }).catch(() => []),
+      loadProgress(),
     ]);
     // newest first
     cups.value = list.sort((a, b) => Number(b.year) - Number(a.year));
-    progress.value = cupProgress(competitions);
   } catch (err) {
     listFailed.value = true;
     console.error(err.message);

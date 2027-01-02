@@ -20,6 +20,7 @@ import {
   readCompetition,
   readCopy,
 } from "@/utils/copies";
+import { takeLoaded } from "@/utils/loadedCompetition";
 import { inPoints, unitOf } from "@/utils/species";
 
 // jsPDF, its fonts and chart.js load only when a PDF is made
@@ -71,6 +72,7 @@ export function useCompetitionResults({ publicOnly = false } = {}) {
 
   const loading = ref(false);
   const lastUpdated = ref(null); // when the results were last loaded
+  const notFound = ref(false); // or not public
   const competition = ref(null);
   const signees = ref([]);
   const hasGottenFishCount = ref(0);
@@ -171,11 +173,21 @@ export function useCompetitionResults({ publicOnly = false } = {}) {
     signees.value = rawResults;
   }
 
-  async function fetchResults(competitionId, visibility) {
-    const found = await CompetitionService.getById(competitionId, visibility);
+  /**
+   * @param {{ opening?: boolean, known?: string }} options opening: the page
+   *   opens, and CompetitionLayout may have loaded the boats already; known:
+   *   the version on the page
+   * @returns {Promise<object | null>} null: it is still the known one
+   */
+  async function fetchResults(competitionId, visibility, { opening, known }) {
+    const loaded = opening && !publicOnly ? takeLoaded(competitionId) : null;
+    const { signees: boats, ...found } =
+      loaded ?? (await CompetitionService.getById(competitionId, visibility));
+    if (known && known === found.live_version) return null;
+    const query = { competition_id: found._id, ...visibility };
     const [rawResults, fishes] = await Promise.all([
-      ResultService.list({ competition_id: found._id, ...visibility }),
-      FishService.list({ competition_id: found._id, ...visibility }),
+      boats ?? ResultService.list(query),
+      FishService.list(query),
     ]);
     if (!publicOnly) keepCopy(fishesKey(competitionId), fishes);
     return { found, rawResults, fishes };
@@ -190,18 +202,32 @@ export function useCompetitionResults({ publicOnly = false } = {}) {
   }
 
   // quiet: an automatic refresh. No loading bars, and if it fails the
-  // results already on screen stay there.
-  async function load(competitionId, { quiet = false } = {}) {
+  // results already on screen stay there. opening: see fetchResults.
+  async function load(competitionId, { quiet = false, opening = false } = {}) {
     if (!competitionId) return;
-    if (!quiet) loading.value = true;
+    if (!quiet) {
+      loading.value = true;
+      notFound.value = false;
+    }
+    // a copy kept on this device is always loaded again
+    const known =
+      quiet && !competition.value?.kept_at
+        ? competition.value?.live_version
+        : undefined;
     try {
       // Logged-out visitors may only read public competitions
       const visibility = publicOnly ? { isPublic: true } : {};
-      const request = () => fetchResults(competitionId, visibility);
-      const { found, rawResults, fishes } =
+      const request = () =>
+        fetchResults(competitionId, visibility, { opening, known });
+      const fetched =
         quiet || publicOnly
           ? await request()
           : await freshOrKept(request, () => readKept(competitionId));
+      if (!fetched) {
+        lastUpdated.value = new Date();
+        return;
+      }
+      const { found, rawResults, fishes } = fetched;
       // everything fetched: only now replace what is on screen
       competition.value = found;
       found.fishes.forEach((fish) => (fish.weights = 0));
@@ -235,7 +261,9 @@ export function useCompetitionResults({ publicOnly = false } = {}) {
         console.error(err.response?.data?.error || err.message);
         return;
       }
-      toast.failed(err, "errors.load-failed");
+      // the public page tells about it instead of the results
+      notFound.value = publicOnly && [400, 404].includes(err.response?.status);
+      if (!notFound.value) toast.failed(err, "errors.load-failed");
       competition.value = null;
       signees.value = [];
       biggest_fishes.value = [];
@@ -434,6 +462,7 @@ export function useCompetitionResults({ publicOnly = false } = {}) {
   return {
     // state
     loading,
+    notFound,
     competition,
     signees,
     hasGottenFishCount,

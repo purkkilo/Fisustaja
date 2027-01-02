@@ -103,7 +103,7 @@ On start the server builds the missing indexes and moves competitions saved by o
 
 ### Hosting on Render
 
-[render.yaml](render.yaml) has the settings for [Render](https://render.com): how to build and start the app, the region and the plan. The app needs a server that stays on, and only one of them, because the live updates, the save queue and the login limiter are in its memory.
+[render.yaml](render.yaml) has the settings for [Render](https://render.com): how to build and start the app, the region and the plan. The app needs a server that stays on, and only one of them, because the live updates, the save queue, the login limiter and the answers kept for visitors are in its memory.
 
 1. In Render, choose _New > Blueprint_ and pick this repository. It asks for `MONGODB_URI` and `DB`; the same values as in `server/.env` use the real database. It makes a `SECRET` of its own.
 2. In the service's _Connect > Outbound_ tab, copy the addresses to MongoDB Atlas under _Network Access_. Until then the server can't reach the database, and the deploy waits and fails: try it again after adding them.
@@ -184,6 +184,7 @@ server/          Express API
   utils/scoring.js points, placements, cup points and status (the only place they are calculated)
   utils/linkPreview.js  what WhatsApp and others show of a link to a public page
   utils/liveUpdates.js  tells the open pages about changes right away (Server-Sent Events)
+  utils/publicCompetition.js  a public competition for visitors, kept in memory until it changes
   utils/inTurn.js  makes the changes to one competition one at a time
   scripts/         npm run check-data, fix-data, copy-data, send-data and import-history
   dev.env          settings of npm run dev; the real ones are in .env

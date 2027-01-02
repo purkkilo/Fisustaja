@@ -4,6 +4,7 @@ import {
   competitionYears,
   cupProgress,
   cupsByYear,
+  listRefreshMs,
   racesOfYear,
 } from "./publicBrowse";
 
@@ -16,6 +17,17 @@ const comp = (_id, startDays, endDays, extra = {}) => ({
   end_date: at(endDays),
   status: "signing",
   ...extra,
+});
+
+describe("listRefreshMs", () => {
+  const minutes = (...list) => listRefreshMs(browseGroups(list, now)) / 60000;
+  it("is short only while something is on", () => {
+    expect(minutes(comp("running", -0.1, 0.2))).toBe(1);
+    expect(minutes(comp("late", -1, -0.5, { status: "weighing" }))).toBe(1);
+    expect(minutes(comp("tomorrow", 1, 1.3))).toBe(15);
+    expect(minutes(comp("over", -1, -0.5, { status: "final" }))).toBe(15);
+    expect(minutes()).toBe(15);
+  });
 });
 
 describe("browseGroups", () => {

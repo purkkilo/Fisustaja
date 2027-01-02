@@ -50,6 +50,7 @@ import KeptCopyBar from "@/components/layout/KeptCopyBar.vue";
 import LockedBar from "@/components/layout/LockedBar.vue";
 import { isFinal } from "@/utils/competitionStatus";
 import { rememberCompetition } from "@/utils/routes";
+import { rememberLoaded } from "@/utils/loadedCompetition";
 import { freshOrKept, keepCompetition, readCompetition } from "@/utils/copies";
 
 defineOptions({ name: "CompetitionLayout" });
@@ -87,6 +88,8 @@ async function load(competitionId) {
       () => readCompetition(competitionId),
     );
     if (competitionId !== id.value) return; // the address changed meanwhile
+    // a copy kept on this device isn't what the server has now
+    rememberLoaded(found.kept_at ? null : found);
     store.refreshCompetition(found);
     rememberCompetition(found);
     loadedId.value = competitionId;
@@ -101,6 +104,13 @@ async function load(competitionId) {
           : "overview-page.load-failed";
   }
 }
+
+// for the page that opens now, not for the ones after it
+watch(
+  () => route.name,
+  () => rememberLoaded(null),
+  { flush: "sync" },
+);
 
 // ---- without a connection ----
 // Everything on the page is kept on this device as it changes: the boats

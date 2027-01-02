@@ -303,6 +303,55 @@ test("a finished competition is locked until it is opened", async ({
   });
 });
 
+test("a page asks the server for each thing once", async ({
+  page,
+  context,
+  browser,
+}) => {
+  await login(page, users.admin);
+  const { id } = await addCompetition(context.request, "Kerralla");
+  /** What the page asks for when it opens, by the part of the API. */
+  const callsOf = async (tab, path, ready) => {
+    const calls = [];
+    const note = (request) => {
+      const { pathname } = new URL(request.url());
+      if (!pathname.startsWith("/api/")) return;
+      calls.push(pathname.split("/").filter(Boolean).at(-1));
+    };
+    tab.on("request", note);
+    await tab.goto(path);
+    await expect(tab.getByText(ready).first()).toBeVisible();
+    // the live connection is up, and nothing more comes
+    await tab.waitForTimeout(1500);
+    tab.off("request", note);
+    return calls.sort().join(" ");
+  };
+  const base = "competitions events fishes me results";
+  expect(await callsOf(page, `/c/${id}/weighing`, "Kippari 4")).toBe(base);
+  expect(await callsOf(page, `/screen/${id}`, "Kippari 3")).toBe(base);
+  expect(await callsOf(page, `/c/${id}/signing`, "Kippari 4")).toBe(
+    "competitions cups events me results",
+  );
+  expect(await callsOf(page, `/c/${id}/results`, "Kippari 3")).toBe(
+    "competitions fishes me results",
+  );
+
+  // a visitor: no login check, and a link opens without the list
+  const visitor = await (await browser.newContext()).newPage();
+  const shared = `/public-results/${id}`;
+  expect(await callsOf(visitor, shared, "Kippari 3")).toBe(
+    "competitions fishes results",
+  );
+  expect(await callsOf(visitor, "/public-results", "Kerralla")).toBe(
+    "competitions",
+  );
+  const missing = `/public-results/${"0".repeat(24)}`;
+  expect(await callsOf(visitor, missing, "Kilpailua ei löytynyt")).toBe(
+    "competitions",
+  );
+  await visitor.context().close();
+});
+
 test("the app works with the keyboard", async ({ page, context }) => {
   const errors = watchErrors(context);
   await login(page, users.admin);

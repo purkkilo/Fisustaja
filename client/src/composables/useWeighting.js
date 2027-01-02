@@ -3,6 +3,7 @@ import CompetitionService from "@/services/CompetitionService";
 import ResultService from "@/services/ResultService";
 import FishService from "@/services/FishService";
 import { fishesKey, keepCopy, readCopy } from "@/utils/copies";
+import { takeLoaded } from "@/utils/loadedCompetition";
 import { useOutbox } from "@/composables/useOutbox";
 import { useMainStore } from "@/store";
 import { rankByPoints } from "@/utils/results";
@@ -23,6 +24,8 @@ export function useWeighting() {
   const loadingSite = ref(true); // first load
   const refreshing = ref(false);
   const saving = ref(false);
+  const loads = ref(0); // going on now, also the quiet ones
+  const busy = computed(() => saving.value || loads.value > 0);
   const notification = ref(null); // translation key of the last success message
   // bumped by every save, so a refresh that started before it is dropped
   let writes = 0;
@@ -209,6 +212,7 @@ export function useWeighting() {
    */
   async function load(competitionId, { quiet = false } = {}) {
     if (!quiet) refreshing.value = true;
+    loads.value++;
     const before = writes + outbox.changes.value;
     try {
       const found = await CompetitionService.getById(competitionId);
@@ -241,14 +245,35 @@ export function useWeighting() {
       if (quiet) console.error(err.response?.data?.error || err.message);
       else toast.failed(err, "errors.load-failed");
     } finally {
+      loads.value--;
       loadingSite.value = false;
       refreshing.value = false;
     }
   }
 
+  /** The rest, when CompetitionLayout has just loaded the boats. */
+  async function loadFishes(competition_id) {
+    loads.value++;
+    const before = writes + outbox.changes.value;
+    try {
+      const fishes = await FishService.list({ competition_id });
+      // one saved meanwhile is newer than these
+      if (writes + outbox.changes.value !== before || saving.value) {
+        return await load(competition_id, { quiet: true });
+      }
+      biggestFishes.value = fishes;
+      keepCopy(fishesKey(competition_id), fishes);
+      showWaiting();
+    } catch (err) {
+      console.error(err.response?.data?.error || err.message);
+    } finally {
+      loads.value--;
+    }
+  }
+
   /**
-   * Start from the copy CompetitionLayout loaded (shown at once), then
-   * fetch the biggest fishes and a fresh boat list in the background.
+   * Start from the copy CompetitionLayout loaded (shown at once), then fetch
+   * the biggest fishes, and the boats again unless they were loaded just now.
    */
   function start(competitionId) {
     const loaded = store.competition;
@@ -260,6 +285,7 @@ export function useWeighting() {
       showWaiting();
       restoreDraft();
       if (loaded.kept_at) showKeptFishes(competitionId);
+      else if (takeLoaded(competitionId)) return loadFishes(competitionId);
       return load(competitionId, { quiet: true });
     }
     return load(competitionId).then(restoreDraft);
@@ -456,6 +482,7 @@ export function useWeighting() {
     loadingSite,
     refreshing,
     saving,
+    busy,
     notification,
     selectedBoat,
     hasUnsaved,

@@ -17,9 +17,14 @@ class FakeEventSource {
   close() {
     this.readyState = 2;
   }
-  connect() {
+  /** The server tells the version right after the connection is up. */
+  connect(version = "v1") {
     this.readyState = 1;
     this.onopen();
+    this.tell("version", version);
+  }
+  tell(name, version) {
+    this.listeners[name]({ data: JSON.stringify({ version }) });
   }
   drop(readyState) {
     this.readyState = readyState;
@@ -28,7 +33,7 @@ class FakeEventSource {
 }
 
 describe("useLiveEvents", () => {
-  let scope, url, onChange, live, page;
+  let scope, url, onVersion, live, page;
   const sources = FakeEventSource.all;
 
   beforeEach(() => {
@@ -44,9 +49,9 @@ describe("useLiveEvents", () => {
       removeEventListener: () => (page.show = null),
     });
     url = ref("/a/events");
-    onChange = vi.fn();
+    onVersion = vi.fn();
     scope = effectScope();
-    live = scope.run(() => useLiveEvents(url, onChange));
+    live = scope.run(() => useLiveEvents(url, onVersion));
   });
   afterEach(() => {
     scope.stop();
@@ -54,20 +59,21 @@ describe("useLiveEvents", () => {
     vi.useRealTimers();
   });
 
-  it("refreshes on connecting, on every change and on reconnecting", () => {
-    sources[0].connect();
+  it("tells the version on connecting, on every change and on reconnecting", () => {
+    sources[0].connect("v1");
     expect(live.connected.value).toBe(true);
-    expect(onChange).toHaveBeenCalledTimes(1);
-    sources[0].listeners.change();
-    expect(onChange).toHaveBeenCalledTimes(2);
+    sources[0].tell("change", "v2");
+    expect(onVersion.mock.calls).toEqual([["v1"], ["v2"]]);
+    sources[0].listeners.change({ data: "{}" });
+    expect(onVersion).toHaveBeenLastCalledWith(null);
 
     sources[0].drop(0); // the browser is reconnecting
     expect(live.connected.value).toBe(false);
     vi.advanceTimersByTime(60000);
     expect(sources).toHaveLength(1);
-    sources[0].connect();
+    sources[0].connect("v3");
     expect(live.connected.value).toBe(true);
-    expect(onChange).toHaveBeenCalledTimes(3);
+    expect(onVersion).toHaveBeenLastCalledWith("v3");
   });
 
   it("tries again later when the server refused", () => {
@@ -81,7 +87,7 @@ describe("useLiveEvents", () => {
 
   it("doesn't listen while the page is hidden, and catches up after", async () => {
     sources[0].connect();
-    onChange.mockClear();
+    onVersion.mockClear();
     page.hidden = true;
     page.show();
     expect(sources[0].readyState).toBe(2);
@@ -93,8 +99,8 @@ describe("useLiveEvents", () => {
     page.hidden = false;
     page.show();
     expect(sources[1].url).toBe("/b/events");
-    sources[1].connect();
-    expect(onChange).toHaveBeenCalledTimes(1);
+    sources[1].connect("v2");
+    expect(onVersion.mock.calls).toEqual([["v2"]]);
   });
 
   it("follows the address and stops with the page", async () => {

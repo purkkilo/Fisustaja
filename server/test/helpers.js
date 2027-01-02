@@ -85,12 +85,17 @@ function query(promiseOfDocs) {
 
 /**
  * Reading gives copies, like a real database: a change made later doesn't
- * show in them. "-signees" leaves the field out; other projections give all.
+ * show in them. "-signees" leaves the field out, "name status" gives only
+ * those and the _id.
  */
 function read(doc, fields) {
   if (!doc) return null;
   const copy = structuredClone({ ...doc });
   if (fields?.startsWith("-")) delete copy[fields.slice(1)];
+  else if (fields) {
+    const wanted = new Set(["_id", ...fields.split(" ")]);
+    for (const key of Object.keys(copy)) if (!wanted.has(key)) delete copy[key];
+  }
   return copy;
 }
 
@@ -145,10 +150,24 @@ function createModel(schema) {
       const docs = store.filter((d) => matches(d, filter));
       return query(Promise.resolve(docs.map((d) => read(d, fields))));
     }
-    static findOne(filter) {
+    static findOne(filter, fields) {
       return query(
-        Promise.resolve(read(store.find((d) => matches(d, filter)))),
+        Promise.resolve(
+          read(
+            store.find((d) => matches(d, filter)),
+            fields,
+          ),
+        ),
       );
+    }
+    /** Only [{ $match }, { $group: { _id: "$field", count: { $sum: 1 } } }] */
+    static async aggregate([{ $match }, { $group }]) {
+      const counts = new Map();
+      for (const doc of store.filter((d) => matches(d, $match))) {
+        const key = doc[$group._id.slice(1)];
+        counts.set(key, (counts.get(key) ?? 0) + 1);
+      }
+      return [...counts].map(([_id, count]) => ({ _id, count }));
     }
     static async findById(id) {
       return read(store.find((d) => String(d._id) === String(id)));

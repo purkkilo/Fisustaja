@@ -12,30 +12,45 @@ const SETTLE_MS = 250;
 
 /**
  * Keeps an organizer's page up to date while other laptops change the same
- * competition: refreshes when the server tells about a change.
+ * competition: refreshes when the server has a newer one than the page.
  *
- * @param {import("vue").MaybeRefOrGetter<string | null>} competitionId
+ * @param {import("vue").MaybeRefOrGetter<object | null>} competition what the
+ *   page has loaded
  * @param {() => Promise<boolean | void>} refresh false: what it loaded was
  *   already old, so it has to run again
- * @param {import("vue").Ref<boolean>} busy the page is saving: the refresh
- *   waits until it is done
+ * @param {import("vue").Ref<boolean>} busy the page is saving or loading: the
+ *   refresh waits until it is done
  */
-export function useLiveCompetition(competitionId, refresh, busy) {
+export function useLiveCompetition(competition, refresh, busy) {
+  let newest = null; // the version on the server, null: not known
   let waiting = false; // a change hasn't been fetched yet
   let running = false;
   let stopped = false;
 
+  const upToDate = () => {
+    const loaded = toValue(competition);
+    // a copy kept on this device is always loaded again
+    return !!newest && !loaded?.kept_at && loaded?.live_version === newest;
+  };
+
   async function request() {
-    waiting = true;
     if (running) return;
     running = true;
     while (waiting && !busy.value) {
       await new Promise((resolve) => setTimeout(resolve, SETTLE_MS));
       if (busy.value || stopped) break;
       waiting = false;
+      if (upToDate()) break; // the page loaded it meanwhile
       if ((await refresh()) === false) waiting = true;
     }
     running = false;
+  }
+
+  function onVersion(version) {
+    newest = version;
+    if (upToDate()) return undefined;
+    waiting = true;
+    return request();
   }
   onScopeDispose(() => (stopped = true));
   watch(busy, (isBusy) => {
@@ -43,11 +58,11 @@ export function useLiveCompetition(competitionId, refresh, busy) {
   });
 
   const { connected } = useLiveEvents(() => {
-    const id = toValue(competitionId);
+    const id = toValue(competition)?._id;
     return id ? CompetitionService.eventsUrl(id) : null;
-  }, request);
-  useLivePolling(request, {
-    active: () => !!toValue(competitionId),
+  }, onVersion);
+  useLivePolling(() => onVersion(null), {
+    active: () => !!toValue(competition),
     intervalMs: () => (connected.value ? BACKUP_REFRESH_MS : REFRESH_MS),
   });
 }

@@ -13,6 +13,7 @@ import {
   teamNames,
 } from "@/utils/signees";
 import { cupKey, keepCopy, readCopy } from "@/utils/copies";
+import { takeLoaded } from "@/utils/loadedCompetition";
 import { useOutbox } from "@/composables/useOutbox";
 import { toast } from "@/composables/useToast";
 
@@ -22,8 +23,11 @@ export function useSigning() {
 
   const refreshing = ref(false);
   const saving = ref(false);
+  const loads = ref(0); // going on now, also the quiet ones
+  const busy = computed(() => saving.value || loads.value > 0);
   const competitionId = ref(null);
   const cup = ref(null);
+  let cupAsOf = null; // the signed boats when the cup was loaded
 
   const competition = computed(() => store.competition);
   const signees = computed(() =>
@@ -41,11 +45,15 @@ export function useSigning() {
 
   /**
    * Load the competition and its boats. `quiet` is the background refresh
-   * (boats signed on other laptops): no spinner, no error toast.
+   * (boats signed on other laptops): no spinner, no error toast. `opening`:
+   * the page opens, and CompetitionLayout may have loaded the boats already.
    * @returns {Promise<boolean | void>} false: something was saved during a
    *   quiet load, so what it got is already old
    */
-  async function load(id = competitionId.value, { quiet = false } = {}) {
+  async function load(
+    id = competitionId.value,
+    { quiet = false, opening = false } = {},
+  ) {
     if (!id) return;
     competitionId.value = id;
     // opened without a connection: the page tells about it, and has the boats
@@ -54,30 +62,48 @@ export function useSigning() {
       showKeptCup();
     }
     if (!quiet) refreshing.value = true;
+    loads.value++;
     const before = writes + outbox.changes.value;
     try {
-      const comp = await CompetitionService.getById(id);
-      const results = await ResultService.list({
-        competition_id: comp._id,
-      });
+      const comp = (opening && takeLoaded(id)) || (await fetchBoats(id));
       if (quiet && (writes + outbox.changes.value !== before || saving.value))
         return false;
-      comp.signees = results;
-      outbox.showSignings(results, comp._id);
+      const signed = JSON.stringify(comp.signees.map(signingDetails));
+      outbox.showSignings(comp.signees, comp._id);
       store.refreshCompetition(comp);
-      cup.value = comp.isCupCompetition
-        ? await CupService.getById(comp.cup_id)
-        : null;
-      if (cup.value) keepCopy(cupKey(comp.cup_id), cup.value);
+      await loadCup(comp, signed, quiet);
     } catch (err) {
       if (quiet) console.error(err.response?.data?.error || err.message);
       else toast.failed(err, "errors.load-failed");
     } finally {
+      loads.value--;
       refreshing.value = false;
     }
   }
 
-  /** The cup's boats, for suggestions, as they were with a connection. */
+  async function fetchBoats(id) {
+    const comp = await CompetitionService.getById(id);
+    comp.signees = await ResultService.list({ competition_id: comp._id });
+    return comp;
+  }
+
+  /**
+   * The cup's boats, for suggestions. A boat signed in goes to the cup's list
+   * too; weighing doesn't change it.
+   */
+  async function loadCup(comp, signed, quiet) {
+    if (!comp.isCupCompetition) {
+      cup.value = null;
+      return;
+    }
+    const asOf = `${comp.cup_id} ${signed}`;
+    if (quiet && cup.value && asOf === cupAsOf) return;
+    cup.value = await CupService.getById(comp.cup_id);
+    cupAsOf = asOf;
+    keepCopy(cupKey(comp.cup_id), cup.value);
+  }
+
+  /** The cup's boats as they were with a connection. */
   async function showKeptCup() {
     const { isCupCompetition, cup_id } = competition.value;
     if (cup.value || !isCupCompetition) return;
@@ -201,6 +227,7 @@ export function useSigning() {
   return {
     refreshing,
     saving,
+    busy,
     competitionId,
     cup,
     signees,

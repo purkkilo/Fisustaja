@@ -50,6 +50,22 @@ describe("opening the app", () => {
     expect(await bootstrapAuth()).toBe(false);
   });
 
+  it("a page for everyone asks only where somebody has logged in", async () => {
+    UserService.getMe.mockResolvedValue({ success: true, user });
+    expect(await bootstrapAuth({ needed: false })).toBe(false);
+    expect(UserService.getMe).not.toHaveBeenCalled();
+    // then a page that needs it: the login's cookies may be there after all
+    expect(await bootstrapAuth()).toBe(true);
+    expect(UserService.getMe).toHaveBeenCalledTimes(1);
+  });
+
+  it("a page for everyone knows who has logged in on the device", async () => {
+    rememberUser(user);
+    UserService.getMe.mockResolvedValue({ success: true, user });
+    expect(await bootstrapAuth({ needed: false })).toBe(true);
+    expect(store.user).toMatchObject(user);
+  });
+
   it("a logout that didn't reach the server is done first", async () => {
     rememberUser(user);
     setLogoutWaits(true);

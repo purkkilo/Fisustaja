@@ -153,6 +153,7 @@ const {
   signees,
   loadingSite,
   saving,
+  busy,
   notification,
   selectedBoat,
   hasUnsaved,
@@ -271,7 +272,7 @@ async function allReturnedClicked() {
 start(String(route.params.id));
 
 // Other laptops weigh too: pick up their weighings
-useLiveCompetition(() => competition.value?._id, refresh, saving);
+useLiveCompetition(competition, refresh, busy);
 </script>
 
 <style scoped>

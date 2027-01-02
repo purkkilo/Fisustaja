@@ -12,6 +12,7 @@ import {
 } from "@/utils/routes";
 
 // meta.title: a translation key for the browser tab
+// meta.usesLogin: open to everyone, but different for a user who is logged in
 const routes = [
   {
     path: "/",
@@ -28,6 +29,7 @@ const routes = [
     meta: {
       title: "nav.login",
       requiresAuth: false,
+      usesLogin: true,
     },
   },
   {
@@ -87,6 +89,7 @@ const routes = [
     component: () => import("../views/BigScreen.vue"),
     meta: {
       requiresAuth: false,
+      usesLogin: true,
       bare: true,
     },
   },
@@ -206,7 +209,10 @@ const router = createRouter({
 });
 
 router.beforeEach(async (to) => {
-  await bootstrapAuth();
+  const needed = to.matched.some(
+    ({ meta }) => meta.requiresAuth || meta.usesLogin,
+  );
+  await bootstrapAuth({ needed });
   const store = useMainStore();
 
   if (!to.matched.some((record) => record.meta.requiresAuth)) {

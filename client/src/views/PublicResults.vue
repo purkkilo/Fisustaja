@@ -41,7 +41,7 @@
 
     <template v-else-if="competitionId">
       <PageHead
-        v-if="shown || loadingList"
+        v-if="shown || results?.loading !== false"
         :title="shown?.name"
         :subtitle="shown ? meta(shown) : ''"
         :loading="!shown"
@@ -84,6 +84,7 @@
         public-only
         live
         @loaded="(c) => (loaded = c)"
+        @missing="(id) => (missing = id)"
       />
     </template>
 
@@ -146,7 +147,7 @@
 </template>
 
 <script setup>
-import { computed, onMounted, provide, ref, watch } from "vue";
+import { computed, provide, ref, watch } from "vue";
 import { useRoute, useRouter } from "vue-router";
 import CompetitionService from "../services/CompetitionService";
 import CompetitionResults from "../components/results/CompetitionResults.vue";
@@ -160,6 +161,7 @@ import { competitionPath } from "@/utils/routes";
 import {
   browseGroups,
   competitionYears,
+  listRefreshMs,
   racesOfYear,
 } from "@/utils/publicBrowse";
 import { useLivePolling } from "@/composables/useLivePolling";
@@ -181,7 +183,7 @@ const store = useMainStore();
 provide("linkNames", true);
 
 const competitions = ref([]);
-const loadingList = ref(true); // the first load starts on mount
+const loadingList = ref(true); // until the list has been opened
 const listFailed = ref(false);
 const results = ref(null); // CompetitionResults: when it was updated
 const loaded = ref(null); // the competition as CompetitionResults loaded it
@@ -190,13 +192,9 @@ const competitionId = computed(() => route.params.id || null);
 const listed = computed(() =>
   competitions.value.find((c) => c._id === competitionId.value),
 );
-// the list holds every public competition: an id missing from it is not public
+const missing = ref(null); // the id of one that isn't public
 const notPublic = computed(
-  () =>
-    !loadingList.value &&
-    !listFailed.value &&
-    !!competitionId.value &&
-    !listed.value,
+  () => !!missing.value && missing.value === competitionId.value,
 );
 const shown = computed(() =>
   loaded.value?._id === competitionId.value ? loaded.value : listed.value,
@@ -238,7 +236,10 @@ const searchItems = computed(() =>
   }),
 );
 
-watch(competitionId, () => (loaded.value = null));
+watch(competitionId, () => {
+  loaded.value = null;
+  missing.value = null;
+});
 
 const groups = computed(() => browseGroups(competitions.value));
 const visibleGroups = computed(() =>
@@ -291,13 +292,16 @@ const expectedCards = [
   )
   .filter(Boolean);
 
+let listedAt = 0;
 async function loadList({ quiet = false } = {}) {
   if (!quiet) loadingList.value = true;
   try {
     const list = await CompetitionService.list({
       isPublic: true,
       winners: true,
+      brief: true,
     });
+    listedAt = Date.now();
     for (const c of list) {
       c.start_date = new Date(c.start_date);
       c.end_date = new Date(c.end_date);
@@ -312,11 +316,20 @@ async function loadList({ quiet = false } = {}) {
   }
 }
 
-onMounted(() => loadList());
+// a shared link opens one competition, without the list of them all
+const refreshMs = computed(() => listRefreshMs(groups.value));
+watch(
+  competitionId,
+  (id) => {
+    if (id || Date.now() - listedAt < refreshMs.value) return;
+    loadList({ quiet: !!competitions.value.length });
+  },
+  { immediate: true },
+);
 // the browse page keeps "live now" fresh
 useLivePolling(() => loadList({ quiet: true }), {
   active: () => !competitionId.value,
-  intervalMs: 60000,
+  intervalMs: refreshMs,
 });
 </script>
 

@@ -26,6 +26,13 @@ export function browseGroups(
   };
 }
 
+/**
+ * How often the page asks for the list again: often when something in it is
+ * on now. At other times it hardly changes.
+ */
+export const listRefreshMs = ({ live }) =>
+  live.length ? 60 * 1000 : 15 * 60 * 1000;
+
 const yearOf = (c) => new Date(c.start_date).getFullYear();
 
 /**

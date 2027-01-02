@@ -58,4 +58,4 @@ async function cupFor(cup, itsPeople) {
   return copy;
 }
 
-module.exports = { resultsFor, cupFor };
+module.exports = { withoutCrew, resultsFor, cupFor };
