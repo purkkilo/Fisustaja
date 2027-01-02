@@ -55,4 +55,4 @@ FishSchema.index(
 );
 FishSchema.index({ cup_id: 1 });
 
-module.exports = Fish = mongoose.model("fishes", FishSchema);
+module.exports = mongoose.model("fishes", FishSchema);

@@ -1,4 +1,4 @@
-/** Consistent JSON responses for domain routes. */
+/** Consistent JSON responses for every route. */
 
 function ok(res, data, status = 200) {
   if (data === undefined) {
@@ -15,8 +15,13 @@ function mutated(res) {
   return res.status(200).json({ success: true });
 }
 
-function fail(res, status, error) {
-  return res.status(status).json({ success: false, error });
+/**
+ * A refused request. The error is for developers; the app shows its own text
+ * by the status or by `code`.
+ * @param {{ code?: string }} [details] sent along with the error
+ */
+function fail(res, status, error, details) {
+  return res.status(status).json({ success: false, error, ...details });
 }
 
 module.exports = { ok, created, mutated, fail };

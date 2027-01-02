@@ -48,13 +48,6 @@ export function replaceAll(string, search, replace) {
   return string.split(search).join(replace);
 }
 
-// Custom range function for for loop, with recursion which is more efficient
-export function* range(start, end) {
-  yield start;
-  if (start === end) return;
-  yield* range(start + 1, end);
-}
-
 export function sortBy(field, isAscending) {
   return function (a, b) {
     if (isAscending) {

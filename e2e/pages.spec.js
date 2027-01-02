@@ -491,6 +491,25 @@ test("finished results come from a file to the results and records", async ({
       .filter({ hasText: "Tuontikisa" }),
   ).toContainText("Tuotu Voittaja");
   await expectAccessible(page, "the closest and biggest competitions");
+
+  // the charts need a second year: three boats with 1, 2 and 3 kg
+  const daysAgo = 400;
+  const older = await addCompetition(context.request, "Vanhempi kisa", {
+    startsIn: -24 * daysAgo,
+    boats: 3,
+  });
+  await context.request.put(`/api/competitions/${older.id}/finish`, {
+    data: { final: true },
+  });
+  await page.reload();
+  const year = new Date(Date.now() - daysAgo * 864e5).getFullYear();
+  await expect(
+    page.getByRole("img", { name: /Veneitä kilpailua kohti/ }),
+  ).toHaveAccessibleName(new RegExp(`${year}: 3 venettä`));
+  await expect(
+    page.getByRole("img", { name: /Saalis venettä kohti/ }),
+  ).toHaveAccessibleName(new RegExp(`${year}: 2 kg`));
+  await expectAccessible(page, "the charts of the years");
   await page.getByRole("button", { name: "Eniten voittoja" }).click();
   // the name leads to its results
   await page.getByRole("link", { name: "Tuotu Voittaja" }).click();

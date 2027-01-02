@@ -78,7 +78,7 @@ import { toast } from "@/composables/useToast";
 import {
   MIN_PASSWORD_LENGTH,
   passwordErrors,
-  passwordSaveError,
+  accountError,
 } from "@/utils/password";
 import UserService from "@/services/UserService";
 import ErrorList from "../ErrorList.vue";
@@ -133,7 +133,7 @@ async function submit() {
     }
     open.value = false;
   } catch (err) {
-    errors.value = [passwordSaveError(err)];
+    errors.value = [accountError(err)];
   } finally {
     saving.value = false;
   }

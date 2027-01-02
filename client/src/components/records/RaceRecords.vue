@@ -1,5 +1,7 @@
 <template>
-  <!-- The closest wins, and the competitions with the most boats and fish -->
+  <!-- How the competitions have changed, the closest wins, and the
+       competitions with the most boats and fish -->
+  <YearCharts v-if="years.length > 1" :years="years" />
   <p class="fs-muted">{{ $t("records-page.competitions-help") }}</p>
   <RankedList
     v-if="closest.length"
@@ -68,11 +70,14 @@ import NameLink from "../results/NameLink.vue";
 import PlacementBadge from "../results/PlacementBadge.vue";
 import RaceName from "./RaceName.vue";
 import RankedList from "./RankedList.vue";
+import YearCharts from "./YearCharts.vue";
 
 const props = defineProps({
   // { closest: [{ competition, gap, best }], boats: [{ competition, boats }],
   //   weight: [{ competition, weight }] }
   races: { type: Object, required: true },
+  // the averages of each year, see YearCharts
+  years: { type: Array, default: () => [] },
 });
 const { t } = useI18n();
 

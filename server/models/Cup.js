@@ -51,4 +51,4 @@ CupSchema.index({ user_id: 1 });
 CupSchema.index({ "members.user_id": 1 });
 CupSchema.index({ isPublic: 1 });
 
-module.exports = Cup = mongoose.model("cups", CupSchema);
+module.exports = mongoose.model("cups", CupSchema);

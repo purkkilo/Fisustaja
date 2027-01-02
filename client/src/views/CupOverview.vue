@@ -128,7 +128,7 @@
                 variant="outlined"
                 prepend-icon="mdi-file-pdf-box"
                 :disabled="!signees.length"
-                @click="savePdf('Ilmoittautuneet', { isLandscape })"
+                @click="saveBoatsPdf({ isLandscape })"
                 >PDF</v-btn
               >
               <PdfSettingsMenu
@@ -252,7 +252,7 @@
         @change="setHeaderLabel"
         @refresh="() => load(cup._id)"
         @calculate="recalculate"
-        @save="(options) => savePdf('Tulokset', options)"
+        @save="saveStandingsPdf"
         @sort="setShowUnfinished"
       />
 
@@ -346,7 +346,8 @@ const {
   recalculate,
   setHeaderLabel,
   setShowUnfinished,
-  savePdf,
+  saveStandingsPdf,
+  saveBoatsPdf,
   saving,
   signeeError,
   saveCupDetails,

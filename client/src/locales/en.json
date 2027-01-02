@@ -912,6 +912,13 @@
     "closest": "Closest wins",
     "tie": "Tie",
     "most-boats": "Most boats",
-    "most-fish": "Biggest total catch"
+    "most-fish": "Biggest total catch",
+    "boats-by-year": "Boats per competition",
+    "boats-by-year-lead": "The average of each year's competitions.",
+    "catch-by-year": "Catch per boat",
+    "catch-by-year-lead": "What one boat caught in a competition, the year's average.",
+    "races-in-year": "{n} competition | {n} competitions",
+    "races-included": "{n} of {all} competitions",
+    "missing-grams": "One competition is left out, because its catch or a part of it is saved only as points. | {n} competitions are left out, because their catch or a part of it is saved only as points."
   }
 }

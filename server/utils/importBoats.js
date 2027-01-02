@@ -8,7 +8,7 @@ const { cupIdOf } = require("./copies");
 const { addToCup } = require("./cupBoats");
 const { recomputeCompetition } = require("./recompute");
 const { detailsOf, detailsError } = require("./signing");
-const { catchOf } = require("./weighing");
+const { parseCatch } = require("./weighing");
 
 /** Hasn't been weighed or marked as returned. */
 const onWater = (boat) => !boat.returned && !boat.fishes?.length;
@@ -26,9 +26,9 @@ function readBoat(item, competition, saved) {
   if (wrong) return { error: `Boat ${number}: ${wrong}` };
 
   const returned = item.returned === true;
-  const { fishes, error } = catchOf(item.fishes ?? [], competition);
+  const { fishes, error } = parseCatch(item.fishes ?? [], competition);
   if (error) return { error: `Boat ${number}: ${error}` };
-  const biggest = catchOf(item.biggest ?? [], competition);
+  const biggest = parseCatch(item.biggest ?? [], competition);
   if (biggest.error) return { error: `Boat ${number}: ${biggest.error}` };
   if (!returned && (fishes.length || biggest.fishes.length)) {
     return { error: `Boat ${number}: a boat on the water has no catch` };

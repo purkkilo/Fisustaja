@@ -101,7 +101,4 @@ CompetitionSchema.index({ "members.user_id": 1 });
 CompetitionSchema.index({ cup_id: 1 });
 CompetitionSchema.index({ isPublic: 1 });
 
-module.exports = Competition = mongoose.model(
-  "competitions",
-  CompetitionSchema,
-);
+module.exports = mongoose.model("competitions", CompetitionSchema);

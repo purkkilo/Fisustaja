@@ -33,7 +33,12 @@ const router = express.Router();
 const Result = require("../../models/Result");
 const Fish = require("../../models/Fish");
 const { SCORE_FIELDS } = require("../../utils/scoring");
-const { catchOf } = require("../../utils/weighing");
+const {
+  parseCatch,
+  parseWeighing,
+  sameWeighing,
+  mayReplace,
+} = require("../../utils/weighing");
 const { recomputeCompetition } = require("../../utils/recompute");
 const { requireAuth, optionalAuth } = require("../../middleware/auth");
 
@@ -67,7 +72,7 @@ async function requireResult(res, id) {
 function checkCatch(update, competition) {
   if (changesPartOf(update, "fishes")) return "Send the whole catch";
   if (update.$set?.fishes === undefined) return undefined;
-  const { fishes, error } = catchOf(update.$set.fishes, competition);
+  const { fishes, error } = parseCatch(update.$set.fishes, competition);
   update.$set.fishes = fishes;
   return error;
 }
@@ -137,7 +142,7 @@ router.post("/", requireAuth, (req, res, next) => {
     if (taken !== null) return failTaken(res, taken);
 
     const catches = req.body.map((item) =>
-      catchOf(item.fishes ?? [], competition),
+      parseCatch(item.fishes ?? [], competition),
     );
     const wrong = catches.find(({ error }) => error);
     if (wrong) return fail(res, 400, wrong.error);
@@ -321,9 +326,7 @@ router.put("/:id/sign", requireAuth, async (req, res, next) => {
       if (!saved && !create) return fail(res, 404, "Not found");
       const known = Array.isArray(expected) ? expected : [];
       if (saved && !known.some((boat) => sameDetails(saved, boat))) {
-        return res.status(409).json({
-          success: false,
-          error: "The boat has been changed elsewhere",
+        return fail(res, 409, "The boat has been changed elsewhere", {
           code: SIGNED_ELSEWHERE,
           result: saved,
         });
@@ -360,55 +363,6 @@ router.put("/:id/sign", requireAuth, async (req, res, next) => {
 });
 
 const WEIGHED_ELSEWHERE = "weighed-elsewhere";
-const MAX_WAIT_MS = 24 * 60 * 60 * 1000;
-
-/**
- * The catch and return a weighing saves.
- * @returns {{ changes?: object, error?: string }}
- */
-function weighing(body, competition, weighedAt) {
-  if (body.returned === false) {
-    return { changes: { returned: false, fishes: [], weighed_at: null } };
-  }
-  const { fishes, error } = catchOf(body.fishes, competition);
-  if (error) return { error };
-  // a weighing that waited for the connection was made that much earlier
-  const waited = Math.min(Math.max(Number(body.waited) || 0, 0), MAX_WAIT_MS);
-  return {
-    changes: {
-      returned: true,
-      fishes,
-      weighed_at: weighedAt || new Date(Date.now() - waited),
-    },
-  };
-}
-
-/** A boat's weighing as text, to compare two of them. */
-const weighingKey = ({ returned, fishes }) =>
-  returned === false
-    ? "on water"
-    : (fishes || [])
-        .filter((f) => Number(f?.weights) > 0)
-        .map((f) => `${f.id}:${Number(f.weights)}`)
-        .sort()
-        .join(" ");
-
-/**
- * May a weighing replace what is saved? Not when another laptop has weighed
- * the boat after the sender last saw it: `expected` lists the weighings the
- * sender knows about. A boat only marked as returned hasn't been weighed.
- */
-function replaces(saved, changes, expected) {
-  const now = weighingKey({
-    returned: !!saved.returned,
-    fishes: saved.fishes,
-  });
-  const onlyReturned = saved.returned && !saved.weighed_at && now === "";
-  return (
-    onlyReturned ||
-    [changes, ...expected].some((known) => weighingKey(known || {}) === now)
-  );
-}
 
 /**
  * Record a boat's weighing: { fishes: [{ id, weights }] } with the grams
@@ -438,7 +392,7 @@ router.put("/:id/weigh", requireAuth, async (req, res, next) => {
         found.competition_id,
       );
       if (!competition) return;
-      const { changes, error } = weighing(
+      const { changes, error } = parseWeighing(
         req.body || {},
         competition,
         found.weighed_at,
@@ -447,17 +401,15 @@ router.put("/:id/weigh", requireAuth, async (req, res, next) => {
       if (isLocked(competition)) {
         // it may have been saved before, and only the answer got lost
         const saved = await Result.findById(found._id);
-        return saved && weighingKey(saved) === weighingKey(changes)
+        return saved && sameWeighing(saved, changes)
           ? ok(res, { success: true, result: saved, status: "final" })
           : failLocked(res);
       }
       if (Array.isArray(req.body.expected)) {
         // what is saved now, not before waiting for this turn
         const saved = await Result.findById(found._id);
-        if (saved && !replaces(saved, changes, req.body.expected)) {
-          return res.status(409).json({
-            success: false,
-            error: "The boat has been weighed elsewhere",
+        if (saved && !mayReplace(saved, changes, req.body.expected)) {
+          return fail(res, 409, "The boat has been weighed elsewhere", {
             code: WEIGHED_ELSEWHERE,
             result: saved,
           });

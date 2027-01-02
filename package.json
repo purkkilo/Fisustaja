@@ -27,6 +27,7 @@
     "add-sources": "node --env-file=server/.env server/scripts/addSources/index.js",
     "add-sources:dev": "node --env-file=server/dev.env server/scripts/addSources/index.js",
     "build-app": "cd client && npm run build",
+    "lint": "eslint .",
     "test": "npm run test:server && npm --prefix client test",
     "test:server": "node --test server/test/*.test.js",
     "test:e2e": "npm --prefix client run build:e2e && playwright test"
@@ -46,7 +47,10 @@
   },
   "devDependencies": {
     "@axe-core/playwright": "^4.14.1",
+    "@eslint/js": "^10.0.1",
     "@playwright/test": "^1.66.1",
-    "concurrently": "^10.1.0"
+    "concurrently": "^10.1.0",
+    "eslint": "^10.17.0",
+    "globals": "^17.15.1"
   }
 }

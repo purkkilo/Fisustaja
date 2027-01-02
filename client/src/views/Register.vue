@@ -110,7 +110,7 @@
 <script setup>
 import { computed, nextTick, ref } from "vue";
 import { useRouter } from "vue-router";
-import { MIN_PASSWORD_LENGTH } from "@/utils/password";
+import { MIN_PASSWORD_LENGTH, accountError } from "@/utils/password";
 import UserService from "../services/UserService";
 import ErrorList from "../components/ErrorList.vue";
 import PageHead from "../components/ui/PageHead.vue";
@@ -153,25 +153,16 @@ async function handleSubmit() {
 
   loading.value = true;
   try {
-    const res = await UserService.insertUser({
+    await UserService.insertUser({
       name: name.value,
       email: email.value,
       password: password.value,
       is_admin: isAdmin.value,
     });
-    if (res.success) {
-      router.push({ path: "/admin" });
-    } else if (res.error?.msg === "Email is already in use!") {
-      showError("errors.email-used");
-    } else if (res.error?.msg === "Username is already taken!") {
-      showError("errors.name-used");
-    } else {
-      showError("errors.something-wrong");
-      console.log(res.error);
-    }
+    router.push({ path: "/admin" });
   } catch (err) {
-    showError("errors.something-wrong");
-    console.log(err);
+    console.error(err);
+    showError(accountError(err));
   } finally {
     loading.value = false;
   }

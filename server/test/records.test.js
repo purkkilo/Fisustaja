@@ -282,6 +282,38 @@ test("the closest and the biggest competitions", async () => {
   ]);
 });
 
+test("the boats and a boat's catch by year", async () => {
+  const fishes = [{ id: 0, name: "Hauki" }];
+  const inPoints = { id: 1, name: "Muut kalat", unit: "p" };
+  const boats = (...grams) =>
+    grams.map((weights, i) => [
+      `Kippari ${i}`,
+      weights,
+      0,
+      { fishes: [{ id: 0, weights }] },
+    ]);
+  addCompetition(null, "A", "2021-06-01", boats(3000, 1000, 0), { fishes });
+  // still on the water when the competition was finished: nothing was weighed
+  const [lost] = boats(0);
+  lost[3] = { returned: false, placement: null };
+  addCompetition(null, "B", "2021-07-01", [...boats(4000), lost], { fishes });
+  // a part of the catch in points would make the average too small
+  addCompetition(null, "C", "2021-08-01", boats(100), {
+    fishes: [...fishes, inPoints],
+  });
+  addCompetition(null, "D", "2012-06-01", boats(900, 800), {
+    fishes: [{ ...inPoints, id: 0 }],
+  });
+  const secret = { fishes, isPublic: false };
+  addCompetition(null, "Yksityinen", "2022-06-01", boats(9000), secret);
+
+  const { years } = await records();
+  assert.deepEqual(years, [
+    { year: 2012, competitions: 1, boats: 2, inGrams: 0, catch: null },
+    { year: 2021, competitions: 3, boats: 2, inGrams: 2, catch: 2000 },
+  ]);
+});
+
 test("wins and competitions by name", async () => {
   addCompetition(null, "A", "2020-06-01", [
     ["Anna Aalto", 100],
@@ -335,6 +367,7 @@ test("nothing public yet", async () => {
     catches: { total: [], species: [] },
     people: [],
     races: { closest: [], boats: [], weight: [] },
+    years: [],
   });
 });
 

@@ -1,0 +1,716 @@
+/* A scoreboard for the venue: read from across the room, on any TV.
+   Thin lines and big figures, no cards. Exactly one screen tall: long
+   lists turn pages instead of running under the footer. */
+.screen {
+  --line: rgba(195, 213, 224, 0.18);
+  --soft: #a9becb;
+  --gold: #f2c46d;
+  height: 100vh;
+  overflow: hidden;
+  box-sizing: border-box;
+  display: flex;
+  flex-direction: column;
+  background: #0b1f2d;
+  color: #ffffff;
+  font-size: clamp(16px, 1.6vw, 34px);
+}
+.screen__empty {
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 24px;
+}
+.screen h1,
+.screen h2,
+.screen h3,
+.screen p {
+  margin: 0;
+}
+/* ---- header: name on the left, figures and the clock on the right ---- */
+.screen__top {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 2vw;
+  padding: 2vh 3vw;
+  background: #13344a;
+  border-bottom: 3px solid var(--gold);
+}
+.screen__title {
+  min-width: 0;
+}
+.screen__title h1 {
+  font-size: 1.9em;
+  line-height: 1.1;
+}
+.screen__meta {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0 1.2em;
+  color: #c3d5e0;
+}
+.screen__status {
+  font-weight: 700;
+  color: var(--gold);
+}
+.screen__status--muted {
+  color: #c3d5e0;
+}
+.screen__figures {
+  display: flex;
+  flex: 0 0 auto;
+  margin: 0;
+}
+.screen__figure {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  padding: 0 1.1em;
+  border-left: 1px solid var(--line);
+  color: #c3d5e0;
+  white-space: nowrap;
+}
+.screen__figure:last-child {
+  padding-right: 0;
+}
+.screen__figure .fs-num {
+  font-family: var(--fs-display);
+  font-size: 2em;
+  font-weight: 700;
+  line-height: 1.1;
+  color: #ffffff;
+}
+.screen__figure > span:last-child {
+  font-size: 0.75em;
+}
+.screen__figure--water .fs-num {
+  color: #7cc4ee;
+}
+.screen__figure--weighed .fs-num {
+  color: #9fd38a;
+}
+/* ---- the area that changes ---- */
+.screen__main,
+.screen__full {
+  flex: 1;
+  min-height: 0;
+  overflow: hidden;
+  margin: 2vh 3vw 1vh;
+}
+.screen__main {
+  /* padding instead of margin: the divider reaches through it */
+  margin-block: 0;
+  padding-block: 2vh 1vh;
+  display: grid;
+  grid-template-columns: minmax(0, 2fr) minmax(0, 1fr);
+  grid-template-rows: minmax(0, 1fr);
+  gap: 2.4vw;
+}
+/* the divider: from the header's line to the footer's */
+.screen__main::before {
+  content: "";
+  grid-area: 1 / 2;
+  justify-self: start;
+  width: 1px;
+  margin-block: -2vh -1vh;
+  background: var(--line);
+}
+.screen__board {
+  grid-area: 1 / 1;
+  min-height: 0;
+  overflow: hidden;
+}
+.screen__side {
+  grid-area: 1 / 2;
+  display: flex;
+  flex-direction: column;
+  gap: 2.5vh;
+  min-width: 0;
+  min-height: 0;
+  overflow: hidden;
+  padding-left: 2.4vw;
+}
+.screen__section-head {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 1em;
+}
+.screen h2 {
+  font-size: 1.25em;
+  line-height: 1.2;
+  margin-bottom: 0.35em;
+}
+.screen__page,
+.screen__none,
+.screen__unit,
+.screen__note {
+  color: var(--soft);
+}
+.screen__unit,
+.screen__note {
+  font-size: 0.75em;
+}
+.screen .screen__note {
+  margin-top: 0.7em;
+}
+/* ---- lists: one line per boat, a thin line between them ---- */
+.screen__rows,
+.screen__list {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: flex;
+  flex-direction: column;
+}
+.screen__row,
+.screen__list li {
+  display: flex;
+  align-items: center;
+  gap: 0.8em;
+  padding: 0.3em 0;
+  border-top: 1px solid var(--line);
+}
+/* the overview: a little smaller, so that more boats fit */
+.screen__board .screen__row {
+  box-sizing: border-box;
+  height: 1.75em;
+  padding: 0;
+  font-size: 0.9em;
+}
+.screen__row .screen__medal {
+  width: 1.45em;
+  height: 1.45em;
+}
+.screen__row--head {
+  border-top: 0;
+  padding-top: 0;
+}
+.screen__row--head,
+.screen__all-head {
+  font-weight: 500;
+  color: var(--soft);
+}
+.screen__row--head > span,
+.screen__all-head > span {
+  font-size: 0.75em;
+}
+/* the cells keep their width in the smaller text of the labels */
+.screen__place,
+.screen__boat {
+  flex: 0 0 auto;
+  width: 2.1em;
+  text-align: center;
+}
+.screen__row--head .screen__place,
+.screen__row--head .screen__boat {
+  width: 2.8em;
+}
+.screen__place {
+  font-weight: 700;
+}
+/* medals: the same colours as in the app's result tables */
+.screen__medal {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 1.55em;
+  height: 1.55em;
+  border-radius: 50%;
+  line-height: 1;
+}
+.screen__medal--1 {
+  background: #f2c46d;
+  color: #3b2604;
+}
+.screen__medal--2 {
+  background: #d5dde2;
+  color: #1f2d36;
+}
+.screen__medal--3 {
+  background: #e3b58f;
+  color: #43230b;
+}
+.screen__boat {
+  color: var(--soft);
+}
+.screen__name {
+  display: flex;
+  align-items: baseline;
+  gap: 0.7em;
+  flex: 1 1 0;
+  min-width: 0;
+  white-space: nowrap;
+}
+.screen__name > * {
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.screen__name strong {
+  flex: 0 1 auto;
+  min-width: 0;
+}
+.screen__name > span {
+  flex: 1 1 0;
+  min-width: 0;
+  font-size: 0.75em;
+  color: var(--soft);
+}
+/* name above, details below: the fish lists */
+.screen__name--stacked {
+  flex-direction: column;
+  align-items: stretch;
+  gap: 0;
+  line-height: 1.25;
+}
+.screen__name--stacked > span {
+  flex: 0 0 auto;
+}
+.screen__points,
+.screen__item-points {
+  flex: 0 0 auto;
+  text-align: right;
+}
+.screen__points {
+  width: calc(var(--points) * 1em);
+}
+/* the latest weighings: a little smaller, for whole names */
+.screen__latest .screen__row,
+.screen__latest .screen__list {
+  font-size: 0.9em;
+}
+.screen__latest .screen__row,
+.screen__latest .screen__list li {
+  gap: 0.6em;
+}
+/* a medal does not make its row taller */
+.screen__latest .screen__medal {
+  margin-block: -0.2em;
+}
+.screen__time {
+  flex: 0 0 auto;
+  width: 3em;
+  color: var(--soft);
+}
+.screen__row--head .screen__time {
+  width: calc(3em / 0.75);
+}
+.screen__latest .screen__row--head .screen__place {
+  font-weight: inherit;
+}
+.screen__row--head .screen__points {
+  width: calc(var(--points) * 1em / 0.75);
+}
+.screen__row:not(.screen__row--head) .screen__points,
+.screen__item-points,
+.screen__all-row .screen__points {
+  font-weight: 700;
+}
+/* a boat weighed just now: a gold line and a soft glow on the left, which
+   ease in once, stay for a while and fade away (0 = none, 1 = full) */
+@property --screen-fresh {
+  syntax: "<number>";
+  inherits: false;
+  initial-value: 0;
+}
+.screen__rows > li,
+.screen__list > li,
+.screen__all-row {
+  --glow:
+    linear-gradient(
+        rgba(242, 196, 109, var(--screen-fresh)),
+        rgba(242, 196, 109, var(--screen-fresh))
+      )
+      left center / 3px calc(var(--screen-fresh) * 100%) no-repeat,
+    linear-gradient(
+        90deg,
+        rgba(242, 196, 109, calc(var(--screen-fresh) * 0.24)),
+        rgba(242, 196, 109, 0) 80%
+      )
+      no-repeat;
+  transition: --screen-fresh 2.5s ease-in-out;
+}
+.screen__rows > li,
+.screen__all-row {
+  background: var(--glow);
+}
+/* the side lists start with text: the glow begins a little outside it */
+.screen__list > li {
+  position: relative;
+  isolation: isolate;
+}
+.screen__list > li::before {
+  content: "";
+  position: absolute;
+  inset: 0 0 0 -0.5em;
+  z-index: -1;
+  background: var(--glow);
+}
+.screen__rows > .screen__row--fresh,
+.screen__list > .screen__item--fresh,
+.screen__all-row.screen__row--fresh {
+  --screen-fresh: 1;
+  transition-duration: 1s;
+}
+/* a boat new to the list starts without the glow */
+@starting-style {
+  .screen__rows > .screen__row--fresh,
+  .screen__list > .screen__item--fresh,
+  .screen__all-row.screen__row--fresh {
+    --screen-fresh: 0;
+  }
+}
+.screen__swatch {
+  width: 0.45em;
+  height: 1.5em;
+  border-radius: 2px;
+  flex: 0 0 auto;
+}
+/* ---- every placement at once: the text and the number of columns
+   follow the number of boats (fitColumns) ---- */
+.screen__all {
+  display: flex;
+  flex-direction: column;
+}
+.screen__all-columns {
+  flex: 1;
+  min-height: 0;
+  display: grid;
+  align-content: start;
+}
+.screen__all-column {
+  min-width: 0;
+  max-width: 44em;
+}
+.screen__all-column ol {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+}
+.screen__all-head,
+.screen__all-row {
+  display: flex;
+  align-items: center;
+  gap: 0.5em;
+  box-sizing: border-box;
+  height: 1.4em;
+  line-height: 1.2;
+}
+.screen__all-row {
+  border-top: 1px solid var(--line);
+}
+.screen__all-row .screen__medal {
+  width: 1.35em;
+  height: 1.35em;
+  font-size: 0.9em;
+}
+.screen__all .screen__points {
+  width: auto;
+}
+.screen__all-head .screen__place,
+.screen__all-head .screen__boat {
+  width: 2.8em;
+}
+/* with the catch: the points as wide on every row, so the columns line up */
+.screen__all--fish .screen__all-column {
+  max-width: none;
+}
+.screen__all--fish .screen__points {
+  width: calc(var(--points) * 1em + 0.25em);
+}
+.screen__all--fish .screen__all-head .screen__points {
+  width: calc((var(--points) * 1em + 0.25em) / 0.75);
+}
+/* ---- biggest fish: a column per species under its colour ---- */
+.screen__cards {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(16em, 1fr));
+  gap: 3vh 2.4vw;
+}
+.screen__card h3 {
+  padding-bottom: 0.3em;
+  border-bottom: 4px solid var(--species, #7cc4ee);
+  font-size: 1.15em;
+}
+.screen__card li:first-child {
+  border-top: 0;
+}
+.screen__card li {
+  padding: 0.5em 0;
+}
+.screen__card strong {
+  white-space: normal;
+}
+/* ---- statistics: a strip of figures, then the catch by species ---- */
+.screen__tiles {
+  display: grid;
+  /* one row on a TV, so the catch bars fit below */
+  grid-template-columns: repeat(auto-fit, minmax(8em, 1fr));
+  gap: 2vh 0;
+  margin-bottom: 3.5vh;
+}
+.screen__tile {
+  display: flex;
+  flex-direction: column;
+  padding: 0 1em;
+  border-left: 1px solid var(--line);
+  color: #c3d5e0;
+}
+.screen__tile > span:last-child {
+  font-size: 0.75em;
+}
+.screen__tile .fs-num {
+  font-family: var(--fs-display);
+  font-size: 1.9em;
+  font-weight: 700;
+  line-height: 1.2;
+  color: #ffffff;
+}
+.screen__tile--water .fs-num {
+  color: #7cc4ee;
+}
+.screen__tile--weighed .fs-num {
+  color: #9fd38a;
+}
+.screen__bars {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 0.6em;
+}
+.screen__bars li {
+  display: grid;
+  grid-template-columns: 8em 1fr 6em;
+  align-items: center;
+  gap: 1em;
+}
+.screen__bar-name {
+  font-weight: 700;
+}
+.screen__bar {
+  height: 1.3em;
+  background: rgba(195, 213, 224, 0.08);
+}
+.screen__bar span {
+  display: block;
+  height: 100%;
+}
+/* ---- footer: one line, never grows over the lists ---- */
+.screen__foot {
+  flex: 0 0 auto;
+  display: flex;
+  align-items: center;
+  gap: 1.5em;
+  min-width: 0;
+  height: max(44px, 3.4em);
+  padding: 0 3vw; /* the line runs from edge to edge */
+  border-top: 1px solid var(--line);
+  font-size: 0.75em;
+  white-space: nowrap;
+  color: var(--soft);
+}
+.screen__updated {
+  margin-left: auto;
+}
+.screen__tabs {
+  display: flex;
+  flex: 0 0 auto;
+  align-self: stretch;
+  gap: 1.3em;
+}
+.screen__tab,
+.screen__btn {
+  border: 0;
+  background: none;
+  color: inherit;
+  font: inherit;
+  text-decoration: none;
+  cursor: pointer;
+}
+/* the open view: a gold line on the footer's edge */
+.screen__tab {
+  margin-top: -1px;
+  padding: 0 0 3px;
+  border-top: 3px solid transparent;
+}
+.screen__tab:hover,
+.screen__btn:hover {
+  color: #ffffff;
+}
+.screen__tab--on {
+  border-top-color: var(--gold);
+  color: #ffffff;
+  font-weight: 700;
+}
+.screen__controls {
+  display: flex;
+  flex: 0 0 auto;
+  gap: 0.3em;
+}
+.screen__btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-width: 40px;
+  height: 40px;
+  font-size: max(20px, 1.4em);
+}
+.screen__tab:focus-visible,
+.screen__btn:focus-visible {
+  outline: 3px solid var(--gold);
+  outline-offset: 2px;
+}
+.screen__settings {
+  min-width: 300px;
+}
+@media (max-width: 1000px) {
+  .screen__top {
+    flex-wrap: wrap;
+  }
+  .screen__figure:first-child {
+    padding-left: 0;
+    border-left: 0;
+  }
+  .screen__updated {
+    display: none;
+  }
+  .screen__tabs {
+    flex: 1 1 auto;
+    min-width: 0;
+    overflow-x: auto;
+  }
+}
+@media (max-width: 700px) {
+  .screen__main {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  /* phones: the standings only, the other lists have their own views */
+  .screen__side,
+  .screen__main::before,
+  .screen__name:not(.screen__name--stacked) > span {
+    display: none;
+  }
+  .screen__full {
+    overflow-y: auto;
+  }
+  .screen__figure {
+    padding: 0 0.7em;
+  }
+  .screen__figure .fs-num {
+    font-size: 1.5em;
+  }
+}
+/* in fullscreen the controls hide while the mouse rests */
+.screen--idle .screen__controls,
+.screen--idle .screen__tabs {
+  display: none;
+}
+.screen--idle {
+  cursor: none;
+}
+/* ---- motion: a new view fades in, its rows rise one after another.
+   Plain CSS animations on mount (a new view or page is a new element),
+   so nothing waits on a leaving element. ---- */
+.screen__main,
+.screen__full,
+.screen__all-columns {
+  animation: screen-fade 0.6s cubic-bezier(0.2, 0.7, 0.2, 1) both;
+}
+@keyframes screen-fade {
+  from {
+    opacity: 0;
+  }
+}
+[data-fit-row],
+.screen__card,
+.screen__bars > li {
+  animation: screen-rise 0.6s cubic-bezier(0.2, 0.7, 0.2, 1) both;
+  animation-delay: calc(var(--i, 0) * 40ms + 80ms);
+}
+@keyframes screen-rise {
+  from {
+    opacity: 0;
+    transform: translateY(14px);
+  }
+}
+/* catch bars fill up */
+.screen__bar span {
+  animation: screen-grow 1s cubic-bezier(0.2, 0.7, 0.2, 1) both;
+  animation-delay: calc(var(--i, 0) * 90ms + 200ms);
+}
+@keyframes screen-grow {
+  from {
+    width: 0;
+  }
+}
+/* a live change inside a page: rows glide to their new place */
+.screen__rows {
+  position: relative;
+}
+.screen__rows > .screen-row-move {
+  transition:
+    transform 0.8s cubic-bezier(0.2, 0.7, 0.2, 1),
+    --screen-fresh 1s ease-in-out;
+}
+.screen__rows > .screen-row-enter-active {
+  transition:
+    opacity 0.6s ease-out,
+    transform 0.6s ease-out,
+    --screen-fresh 1s ease-in-out;
+}
+.screen__rows > .screen-row-leave-active {
+  position: absolute;
+  left: 0;
+  right: 0;
+  transition: opacity 0.4s ease-in;
+}
+.screen-row-enter-from {
+  opacity: 0;
+  transform: translateY(14px);
+}
+.screen-row-leave-to {
+  opacity: 0;
+}
+/* a count that changes fades to its new value */
+.screen-num-enter-active,
+.screen-num-leave-active {
+  transition:
+    opacity 0.35s ease,
+    transform 0.35s ease;
+}
+.screen-num-enter-from {
+  opacity: 0;
+  transform: translateY(-0.3em);
+}
+.screen-num-leave-to {
+  opacity: 0;
+  transform: translateY(0.3em);
+}
+@media (prefers-reduced-motion: reduce) {
+  .screen__rows > li,
+  .screen__list > li,
+  .screen__all-row,
+  .screen__rows > .screen-row-move,
+  .screen__rows > .screen-row-enter-active,
+  .screen__rows > .screen-row-leave-active,
+  .screen-num-enter-active,
+  .screen-num-leave-active {
+    transition: none;
+  }
+  .screen__main,
+  .screen__full,
+  .screen__all-columns,
+  [data-fit-row],
+  .screen__card,
+  .screen__bars > li,
+  .screen__bar span {
+    animation: none !important;
+  }
+}
+.screen--measuring [data-fit-list] {
+  visibility: hidden;
+}

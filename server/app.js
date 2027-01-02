@@ -7,6 +7,7 @@ const history = require("connect-history-api-fallback");
 const path = require("path");
 const passport = require("passport");
 const { linkPreviews } = require("./utils/linkPreview");
+const { fail } = require("./utils/responses");
 const { securityHeaders } = require("./utils/securityHeaders");
 const app = express();
 
@@ -83,7 +84,7 @@ app.use(express.static(PUBLIC));
 app.use((err, req, res, next) => {
   console.error(err);
   if (res.headersSent) return;
-  res.status(500).json({ success: false, msg: "Server error" });
+  fail(res, 500, "Server error");
 });
 
 module.exports = app;

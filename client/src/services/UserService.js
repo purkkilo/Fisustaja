@@ -14,16 +14,9 @@ class UserService {
     return res.data.users;
   }
 
+  /** An admin adds a user. */
   static async insertUser(user) {
-    try {
-      const response = await axios.post(register_url, user);
-      return response.data;
-    } catch (err) {
-      return {
-        error: err.response?.data?.msg ? err.response.data : err,
-        success: false,
-      };
-    }
+    await axios.post(register_url, user);
   }
 
   static async loginUser(user) {

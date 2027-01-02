@@ -28,8 +28,8 @@ export function emailErrors({ email, current }) {
   return errors;
 }
 
-/** Why the server refused a change that needs the password. */
-export function passwordSaveError(err) {
+/** Why the server refused a new account, or a change to one. */
+export function accountError(err) {
   if (!err.response) return "errors.network";
   if (err.response.status === 429) return "errors.too-many-attempts";
   return (
@@ -37,6 +37,7 @@ export function passwordSaveError(err) {
       "wrong-password": "errors.wrong-password",
       "password-too-short": "errors.password-too-short",
       "email-used": "errors.email-used",
+      "name-used": "errors.name-used",
       "invalid-email": "errors.invalid-email",
     }[err.response.data?.code] ?? "errors.something-wrong"
   );

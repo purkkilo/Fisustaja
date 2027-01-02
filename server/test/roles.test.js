@@ -20,7 +20,7 @@ const users = loadRouter("users");
 const NAMES = ["leena", "olli", "veera", "vieras", "yllapito"];
 const ids = {};
 const cookies = {};
-let cup, race, other, single, boat;
+let cup, race, single, boat;
 
 beforeEach(async () => {
   resetDb();
@@ -51,7 +51,7 @@ beforeEach(async () => {
       ...fields,
     });
   race = competition({ name: "Race" });
-  other = competition({ name: "Other" });
+  competition({ name: "Other" });
   // not in a cup, shared by itself
   single = competition({
     name: "Single",

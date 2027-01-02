@@ -58,7 +58,7 @@
           v-model:ink-saver="inkSaver"
         >
           <v-switch
-            v-model="showInfoInPdf"
+            v-model="showCounted"
             :label="$t('cup.show-important-amount')"
             color="results"
             hide-details
@@ -251,7 +251,7 @@ const headerOptions = computed(() => [
 ]);
 const headerSelection = ref("locality");
 const search = ref("");
-const showInfoInPdf = ref(false);
+const showCounted = ref(false);
 const showUnfinishedCompetitions = ref(false);
 const { isLandscape, inkSaver } = usePdfSettings();
 
@@ -262,9 +262,8 @@ function resultSlot(c) {
 
 function download() {
   emit("save", {
-    selectedCompetitions: props.counted,
     isLandscape: isLandscape.value,
-    showInfoInPdf: showInfoInPdf.value,
+    showCounted: showCounted.value,
   });
 }
 </script>

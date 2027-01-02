@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { emailErrors, passwordErrors, passwordSaveError } from "./password";
+import { accountError, emailErrors, passwordErrors } from "./password";
 
 describe("passwordErrors", () => {
   const good = { password: "long enough", again: "long enough" };
@@ -25,7 +25,7 @@ describe("passwordErrors", () => {
   });
 });
 
-describe("emailErrors and passwordSaveError", () => {
+describe("emailErrors and accountError", () => {
   it("asks for an address and the password", () => {
     expect(emailErrors({ email: " ", current: "" })).toEqual([
       "errors.missing-email",
@@ -39,10 +39,11 @@ describe("emailErrors and passwordSaveError", () => {
 
   it("tells why the server refused", () => {
     const refused = (status, code) =>
-      passwordSaveError({ response: { status, data: { code } } });
-    expect(passwordSaveError(new Error("Network"))).toBe("errors.network");
+      accountError({ response: { status, data: { code } } });
+    expect(accountError(new Error("Network"))).toBe("errors.network");
     expect(refused(429)).toBe("errors.too-many-attempts");
     expect(refused(409, "email-used")).toBe("errors.email-used");
+    expect(refused(409, "name-used")).toBe("errors.name-used");
     expect(refused(400, "wrong-password")).toBe("errors.wrong-password");
     expect(refused(500)).toBe("errors.something-wrong");
   });

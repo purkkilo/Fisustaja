@@ -912,6 +912,13 @@
     "closest": "Tasaisimmat voitot",
     "tie": "Tasapeli",
     "most-boats": "Eniten veneitä",
-    "most-fish": "Suurin yhteissaalis"
+    "most-fish": "Suurin yhteissaalis",
+    "boats-by-year": "Veneitä kilpailua kohti",
+    "boats-by-year-lead": "Kunkin vuoden kilpailujen keskiarvo.",
+    "catch-by-year": "Saalis venettä kohti",
+    "catch-by-year-lead": "Yhden veneen saalis kilpailussa, vuoden keskiarvo.",
+    "races-in-year": "{n} kilpailu | {n} kilpailua",
+    "races-included": "Mukana {n}/{all} kilpailusta",
+    "missing-grams": "Yksi kilpailu puuttuu, koska sen saalis tai osa siitä on tallessa vain pisteinä. | {n} kilpailua puuttuu, koska niiden saalis tai osa siitä on tallessa vain pisteinä."
   }
 }

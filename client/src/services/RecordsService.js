@@ -4,7 +4,8 @@ class RecordsService {
   /**
    * The records of the public results, see server/utils/records.js.
    * @returns {Promise<{ competitions: number, since: string | null,
-   *   cups: object[], species: object[], people: object[] }>}
+   *   cups: object[], species: object[], catches: object, people: object[],
+   *   races: object, years: object[] }>}
    */
   static async get() {
     const res = await axios.get("api/records");

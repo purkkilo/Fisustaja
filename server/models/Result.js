@@ -95,4 +95,4 @@ ResultSchema.index({ competition_id: 1, boat_number: 1 }, { unique: true });
 // results are listed per competition and per cup
 ResultSchema.index({ cup_id: 1 });
 
-module.exports = Result = mongoose.model("results", ResultSchema);
+module.exports = mongoose.model("results", ResultSchema);

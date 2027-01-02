@@ -11,6 +11,7 @@ const Cup = require("../models/Cup");
 const { parseObjectId } = require("./query");
 const { fail } = require("./responses");
 const { cupIdOf } = require("./copies");
+const { plain } = require("./plain");
 
 const RANK = { weigher: 1, organizer: 2, owner: 3 };
 const atLeast = (role, needed) => (RANK[role] ?? 0) >= RANK[needed];
@@ -75,9 +76,6 @@ function limitTo(user, filter, accessFilter) {
   const { user_id, ...rest } = filter;
   return { ...rest, ...accessFilter };
 }
-
-const plain = (doc) =>
-  typeof doc.toObject === "function" ? doc.toObject() : { ...doc };
 
 /**
  * A cup or competition as it is sent: with the reader's role in it, and

@@ -58,7 +58,7 @@
 import { ref, watch } from "vue";
 import { useMainStore } from "@/store";
 import { toast } from "@/composables/useToast";
-import { emailErrors, passwordSaveError } from "@/utils/password";
+import { accountError, emailErrors } from "@/utils/password";
 import UserService from "@/services/UserService";
 import ErrorList from "../ErrorList.vue";
 
@@ -88,7 +88,7 @@ async function submit() {
     toast.success("email-dialog.saved");
     open.value = false;
   } catch (err) {
-    errors.value = [passwordSaveError(err)];
+    errors.value = [accountError(err)];
   } finally {
     saving.value = false;
   }

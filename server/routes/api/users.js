@@ -37,14 +37,16 @@ function text(value, { trim = true } = {}) {
 
 const tooShort = (password) => password.length < MIN_PASSWORD_LENGTH;
 const failTooShort = (res) =>
-  res.status(400).json({
-    success: false,
-    msg: `The password needs at least ${MIN_PASSWORD_LENGTH} characters`,
-    code: "password-too-short",
-  });
-
-const unauthorized = (res) =>
-  res.status(401).json({ error: "Unauthorized access", success: false });
+  fail(
+    res,
+    400,
+    `The password needs at least ${MIN_PASSWORD_LENGTH} characters`,
+    { code: "password-too-short" },
+  );
+const failEmailUsed = (res) =>
+  fail(res, 409, "Email is already in use", { code: "email-used" });
+const failNameUsed = (res) =>
+  fail(res, 409, "Username is already taken", { code: "name-used" });
 
 /**
  * @route POST api/users/register
@@ -56,18 +58,12 @@ router.post("/register", requireAdmin, async (req, res, next) => {
     const email = text(req.body?.email);
     const password = text(req.body?.password, { trim: false });
     if (!name || !email || !password) {
-      return res
-        .status(400)
-        .json({ success: false, msg: "Name, email and password are required" });
+      return fail(res, 400, "Name, email and password are required");
     }
     if (tooShort(password)) return failTooShort(res);
 
-    if (await User.exists({ email })) {
-      return res.status(409).json({ msg: "Email is already in use!" });
-    }
-    if (await User.exists({ name: sameName(name) })) {
-      return res.status(409).json({ msg: "Username is already taken!" });
-    }
+    if (await User.exists({ email })) return failEmailUsed(res);
+    if (await User.exists({ name: sameName(name) })) return failNameUsed(res);
 
     const hash = await bcrypt.hash(password, 10);
     await User.create({
@@ -76,18 +72,11 @@ router.post("/register", requireAdmin, async (req, res, next) => {
       password: hash,
       is_admin: req.body.is_admin === true || req.body.is_admin === "true",
     });
-    return res
-      .status(201)
-      .json({ success: true, msg: "User is now registered." });
+    return ok(res, { success: true }, 201);
   } catch (err) {
+    if (!isDuplicateKeyError(err)) return next(err);
     // registered twice at the same moment
-    if (isDuplicateKeyError(err)) {
-      const msg = err.keyPattern?.email
-        ? "Email is already in use!"
-        : "Username is already taken!";
-      return res.status(409).json({ msg });
-    }
-    return next(err);
+    return err.keyPattern?.email ? failEmailUsed(res) : failNameUsed(res);
   }
 });
 
@@ -100,9 +89,7 @@ router.post("/login", async (req, res, next) => {
     const name = text(req.body?.name);
     const password = text(req.body?.password, { trim: false });
     if (!name || !password) {
-      return res
-        .status(400)
-        .json({ msg: "Username and password are required", success: false });
+      return fail(res, 400, "Username and password are required");
     }
 
     // asked first: a database that doesn't answer isn't a failed login
@@ -110,9 +97,7 @@ router.post("/login", async (req, res, next) => {
     const wait = loginLimiter.attempt(req, name);
     if (wait) {
       res.set("Retry-After", String(wait));
-      return res
-        .status(429)
-        .json({ msg: "Too many login attempts", success: false });
+      return fail(res, 429, "Too many login attempts");
     }
 
     const isMatch = user
@@ -120,19 +105,13 @@ router.post("/login", async (req, res, next) => {
       : false;
     if (!isMatch) {
       // Same answer for unknown user and wrong password
-      return res
-        .status(401)
-        .json({ msg: "Incorrect username or password", success: false });
+      return fail(res, 401, "Incorrect username or password");
     }
 
     loginLimiter.reset(req, name);
     const sid = await startSession(user);
     setAuthCookies(res, user, sid);
-    return res.status(200).json({
-      success: true,
-      user: publicUser(user),
-      msg: "You are now logged in!",
-    });
+    return ok(res, { success: true, user: publicUser(user) });
   } catch (err) {
     return next(err);
   }
@@ -149,7 +128,7 @@ router.post("/logout", async (req, res, next) => {
       verifyToken(req.cookies?.[ACCESS_COOKIE], ACCESS);
     if (payload?.sid) await endSession(payload._id, payload.sid);
     clearAuthCookies(res);
-    return res.status(200).json({ success: true, msg: "Logged out" });
+    return mutated(res);
   } catch (err) {
     clearAuthCookies(res);
     return next(err);
@@ -178,15 +157,11 @@ router.post("/refresh", async (req, res, next) => {
       !(await extendSession(user, payload.sid))
     ) {
       clearAuthCookies(res);
-      return unauthorized(res);
+      return fail(res, 401, "Unauthorized access");
     }
 
     setAuthCookies(res, user, payload.sid);
-    return res.status(200).json({
-      success: true,
-      user: publicUser(user),
-      msg: "Token refreshed!",
-    });
+    return ok(res, { success: true, user: publicUser(user) });
   } catch (err) {
     return next(err);
   }
@@ -218,11 +193,7 @@ async function confirmPassword(req, res, password) {
     return false;
   }
   if (!(await bcrypt.compare(password, user.password))) {
-    res.status(400).json({
-      success: false,
-      error: "The current password is wrong",
-      code: "wrong-password",
-    });
+    fail(res, 400, "The current password is wrong", { code: "wrong-password" });
     return false;
   }
   loginLimiter.reset(req, user.name);
@@ -234,12 +205,6 @@ async function confirmPassword(req, res, password) {
  * @desc Change your own email: { current, email }. Answers { success, user }.
  */
 router.put("/me/email", requireAuth, async (req, res, next) => {
-  const failUsed = () =>
-    res.status(409).json({
-      success: false,
-      error: "Email is already in use",
-      code: "email-used",
-    });
   try {
     const { user } = req;
     const current = text(req.body?.current, { trim: false });
@@ -248,14 +213,14 @@ router.put("/me/email", requireAuth, async (req, res, next) => {
       return fail(res, 400, "The password and the email are required");
     }
     if (!/^[^\s@]+@[^\s@]+$/.test(email)) {
-      return res.status(400).json({
-        success: false,
-        error: "The email isn't an address",
+      return fail(res, 400, "The email isn't an address", {
         code: "invalid-email",
       });
     }
     if (!(await confirmPassword(req, res, current))) return;
-    if (await User.exists({ email, _id: { $ne: user._id } })) return failUsed();
+    if (await User.exists({ email, _id: { $ne: user._id } })) {
+      return failEmailUsed(res);
+    }
     await User.updateOne({ _id: user._id }, { $set: { email } });
     return ok(res, {
       success: true,
@@ -263,7 +228,7 @@ router.put("/me/email", requireAuth, async (req, res, next) => {
     });
   } catch (err) {
     // taken by another user at the same moment
-    return isDuplicateKeyError(err) ? failUsed() : next(err);
+    return isDuplicateKeyError(err) ? failEmailUsed(res) : next(err);
   }
 });
 

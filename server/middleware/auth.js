@@ -1,4 +1,5 @@
 const passport = require("passport");
+const { fail } = require("../utils/responses");
 
 function authenticate(req, res, next, onResult) {
   passport.authenticate("jwt", { session: false }, (err, user) => {
@@ -10,9 +11,7 @@ function authenticate(req, res, next, onResult) {
 function requireAuth(req, res, next) {
   authenticate(req, res, next, (user) => {
     if (!user) {
-      return res
-        .status(401)
-        .json({ error: "Unauthorized access", success: false });
+      return fail(res, 401, "Unauthorized access");
     }
     req.user = user;
     return next();
@@ -22,9 +21,7 @@ function requireAuth(req, res, next) {
 function requireAdmin(req, res, next) {
   requireAuth(req, res, () => {
     if (!req.user?.is_admin) {
-      return res
-        .status(403)
-        .json({ error: "Admin access required", success: false });
+      return fail(res, 403, "Admin access required");
     }
     return next();
   });

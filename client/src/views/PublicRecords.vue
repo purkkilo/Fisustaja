@@ -1,7 +1,7 @@
 <template>
   <!-- /public-records: cup winners by year, the biggest fishes and catches,
-       who has won the most and the closest and biggest competitions, from
-       the public results. ?tab=catches -->
+       who has won the most, and the closest and biggest competitions with
+       charts of the years, from the public results. ?tab=catches -->
   <div class="fs-page records">
     <PageHead
       :title="$t('shell.public-records')"
@@ -34,12 +34,19 @@
     <BiggestFishes v-else-if="tab === 'fishes'" :species="records.species" />
     <BiggestCatches v-else-if="tab === 'catches'" :catches="records.catches" />
     <MostWins v-else-if="tab === 'people'" :people="records.people" />
-    <RaceRecords v-else :races="records.races" />
+    <RaceRecords v-else :races="records.races" :years="records.years" />
   </div>
 </template>
 
 <script setup>
-import { computed, onMounted, provide, ref } from "vue";
+import {
+  computed,
+  defineAsyncComponent,
+  h,
+  onMounted,
+  provide,
+  ref,
+} from "vue";
 import { useI18n } from "vue-i18n";
 import { useDisplay } from "vuetify";
 import RecordsService from "@/services/RecordsService";
@@ -48,11 +55,17 @@ import BiggestCatches from "@/components/records/BiggestCatches.vue";
 import BiggestFishes from "@/components/records/BiggestFishes.vue";
 import CupWinners from "@/components/records/CupWinners.vue";
 import MostWins from "@/components/records/MostWins.vue";
-import RaceRecords from "@/components/records/RaceRecords.vue";
 import SkeletonPanel from "@/components/skeleton/SkeletonPanel.vue";
 import PageHead from "@/components/ui/PageHead.vue";
 import PillTabs from "@/components/ui/PillTabs.vue";
 import ShareLinkButton from "@/components/ui/ShareLinkButton.vue";
+
+// this tab brings chart.js with it: loaded when opened
+const RaceRecords = defineAsyncComponent({
+  loader: () => import("@/components/records/RaceRecords.vue"),
+  loadingComponent: { render: () => h(SkeletonPanel, { rows: 10 }) },
+  delay: 0,
+});
 
 defineOptions({ name: "PublicRecords" });
 const { t } = useI18n();

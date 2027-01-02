@@ -1,12 +1,12 @@
 // The records and history of the public results (/public-records): the cups'
-// best boats by year, the biggest fishes and catches, who has won the most and
-// the closest and biggest competitions.
+// best boats by year, the biggest fishes and catches, who has won the most, the
+// closest and biggest competitions and how they have changed over the years.
 const Competition = require("../models/Competition");
 const Cup = require("../models/Cup");
 const Fish = require("../models/Fish");
 const Result = require("../models/Result");
 const { cupStandings } = require("./cupStandings");
-const { catchOf } = require("./nameSearch");
+const { savedCatch, allInGrams } = require("./savedCatch");
 
 const FISHES = 5; // of each species
 const CATCHES = 10; // of all species together
@@ -119,7 +119,7 @@ function biggestCatches(results, byId) {
       started: started(competition),
     };
     let total = 0;
-    for (const { name, weights } of catchOf(r, competition)) {
+    for (const { name, weights } of savedCatch(r, competition)) {
       total += weights;
       if (SINGLE_FISH.test(name)) continue;
       const letters = key(name).replace(/\s/g, "");
@@ -217,7 +217,7 @@ function bestRaces(results, byId) {
     if (!race) continue;
     race.boats++;
     if (!r.returned) continue;
-    for (const { weights } of catchOf(r, byId.get(r.competition_id))) {
+    for (const { weights } of savedCatch(r, byId.get(r.competition_id))) {
       race.weight += weights;
     }
     if (r.total_points > 0 && r.placement > 0) race.best.push(r);
@@ -261,12 +261,60 @@ function bestRaces(results, byId) {
   };
 }
 
+/**
+ * How the competitions have changed: the averages of each year, the oldest
+ * first.
+ * @returns {{ year: number, competitions: number, boats: number,
+ *   inGrams: number, catch: number | null }[]} boats: in a competition;
+ *   catch: a boat's grams in a competition, from the `inGrams` competitions
+ *   whose whole catch is saved in grams (null without any)
+ */
+function yearlyAverages(results, byId) {
+  const years = new Map();
+  for (const c of byId.values()) {
+    const year = new Date(c.start_date).getFullYear();
+    if (!years.has(year)) {
+      years.set(year, {
+        competitions: 0,
+        boats: 0,
+        inGrams: 0,
+        weighedBoats: 0,
+        weight: 0,
+      });
+    }
+    const sums = years.get(year);
+    sums.competitions++;
+    if (allInGrams(c)) sums.inGrams++;
+  }
+  for (const r of results) {
+    const c = byId.get(r.competition_id);
+    if (!c) continue;
+    const sums = years.get(new Date(c.start_date).getFullYear());
+    sums.boats++;
+    if (!r.returned || !allInGrams(c)) continue;
+    sums.weighedBoats++;
+    for (const { weights } of savedCatch(r, c)) sums.weight += weights;
+  }
+  return [...years]
+    .sort(([a], [b]) => a - b)
+    .map(([year, { competitions, boats, inGrams, weighedBoats, weight }]) => ({
+      year,
+      competitions,
+      boats: Math.round((boats / competitions) * 10) / 10,
+      inGrams,
+      catch: weighedBoats ? Math.round(weight / weighedBoats) : null,
+    }));
+}
+
 const CUP_COMPETITION =
   "name locality start_date status isPublic isTest cup_id isCupCompetition cup_participation_points";
 const RESULT =
   "competition_id boat_number captain_name returned placement total_points cup_points_total";
 
-/** Everything for the records page: { cups, species, catches, people, races } */
+/**
+ * Everything for the records page:
+ * { cups, species, catches, people, races, years }
+ */
 async function publicRecords() {
   const [cups, competitions] = await Promise.all([
     Cup.find(
@@ -310,6 +358,7 @@ async function publicRecords() {
     catches: biggestCatches(results, byId),
     people: bestPeople(results, byId, summaries),
     races: bestRaces(results, byId),
+    years: yearlyAverages(results, byId),
   };
 }
 

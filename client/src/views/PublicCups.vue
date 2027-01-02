@@ -73,7 +73,7 @@
         @change="setHeaderLabel"
         @refresh="() => load(cupId)"
         @calculate="recalculate"
-        @save="(options) => savePdf('Tulokset', options)"
+        @save="saveStandingsPdf"
         @sort="setShowUnfinished"
       />
       <RacesTable
@@ -190,7 +190,7 @@ const {
   recalculate,
   setHeaderLabel,
   setShowUnfinished,
-  savePdf,
+  saveStandingsPdf,
   clear,
 } = useCupStandings({ publicOnly: true });
 

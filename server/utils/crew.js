@@ -3,9 +3,7 @@
 // of public competitions.
 const Competition = require("../models/Competition");
 const Result = require("../models/Result");
-
-const plain = (doc) =>
-  typeof doc.toObject === "function" ? doc.toObject() : { ...doc };
+const { plain } = require("./plain");
 
 function withoutCrew(boat) {
   const copy = plain(boat);

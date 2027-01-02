@@ -10,9 +10,6 @@ const { parseObjectId } = require("./query");
 const { ok, fail } = require("./responses");
 const { userByName } = require("./userByName");
 
-const refuse = (res, status, code, error) =>
-  res.status(status).json({ success: false, code, error });
-
 /**
  * { owner, members, cup }: the names and roles. A competition has its cup's
  * people too, in `cup`: { name, owner, members }.
@@ -87,12 +84,14 @@ function addMemberRoutes(router, Model, requireAccess) {
       }
       const user = await userByName(name, "name");
       if (!user) {
-        refuse(res, 404, "unknown-user", "There is no user with that name");
+        fail(res, 404, "There is no user with that name", {
+          code: "unknown-user",
+        });
         return null;
       }
       const user_id = String(user._id);
       if (user_id === String(doc.user_id)) {
-        refuse(res, 409, "already-owner", "The user is the owner");
+        fail(res, 409, "The user is the owner", { code: "already-owner" });
         return null;
       }
       return now.some((m) => m.user_id === user_id)

@@ -9,6 +9,7 @@ import {
   speciesChart,
   standingsRaceChart,
   topBoatsChart,
+  yearlyChart,
 } from "./chartConfigs";
 import { SERIES } from "./chartData";
 
@@ -36,6 +37,24 @@ describe("chart configs", () => {
     const { title, label } = options.plugins.tooltip.callbacks;
     expect(title([{ dataIndex: 0 }])).toBe("Kisa · 1.6.2026");
     expect(label({ dataIndex: 0 })).toBe("placement: 2 / 64");
+  });
+
+  it("years: a bar for each, and what it comes from in the tooltip", () => {
+    const years = [
+      { year: 2012, value: null, details: "0 / 5" },
+      { year: 2013, value: 4.26, details: "3 / 5" },
+    ];
+    const measure = { name: "Catch", unit: "kg" };
+    const { data, options } = yearlyChart(years, measure, env);
+    expect(data.labels).toEqual(["2012", "2013"]);
+    expect(data.datasets[0].data).toEqual([null, 4.26]);
+    expect(options.scales.y).toMatchObject({
+      beginAtZero: true,
+      title: { text: "kg" },
+    });
+    const { label, afterLabel } = options.plugins.tooltip.callbacks;
+    expect(label({ raw: 4.26 })).toBe("4,3 kg");
+    expect(afterLabel({ dataIndex: 1 })).toBe("3 / 5");
   });
 
   it("species: one bar per species in species colour, weight in the tooltip", () => {

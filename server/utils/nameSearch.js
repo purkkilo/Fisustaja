@@ -2,6 +2,7 @@
 const Competition = require("../models/Competition");
 const Fish = require("../models/Fish");
 const Result = require("../models/Result");
+const { savedCatch } = require("./savedCatch");
 
 // fewer letters would list almost everyone
 const MIN_LETTERS = 3;
@@ -28,28 +29,6 @@ function namePatterns(text) {
   if (letters.length < MIN_LETTERS) return null;
   const words = text.normalize("NFC").trim().split(/\s+/);
   return words.map((word) => new RegExp(`(^|[\\s.'-])${anyCase(word)}`, "i"));
-}
-
-// Saved before they were checked (utils/species.js), these may hold anything:
-// one competition's mistake mustn't stop a page about all of them.
-const readable = (fishes) =>
-  (Array.isArray(fishes) ? fishes : []).filter((f) => f?.id !== undefined);
-
-/** What the boat caught: [{ name, weights }] in grams, by species. */
-function catchOf(result, competition) {
-  const species = readable(competition.fishes);
-  const names = new Map(species.map((f) => [String(f.id), f.name]));
-  // imported old results may only have points
-  const inPoints = new Set(
-    species.filter((f) => f.unit === "p").map((f) => String(f.id)),
-  );
-  return readable(result.fishes)
-    .filter((f) => !inPoints.has(String(f.id)))
-    .map((f) => ({
-      name: String(names.get(String(f.id)) ?? f.name ?? "").trim(),
-      weights: Number(f.weights) || 0,
-    }))
-    .filter((f) => f.name && f.weights > 0);
 }
 
 /**
@@ -123,7 +102,7 @@ async function searchByName(patterns) {
         placement: r.placement ?? null,
         returned: !!r.returned,
         boats: boats.get(r.competition_id),
-        catch: catchOf(r, c),
+        catch: savedCatch(r, c),
         biggest: biggestOf(r),
         competition: {
           _id: c._id,
@@ -138,4 +117,4 @@ async function searchByName(patterns) {
   };
 }
 
-module.exports = { namePatterns, catchOf, searchByName };
+module.exports = { namePatterns, searchByName };

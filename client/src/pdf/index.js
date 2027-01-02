@@ -9,6 +9,6 @@ export {
   setPdfInkSaver,
   PDF,
 } from "./helpers";
-export { saveCupAsPDF } from "./cup";
+export { saveCupBoatsPdf, saveCupStandingsPdf } from "./cup";
 export { saveNameStatsAsPDF } from "./names";
 export { saveAsPDF, saveStatsAsPDF, saveAllAsPDF } from "./competition";

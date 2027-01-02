@@ -204,11 +204,16 @@ test("only admins can register users; passwords are hashed", async () => {
   assert.equal(short.statusCode, 400);
   assert.equal(short.body.code, "password-too-short");
 
-  const duplicate = await call(users, "POST", "/register", {
-    cookies: admin,
-    body: { ...body, name: "other" },
-  });
-  assert.equal(duplicate.statusCode, 409);
+  // the register page picks its text by the code
+  const used = async (changes) => {
+    const res = await call(users, "POST", "/register", {
+      cookies: admin,
+      body: { ...body, ...changes },
+    });
+    return [res.statusCode, res.body.code];
+  };
+  assert.deepEqual(await used({ name: "other" }), [409, "email-used"]);
+  assert.deepEqual(await used({ email: "other@x" }), [409, "name-used"]);
 });
 
 test("a phone may start the username with a capital letter", async () => {

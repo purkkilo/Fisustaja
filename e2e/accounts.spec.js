@@ -20,6 +20,10 @@ test("an account from adding it to removing it", async ({ page, browser }) => {
     await expect(page.getByText("vähintään 8 merkkiä")).toBeVisible();
     await page.getByLabel("Salasana", { exact: true }).fill(user.password);
     await page.getByLabel("Salasana Varmistus").fill(user.password);
+    await page.getByLabel("Käyttäjänimi").fill(users.organizer.name);
+    await add.click();
+    await expect(page.getByText("Käyttäjänimi on jo varattu!")).toBeVisible();
+    await page.getByLabel("Käyttäjänimi").fill(user.name);
     await add.click();
     await page.waitForURL("**/admin");
   });

@@ -167,25 +167,29 @@ export function useCupStandings({ publicOnly = false } = {}) {
     setCompetitionData();
   }
 
-  // tableTitle "Tulokset" = standings, anything else = signee list
-  async function savePdf(
-    tableTitle,
-    { isLandscape = false, showInfoInPdf = false } = {},
-  ) {
-    // jsPDF and its fonts load only when a PDF is made
-    const { saveCupAsPDF } = await import("@/pdf");
-    await saveCupAsPDF(
-      tableTitle,
+  // jsPDF and its fonts load only when a PDF is made
+  async function saveStandingsPdf({ isLandscape, showCounted }) {
+    const { saveCupStandingsPdf } = await import("@/pdf");
+    await saveCupStandingsPdf({
+      cup: cup.value,
+      competitions: competitions.value,
+      headers: headers.value,
+      standings: standings.value,
+      counted: selectedCompetitions.value,
+      showUnfinished: showUnfinishedCompetitions.value,
+      showCounted,
       isLandscape,
-      cup.value,
-      competitions.value,
-      showUnfinishedCompetitions.value,
-      showInfoInPdf,
-      selectedCompetitions.value,
-      headers.value,
-      standings.value,
-      signees.value,
-    );
+    });
+  }
+
+  async function saveBoatsPdf({ isLandscape }) {
+    const { saveCupBoatsPdf } = await import("@/pdf");
+    await saveCupBoatsPdf({
+      cup: cup.value,
+      competitions: competitions.value,
+      boats: signees.value,
+      isLandscape,
+    });
   }
 
   function clear() {
@@ -222,7 +226,8 @@ export function useCupStandings({ publicOnly = false } = {}) {
     recalculate,
     setHeaderLabel,
     setShowUnfinished,
-    savePdf,
+    saveStandingsPdf,
+    saveBoatsPdf,
     clear,
   };
 }

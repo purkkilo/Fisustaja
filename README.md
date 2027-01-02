@@ -136,6 +136,7 @@ This finds the duplicates, and what older versions left wrong: boats that aren't
 npm test              # server and client suites
 npm run test:server   # API routes only; they run against in-memory stand-ins, no MongoDB needed
 npm run test:e2e      # clicks through a race day and the accounts in a browser, checks every page's accessibility
+npm run lint          # the server and the browser tests; the client has its own rules:
 cd client && npm run lint
 ```
 

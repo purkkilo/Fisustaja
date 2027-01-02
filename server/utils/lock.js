@@ -2,6 +2,7 @@
 // after opening it again (PUT /competitions/:id/finish). Publishing it is
 // always possible.
 const { requireParentCompetitionAccess } = require("./ownership");
+const { fail } = require("./responses");
 const { currentStatus } = require("./scoring");
 
 const COMPETITION_LOCKED = "competition-locked";
@@ -9,9 +10,7 @@ const COMPETITION_LOCKED = "competition-locked";
 const isLocked = (competition) => currentStatus(competition, []) === "final";
 
 function failLocked(res) {
-  return res.status(409).json({
-    success: false,
-    error: "The competition is finished: open it first",
+  return fail(res, 409, "The competition is finished: open it first", {
     code: COMPETITION_LOCKED,
   });
 }

@@ -387,6 +387,57 @@ export function placementsChart(rows, { palette, t, lang }) {
   };
 }
 
+/**
+ * One number for each year as bars.
+ * @param {{ year: number, value: number | null, details: string }[]} years
+ *   the oldest first; details: what the number comes from, for the tooltip
+ * @param {{ name: string, unit: string, digits?: number }} measure
+ *   name: what is measured; unit: written after the number and on the axis
+ */
+export function yearlyChart(years, { name, unit, digits = 1 }, env) {
+  const { palette, lang } = env;
+  return {
+    type: "bar",
+    data: {
+      labels: years.map(({ year }) => String(year)),
+      datasets: [
+        {
+          label: name,
+          data: years.map(({ value }) => value),
+          backgroundColor: palette.primary,
+          ...BAR,
+        },
+      ],
+    },
+    options: {
+      // the whole column of a year, also for fingers
+      interaction: { mode: "index", intersect: false },
+      scales: {
+        x: {
+          grid: { display: false },
+          // phones show fewer years instead of turning the text
+          ticks: { maxRotation: 0, autoSkipPadding: 8 },
+        },
+        y: {
+          beginAtZero: true,
+          ticks: { precision: 0, maxTicksLimit: 6 },
+          title: { display: true, text: unit },
+        },
+      },
+      plugins: {
+        legend: { display: false },
+        tooltip: {
+          displayColors: false,
+          callbacks: {
+            label: ({ raw }) => `${fmt(raw, lang, digits)} ${unit}`,
+            afterLabel: ({ dataIndex }) => years[dataIndex].details,
+          },
+        },
+      },
+    },
+  };
+}
+
 /** Kilograms per competition, stacked by species. */
 export function catchByCompetitionChart(
   { labels, species },

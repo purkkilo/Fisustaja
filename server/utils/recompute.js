@@ -3,10 +3,8 @@
 const Competition = require("../models/Competition");
 const Result = require("../models/Result");
 const { notifyChange } = require("./liveUpdates");
+const { plain } = require("./plain");
 const { SCORE_FIELDS, scoreCompetition, currentStatus } = require("./scoring");
-
-const plain = (doc) =>
-  doc && typeof doc.toObject === "function" ? doc.toObject() : doc;
 
 /**
  * Recalculate the points, placements and cup points of every result of a
