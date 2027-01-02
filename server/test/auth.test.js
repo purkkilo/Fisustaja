@@ -251,3 +251,32 @@ test("a removed user's competitions and cups move to the admin", async () => {
   assert.equal(await canLogin("matti", "secret"), false);
   assert.equal((await remove(admin, mattiId)).statusCode, 404);
 });
+
+test("the email changes with the password, to an address not in use", async () => {
+  await addUser({ name: "maija" });
+  await addUser({ name: "pekka" });
+  const cookies = await login("maija");
+  const change = (body) =>
+    call(users, "PUT", "/me/email", { cookies, body, ip: "10.0.0.11" });
+  const saved = () => models.User.all().find((u) => u.name === "maija").email;
+
+  for (const [body, status, code] of [
+    [{ current: "x", email: "new@example.com" }, 400, "wrong-password"],
+    [{ current: "secret", email: "pekka@example.com" }, 409, "email-used"],
+    [{ current: "secret", email: "not an address" }, 400, "invalid-email"],
+    [{ current: "secret", email: { $ne: "" } }, 400, undefined],
+    [{ email: "new@example.com" }, 400, undefined],
+  ]) {
+    const res = await change(body);
+    assert.equal(res.statusCode, status, JSON.stringify(body));
+    assert.equal(res.body.code, code);
+    assert.equal(saved(), "maija@example.com");
+  }
+
+  const res = await change({ current: "secret", email: " new@example.com " });
+  assert.equal(res.statusCode, 200);
+  assert.equal(res.body.user.email, "new@example.com");
+  assert.ok(!("password" in res.body.user));
+  assert.equal(saved(), "new@example.com");
+  assert.ok(await isLoggedIn(cookies));
+});

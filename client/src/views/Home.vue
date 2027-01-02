@@ -75,6 +75,13 @@ const links = computed(() => [
     text: "home-page.names",
     tone: "results",
   },
+  {
+    path: "/public-records",
+    icon: "mdi-star-circle-outline",
+    title: "shell.public-records",
+    text: "home-page.records",
+    tone: "weighing",
+  },
 ]);
 </script>
 

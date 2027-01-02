@@ -133,4 +133,4 @@ async function searchByName(patterns) {
   };
 }
 
-module.exports = { namePatterns, searchByName };
+module.exports = { namePatterns, catchOf, searchByName };

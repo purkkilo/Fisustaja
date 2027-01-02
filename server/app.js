@@ -6,6 +6,7 @@ const cookieParser = require("cookie-parser");
 const history = require("connect-history-api-fallback");
 const path = require("path");
 const passport = require("passport");
+const { linkPreviews } = require("./utils/linkPreview");
 const { securityHeaders } = require("./utils/securityHeaders");
 const app = express();
 
@@ -44,6 +45,7 @@ const users = require("./routes/api/users");
 const cups = require("./routes/api/cups");
 const results = require("./routes/api/results");
 const fishes = require("./routes/api/fishes");
+const records = require("./routes/api/records");
 const health = require("./routes/api/health");
 
 app.use("/api/competitions", competitions);
@@ -51,12 +53,15 @@ app.use("/api/users", users);
 app.use("/api/cups", cups);
 app.use("/api/results", results);
 app.use("/api/fishes", fishes);
+app.use("/api/records", records);
 app.use("/api/health", health);
+
+const PUBLIC = process.env.PUBLIC_DIR || path.join(__dirname, "public");
+app.use(linkPreviews(PUBLIC));
 app.use(history());
 
 // Static folder. The files in assets have a hash of their content in the
 // name, so browsers can keep them; the rest is checked on every visit.
-const PUBLIC = process.env.PUBLIC_DIR || path.join(__dirname, "public");
 app.use(
   "/assets",
   express.static(path.join(PUBLIC, "assets"), {

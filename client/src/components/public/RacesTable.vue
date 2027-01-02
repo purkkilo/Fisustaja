@@ -30,7 +30,11 @@
           <router-link :to="resultsOf(item)" class="races__link fs-tap">{{
             item.name
           }}</router-link>
-          <span class="fs-muted text-body-small">{{ placeOf(item) }}</span>
+          <span class="fs-muted text-body-small"
+            >{{ item.locality
+            }}<template v-if="narrow && !inCup && item.cup_name">
+              · <CupLink :competition="item" /></template
+          ></span>
           <!-- phones: the columns that don't fit -->
           <span v-if="narrow" class="fs-muted text-body-small fs-num"
             >{{ formatDate(item.start_date) }} · {{ item.boats }}
@@ -39,7 +43,7 @@
         </span>
       </template>
       <template #[`item.cup_name`]="{ item }">
-        <span v-if="item.cup_name">{{ item.cup_name }}</span>
+        <CupLink v-if="item.cup_name" :competition="item" />
         <span v-else class="fs-muted">–</span>
       </template>
       <template #[`item.winner`]="{ item }">
@@ -81,6 +85,7 @@ import { formatDate } from "@/utils/format";
 import NameLink from "../results/NameLink.vue";
 import SkeletonRows from "../skeleton/SkeletonRows.vue";
 import StatusChip from "../StatusChip.vue";
+import CupLink from "./CupLink.vue";
 import FsSection from "../ui/FsSection.vue";
 
 const props = defineProps({
@@ -108,12 +113,6 @@ const resultsOf = (race) => ({
   params: { id: race._id },
   query: props.inCup ? { cup: race.cup_id } : {},
 });
-
-// phones have no room for the cup's column
-const placeOf = (race) =>
-  [race.locality, narrow.value && !props.inCup && race.cup_name]
-    .filter(Boolean)
-    .join(" · ");
 
 const columns = computed(() => {
   const name = { key: "name", title: t("comp.normal") };

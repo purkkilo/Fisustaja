@@ -73,3 +73,17 @@ test("the winners come only when asked for", async () => {
   const { Valmis } = await list();
   assert.equal("winners" in Valmis || "boats" in Valmis, false);
 });
+
+test("the list tells which cups have a public page", async () => {
+  const cup = (isPublic) =>
+    String(models.Cup.add({ user_id: "someone", name: "Cup", isPublic })._id);
+  const open = cup(true);
+  addCompetition("Julkinen cup", { cup_id: open }, []);
+  addCompetition("Ei cupissa", { cup_id: open, isCupCompetition: false }, []);
+  addCompetition("Yksityinen cup", { cup_id: cup(false) }, []);
+  const found = await list({ winners: "true" });
+  assert.equal(found["Julkinen cup"].cup_public, true);
+  assert.equal(found["Ei cupissa"].cup_public, false);
+  assert.equal(found["Yksityinen cup"].cup_public, false);
+  assert.equal(found.Valmis.cup_public, false);
+});

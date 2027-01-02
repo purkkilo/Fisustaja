@@ -25,9 +25,13 @@ class ResultService {
     return res.data;
   }
 
-  /** Sign boats in to one competition; returns created doc or array. */
-  static async insertResults(results) {
-    const res = await axios.post(url, results);
+  /**
+   * Import boats to one competition, also with their catches: a list of
+   * { details, returned, fishes, biggest }, see the route.
+   * @returns {Promise<{ added: number, weighed: number }>}
+   */
+  static async importBoats(competition_id, boats) {
+    const res = await axios.post(`${url}import`, { competition_id, boats });
     return res.data.data;
   }
 

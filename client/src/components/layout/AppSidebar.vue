@@ -177,6 +177,12 @@ const sections = computed(() => {
           title: t("shell.public-names"),
           to: "/public-names",
         },
+        {
+          key: "public-records",
+          icon: "mdi-star-circle-outline",
+          title: t("shell.public-records"),
+          to: "/public-records",
+        },
       ],
     },
   ];

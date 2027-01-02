@@ -1,6 +1,11 @@
 <template>
   <!-- Segmented view switch: one pill per view, the chosen one filled -->
-  <div role="group" :aria-label="label" class="pill-tabs">
+  <div
+    role="group"
+    :aria-label="label"
+    class="pill-tabs"
+    :class="{ 'pill-tabs--tight': tight }"
+  >
     <button
       v-for="item in items"
       :key="item.value"
@@ -26,6 +31,8 @@ defineProps({
   label: { type: String, required: true },
   // colour of the chosen pill: lake (dark navy) | results | signing | weighing
   tone: { type: String, default: "lake" },
+  // many views on one row of a small screen
+  tight: Boolean,
 });
 </script>
 
@@ -54,6 +61,12 @@ defineProps({
   font: inherit;
   font-weight: 600;
   cursor: pointer;
+}
+.pill-tabs--tight {
+  gap: 2px;
+}
+.pill-tabs--tight .pill-tabs__item {
+  padding: 0 9px;
 }
 .pill-tabs__item:hover:not(:disabled) {
   background: rgba(var(--v-border-color), 0.08);

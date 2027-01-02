@@ -55,7 +55,13 @@
         <span class="fs-num">{{ formatDate(item.start_date) }}</span>
       </template>
       <template #[`item.cup_name`]="{ item }">
-        <span v-if="item.isCupCompetition">{{ item.cup_name }}</span>
+        <router-link
+          v-if="item.isCupCompetition && item.cup_id"
+          :to="cupPath(item.cup_id)"
+          class="comps__cup"
+          @click.stop
+          >{{ item.cup_name }}</router-link
+        >
         <span v-else class="fs-muted">–</span>
       </template>
       <template #[`item.status`]="{ item }">
@@ -82,7 +88,7 @@ import StatusChip from "../StatusChip.vue";
 import TestChip from "../ui/TestChip.vue";
 import SharedChip from "../ui/SharedChip.vue";
 import { competitionStatus } from "@/utils/competitionStatus";
-import { competitionPath } from "@/utils/routes";
+import { competitionPath, cupPath } from "@/utils/routes";
 import { isShared } from "@/utils/roles";
 
 defineProps({
@@ -164,7 +170,16 @@ const headers = computed(() => {
 .comps__link:hover {
   text-decoration: underline;
 }
-.comps__link:focus-visible {
+.comps__cup {
+  color: inherit;
+  text-decoration-color: rgba(128, 150, 165, 0.6);
+  text-underline-offset: 3px;
+}
+.comps__cup:hover {
+  text-decoration-color: currentColor;
+}
+.comps__link:focus-visible,
+.comps__cup:focus-visible {
   outline: 3px solid rgb(var(--v-theme-primary));
   outline-offset: 2px;
   border-radius: 4px;

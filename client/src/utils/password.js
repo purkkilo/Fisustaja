@@ -16,3 +16,28 @@ export function passwordErrors({ current, password, again }) {
     errors.push("notification.passwords-not-matching");
   return errors;
 }
+
+/** What is wrong with a new email, as translation keys. */
+export function emailErrors({ email, current }) {
+  const errors = [];
+  if (!email.trim()) errors.push("errors.missing-email");
+  // the same check as on the server
+  else if (!/^[^\s@]+@[^\s@]+$/.test(email.trim()))
+    errors.push("errors.invalid-email");
+  if (!current) errors.push("errors.missing-current-password");
+  return errors;
+}
+
+/** Why the server refused a change that needs the password. */
+export function passwordSaveError(err) {
+  if (!err.response) return "errors.network";
+  if (err.response.status === 429) return "errors.too-many-attempts";
+  return (
+    {
+      "wrong-password": "errors.wrong-password",
+      "password-too-short": "errors.password-too-short",
+      "email-used": "errors.email-used",
+      "invalid-email": "errors.invalid-email",
+    }[err.response.data?.code] ?? "errors.something-wrong"
+  );
+}

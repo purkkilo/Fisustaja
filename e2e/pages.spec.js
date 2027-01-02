@@ -77,6 +77,11 @@ for (const isDark of [false, true]) {
       `/public-cups/${cup_id}`,
       `/public-cups/${cup_id}?tab=competitions`,
       "/public-names?name=Kippari",
+      "/public-records",
+      "/public-records?tab=fishes",
+      "/public-records?tab=catches",
+      "/public-records?tab=people",
+      "/public-records?tab=competitions",
       `/screen/${id}`,
     ];
     // three tabs at a time
@@ -131,6 +136,10 @@ test("the public list has every competition by year", async ({
   await page.goto("/public-results");
   const row = page.getByRole("row", { name });
   await expect(row.getByRole("link", { name: "Kippari 3" })).toBeVisible();
+  // the second link with the name is the cup's
+  await expect(
+    row.getByRole("link", { name, exact: true }).nth(1),
+  ).toHaveAttribute("href", /^\/public-cups\//);
   await expect(page.getByRole("row", { name: "Vanha kisa" })).toHaveCount(0);
 
   await page.getByRole("combobox", { name: "Vuosi" }).press("Enter");
@@ -140,7 +149,11 @@ test("the public list has every competition by year", async ({
   await expect(row).toHaveCount(0);
 
   // a competition leads back to its own year
-  await page.getByRole("link", { name: "Vanha kisa", exact: true }).click();
+  // (the second one is its cup)
+  await page
+    .getByRole("link", { name: "Vanha kisa", exact: true })
+    .first()
+    .click();
   await expect(page).toHaveURL(new RegExp(`/public-results/${old.id}`));
   await page.getByRole("link", { name: "Kaikki julkiset kilpailut" }).click();
   await expect(page).toHaveURL(new RegExp(`year=${year}`));
@@ -360,6 +373,92 @@ test("the app works with the keyboard", async ({ page, context }) => {
     await expectAccessible(page, "password form");
   });
   expect(errors).toEqual([]);
+});
+
+test("finished results come from a file to the results and records", async ({
+  page,
+  context,
+}) => {
+  await login(page, users.admin);
+  const { id } = await addCompetition(context.request, "Tuontikisa");
+  await page.goto(`/c/${id}/signing`);
+  await page.getByRole("button", { name: "Tuo CSV" }).click();
+  const dialog = page.getByRole("dialog");
+  const download = page.waitForEvent("download");
+  await dialog.getByRole("button", { name: "Lataa täytettävä pohja" }).click();
+  expect((await download).suggestedFilename()).toBe("Tuontikisa-Tulokset.csv");
+
+  const file = [
+    "Sija;Nro;Kapteeni;Seura;Hauki;Kuha (kg);Suurin kuha",
+    "1;11;Tuotu Voittaja;Lahti;9 000;99,5;98700",
+    "2;4;;;2500;;", // has signed in, not weighed
+    "3;12;Tuotu Tyhjä;Lahti;;;",
+    "4;1;Kippari 1;Kuopio;900;;", // weighed
+    "5;13;Tuotu Virhe;Lahti;1.2;;",
+  ].join("\r\n");
+  await dialog.locator("input[type=file]").setInputFiles({
+    name: "tulokset.csv",
+    mimeType: "text/csv",
+    buffer: Buffer.from(file),
+  });
+  const row = (name) => dialog.getByRole("row", { name });
+  await expect(row("Tuotu Voittaja")).toContainText("Kuha 99");
+  await expect(row("Kippari 4")).toContainText("Painot lisätään");
+  await expect(row("Tuotu Tyhjä")).toContainText("Ei saalista");
+  await expect(row("Kippari 1")).toContainText("Numero varattu");
+  await expect(row("Tuotu Virhe")).toContainText("”1.2” ei ole paino");
+  await expect(dialog).toContainText("eikä niitä tuoda: Sija.");
+  await expectAccessible(page, "the import");
+  await dialog.getByRole("button", { name: "Tuo 3 venettä" }).click();
+  await expect(page.getByText("3 venettä tuotu, 3 punnittu.")).toBeVisible();
+
+  await page.goto(`/c/${id}/results`);
+  // 9000 x 1 + 99500 x 2
+  await expect(page.getByRole("row", { name: "Tuotu Voittaja" })).toContainText(
+    /208\s000/,
+  );
+  await context.request.put(`/api/competitions/${id}/finish`, {
+    data: { final: true },
+  });
+  await page.goto("/public-records");
+  await page.getByRole("button", { name: "Suurimmat kalat" }).click();
+  await expect(page).toHaveURL(/tab=fishes/);
+  await expect(page.getByText(/98\s700 g/)).toBeVisible();
+  await expectAccessible(page, "the biggest fishes");
+  await page.getByRole("button", { name: "Suurimmat saaliit" }).click();
+  // all its fishes together
+  await expect(page.getByText(/^108\s500 g$/)).toBeVisible();
+  await expectAccessible(page, "the biggest catches");
+  await page.getByRole("button", { name: "Eniten voittoja" }).click();
+  await expectAccessible(page, "the most wins");
+  await page.getByRole("button", { name: "Kilpailut", exact: true }).click();
+  await expect(
+    page
+      .getByRole("region", { name: "Tasaisimmat voitot" })
+      .getByRole("listitem")
+      .filter({ hasText: "Tuontikisa" }),
+  ).toContainText("Tuotu Voittaja");
+  await expectAccessible(page, "the closest and biggest competitions");
+  await page.getByRole("button", { name: "Eniten voittoja" }).click();
+  // the name leads to its results
+  await page.getByRole("link", { name: "Tuotu Voittaja" }).click();
+  await expect(page).toHaveURL(/public-names\?name=Tuotu/);
+});
+
+test("a shared link tells about the competition", async ({ page, context }) => {
+  await login(page, users.admin);
+  const { id, cup_id } = await addCompetition(context.request, "Jakokisa");
+  await context.request.put(`/api/competitions/${id}/finish`, {
+    data: { final: true },
+  });
+  const described = async (path) =>
+    (await (await context.request.get(path)).text()).match(
+      /property="og:description" content="([^"]*)"/,
+    )?.[1];
+  expect(await described(`/public-results/${id}`)).toMatch(
+    /^Voittaja: Kippari 3 · .* · Kuopio · 4 venettä$/,
+  );
+  expect(await described(`/public-cups/${cup_id}`)).toContain("Kippari 3");
 });
 
 test("the source of the results is on the public pages", async ({

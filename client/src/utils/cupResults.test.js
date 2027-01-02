@@ -6,7 +6,7 @@ import {
   cupRaces,
   withCatchTotals,
 } from "./cupResults";
-import { scored } from "./serverScoring.testutil";
+import { cupStandings, scored } from "./serverScoring.testutil";
 
 const fishes = [
   { id: 1, name: "Ahven", multiplier: 1 },
@@ -245,5 +245,54 @@ describe("withCatchTotals", () => {
     );
     expect(c.total_weights).toBe(450);
     expect(c.fishes.map((f) => f.weights)).toEqual([350, 100]);
+  });
+});
+
+describe("the server's cup standings (server/utils/cupStandings.js)", () => {
+  // made up, but always the same: 7 competitions, 30 boats
+  let seed = 7;
+  const random = (n) => (seed = (seed * 16807) % 2147483647) % n;
+  const competitions = Array.from({ length: 7 }, (_, i) => ({
+    _id: `c${i}`,
+    key_name: i + 1,
+    cup_participation_points: i % 2 ? 5 : 2.5,
+  }));
+  const results = competitions.flatMap((c) =>
+    Array.from({ length: 30 }, (_, i) => i + 1)
+      .filter(() => random(4))
+      .map((boat_number) => {
+        const returned = random(10) > 0;
+        const points = random(12) * 5;
+        return {
+          competition_id: c._id,
+          boat_number,
+          captain_name: `Kippari ${boat_number} ${c._id}`,
+          returned,
+          placement: returned ? 1 + random(30) : null,
+          cup_points_total: points + c.cup_participation_points,
+        };
+      }),
+  );
+  const signees = [{ boat_number: "3", captain_name: "Listan nimi" }];
+
+  it.each([undefined, -1, 1, 4, 7, 20])("are the same, best %s", (limit) => {
+    const simple = (rows, points, placement) =>
+      rows
+        .map((r) => [r.boat_number, r.captain_name, r[points], r[placement]])
+        .sort((a, b) => a[0] - b[0]);
+    const { standings } = calculateCupStandings(
+      competitions,
+      results,
+      signees,
+      limit,
+    );
+    const server = cupStandings(competitions, results, {
+      signees,
+      meaningful_competitions: limit,
+    });
+    expect(server.length).toBeGreaterThan(20);
+    expect(simple(server, "points", "placement")).toEqual(
+      simple(standings, "final_cup_points", "final_placement"),
+    );
   });
 });

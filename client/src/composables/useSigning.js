@@ -152,23 +152,16 @@ export function useSigning() {
   }
 
   /**
-   * Sign in several boats at once (CSV import). The server checks the
-   * numbers again; a taken number fails the whole import.
-   * @returns {Promise<{ count?: number, error?: string }>}
+   * Boats of a CSV file, from boatsToImport(). The server checks them again;
+   * one that it refuses fails the whole import.
+   * @returns {Promise<{ weighed?: number, error?: string }>}
    */
-  async function importSignees(list) {
+  async function importBoats(boats) {
     const comp = competition.value;
-    if (!list.length) return { count: 0 };
-    const rows = list.map((details) => ({
-      returned: false,
-      fishes: [],
-      crew: [],
-      ...details,
-      competition_id: comp._id,
-    }));
+    let counts;
     saving.value = true;
     try {
-      await ResultService.insertResults(rows);
+      counts = await ResultService.importBoats(comp._id, boats);
       writes++;
     } catch (err) {
       console.error(err.response?.data?.error || err.message);
@@ -177,7 +170,7 @@ export function useSigning() {
       saving.value = false;
     }
     await load(comp._id, { quiet: true });
-    return { count: rows.length };
+    return counts;
   }
 
   /**
@@ -220,7 +213,7 @@ export function useSigning() {
     findById,
     findFromCup,
     saveSignee,
-    importSignees,
+    importBoats,
     deleteSignee,
   };
 }

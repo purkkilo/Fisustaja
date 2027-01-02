@@ -16,6 +16,7 @@ const { ok, created, mutated, fail } = require("../../utils/responses");
 const { resultsFor } = require("../../utils/crew");
 const { cupIdOf, renameBoat } = require("../../utils/copies");
 const { BOAT_FIELDS, addToCup } = require("../../utils/cupBoats");
+const { importBoats } = require("../../utils/importBoats");
 const { inTurn } = require("../../utils/inTurn");
 const { detailsOf, detailsError, sameDetails } = require("../../utils/signing");
 const { notifyChange } = require("../../utils/liveUpdates");
@@ -30,6 +31,7 @@ const router = express.Router();
 const Result = require("../../models/Result");
 const Fish = require("../../models/Fish");
 const { SCORE_FIELDS } = require("../../utils/scoring");
+const { catchOf } = require("../../utils/weighing");
 const { recomputeCompetition } = require("../../utils/recompute");
 const { requireAuth, optionalAuth } = require("../../middleware/auth");
 
@@ -130,6 +132,27 @@ router.post("/", requireAuth, (req, res, next) => {
     await addToCup(competition, items);
     await recomputeCompetition(competition);
     return created(res, saved);
+  }).catch(failOrNext(res, next));
+});
+
+/**
+ * Import boats from a file, also finished results: { competition_id, boats:
+ * [{ details, returned, fishes: [{ id, weights }], biggest: [{ id, weights }]
+ * }] }. A boat that has signed in but isn't weighed gets its catch; all of
+ * them are saved or none. Answers { success, data: { added, weighed } }.
+ */
+router.post("/import", requireAuth, (req, res, next) => {
+  const { competition_id, boats } = req.body || {};
+  if (!Array.isArray(boats) || !boats.length) {
+    return fail(res, 400, "No results in request");
+  }
+  return inTurn(competition_id, async () => {
+    const competition = await requireOpenCompetition(req, res, competition_id);
+    if (!competition) return;
+    const { error, taken, ...counts } = await importBoats(competition, boats);
+    if (error) return fail(res, 400, error);
+    if (taken !== undefined) return failTaken(res, taken);
+    return created(res, counts);
   }).catch(failOrNext(res, next));
 });
 
@@ -317,24 +340,8 @@ function weighing(body, competition, weighedAt) {
   if (body.returned === false) {
     return { changes: { returned: false, fishes: [], weighed_at: null } };
   }
-  if (!Array.isArray(body.fishes)) return { error: "fishes must be a list" };
-
-  const species = new Map(
-    (competition.fishes || []).map((f) => [String(f.id), f.id]),
-  );
-  const fishes = [];
-  const seen = new Set();
-  for (const fish of body.fishes) {
-    const key = String(fish?.id);
-    const weights = Number(fish?.weights);
-    if (!species.has(key)) return { error: `Unknown fish ${key}` };
-    if (seen.has(key)) return { error: `Fish ${key} listed twice` };
-    if (!Number.isInteger(weights) || weights < 0) {
-      return { error: "Weights must be whole grams" };
-    }
-    seen.add(key);
-    if (weights > 0) fishes.push({ id: species.get(key), weights });
-  }
+  const { fishes, error } = catchOf(body.fishes, competition);
+  if (error) return { error };
   // a weighing that waited for the connection was made that much earlier
   const waited = Math.min(Math.max(Number(body.waited) || 0, 0), MAX_WAIT_MS);
   return {

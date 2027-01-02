@@ -44,6 +44,19 @@
     >
       <div class="profile__row">
         <div class="profile__label">
+          <strong>{{ $t("email") }}</strong>
+          <span class="fs-muted profile__email">{{ store.user?.email }}</span>
+        </div>
+        <v-btn
+          variant="outlined"
+          height="40"
+          prepend-icon="mdi-email-edit-outline"
+          @click="emailOpen = true"
+          >{{ $t("email-dialog.title") }}</v-btn
+        >
+      </div>
+      <div class="profile__row">
+        <div class="profile__label">
           <strong>{{ $t("password") }}</strong>
           <span class="fs-muted">{{ $t("profile.password-help") }}</span>
         </div>
@@ -69,6 +82,7 @@
         >
       </div>
     </FsSection>
+    <EmailDialog v-model="emailOpen" />
     <PasswordDialog v-model="passwordOpen" />
   </div>
 </template>
@@ -79,6 +93,7 @@ import { useI18n } from "vue-i18n";
 import { useMainStore } from "@/store";
 import { useLogout } from "@/composables/useLogout";
 import { usePreferences } from "@/composables/usePreferences";
+import EmailDialog from "../components/account/EmailDialog.vue";
 import PasswordDialog from "../components/account/PasswordDialog.vue";
 import UserAvatar from "../components/account/UserAvatar.vue";
 import FsSection from "../components/ui/FsSection.vue";
@@ -90,6 +105,7 @@ const { t } = useI18n();
 const { locale, isDark, setLocale, setDark } = usePreferences();
 const logout = useLogout();
 
+const emailOpen = ref(false);
 const passwordOpen = ref(false);
 
 const role = computed(() =>
@@ -134,6 +150,9 @@ const themes = computed(() => [
   flex: 1 1 220px;
   display: flex;
   flex-direction: column;
+}
+.profile__email {
+  overflow-wrap: anywhere;
 }
 .profile__note {
   margin: 0;

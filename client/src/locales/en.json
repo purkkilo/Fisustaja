@@ -181,7 +181,8 @@
     "delete-failed": "Deleting failed. Try again!",
     "missing-current-password": "Type your current password!",
     "password-too-short": "The password needs at least 8 characters!",
-    "wrong-password": "The current password is wrong!"
+    "wrong-password": "The current password is wrong!",
+    "invalid-email": "Check the email address!"
   },
   "finished": "Finished",
   "fish": "Fish",
@@ -328,7 +329,8 @@
     "theme-light": "Light theme",
     "logout": "Log out",
     "user-role": "User",
-    "admin-role": "Administrator"
+    "admin-role": "Administrator",
+    "public-records": "Records"
   },
   "comp-status": {
     "finished": "Finished",
@@ -539,7 +541,8 @@
     "dashboard": "Your competitions and cups",
     "login": "For organizers",
     "results": "Public competition results",
-    "cups": "Public cup standings"
+    "cups": "Public cup standings",
+    "records": "Cup winners and the biggest fishes"
   },
   "names-page": {
     "weights": "Fish weights by competition",
@@ -705,7 +708,20 @@
     "import": "Import {n} boats",
     "done": "{n} boats imported.",
     "empty": "No rows found in the file.",
-    "unreadable": "The file could not be read."
+    "unreadable": "The file could not be read.",
+    "help-weights": "Finished results can be imported too: add a column for each species, titled with its name, and if you like a column “Biggest” and the species' name. Weights are in grams; kilos work when the title ends with (kg). A boat that has signed in gets its weights by its number, if it hasn't been weighed yet.",
+    "template": "Download a file to fill in",
+    "weights": "Weights are read from the columns: {list}.",
+    "unknown": "These columns aren't known and are left out: {list}.",
+    "empty-returned": "The boats without weights ({n}) came back without a catch",
+    "catch": "Catch",
+    "no-catch": "No catch",
+    "not-weighed": "Not weighed",
+    "biggest": "Biggest",
+    "adds-catch": "Gets its weights",
+    "bad-weight": "{fish}: “{value}” isn't a weight",
+    "too-heavy": "The biggest {fish} weighs more than the whole catch",
+    "done-weighed": "{n} boats imported, {weighed} weighed."
   },
   "phone-board": {
     "no-catch": "no catch",
@@ -794,5 +810,48 @@
     "image": "image",
     "table": "table",
     "new-tab": "Opens in a new tab"
+  },
+  "email-dialog": {
+    "title": "Change email",
+    "new": "New email",
+    "why-password": "Your password confirms the change.",
+    "save": "Change email",
+    "saved": "Email changed"
+  },
+  "records-page": {
+    "views": "Views of the records",
+    "lead": "{n} public competitions since {year}",
+    "none": "No finished public competitions yet.",
+    "cups": "Cup winners",
+    "fishes": "Biggest fishes",
+    "people": "Most wins",
+    "races": "{n} competitions",
+    "provisional": "Standings so far",
+    "no-cups": "No public cups yet.",
+    "no-fishes": "No biggest fishes have been recorded yet.",
+    "fishes-help": "The five heaviest of each species. Only fishes whose weight is in the results are included.",
+    "people-help": "The captains of the public competitions. People with the same name are counted together, and some participants of the oldest competitions may be missing.",
+    "col-wins": "Wins",
+    "col-topThree": "Top three",
+    "col-competitions": "Competitions",
+    "col-cupWins": "Cup wins",
+    "col-wins-short": "Wins",
+    "col-competitions-short": "Races",
+    "col-cupWins-short": "Cups",
+    "cups-short": "Cups",
+    "fishes-short": "Fishes",
+    "people-short": "Wins",
+    "catches": "Biggest catches",
+    "catches-short": "Catches",
+    "catches-help": "What one boat caught in one competition. The oldest competitions with only points are left out.",
+    "whole-catch": "Whole catch",
+    "no-catches": "No catches yet.",
+    "competitions": "Competitions",
+    "competitions-short": "Races",
+    "competitions-help": "The smallest difference in points between the winner and the second, the most boats, and the catch of all boats together. The oldest competitions with only points have no catch.",
+    "closest": "Closest wins",
+    "tie": "Tie",
+    "most-boats": "Most boats",
+    "most-fish": "Biggest total catch"
   }
 }

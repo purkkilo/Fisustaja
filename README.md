@@ -9,14 +9,15 @@ The results used as example data come from [savo-karjalacup](https://www.savokar
 ## Features
 
 - **Competitions and cups**: create competitions with their own fish species, multipliers and schedule, and link them into a cup with cumulative points
-- **Signing**: register boats and teams into a competition, or import them from a CSV file; a boat number can only be used once per competition
+- **Signing**: register boats and teams into a competition, or import them from a CSV file, also with the weights of finished results (the file is shown for checking first, and there is a template to fill in); a boat number can only be used once per competition
 - **Weighing**: weigh queue that narrows down as you type, per-species weight inputs, biggest fish entries, live standings and Undo after a save. Signing and weighing show the other laptops' changes right away, so several can work at once. Without a connection signed boats and weighings wait in the browser and are sent again by themselves, and what is typed is kept over a reload. If another laptop gave the same number or changed the same boat meanwhile, the page asks what to do. Importing boats and deleting saved ones need the connection
 - **Opens without a connection**: a device where somebody is logged in keeps the app and the competitions opened on it, so a reload or a restarted browser doesn't stop signing and weighing. The page tells how old its data is, and catches up when the server answers again. Logging out removes the kept data. The app can also be added to a phone's home screen
 - **Race-day status**: the server keeps one status per competition (draft, signing, weighing, all in, final) and calculates all points, placements and cup points
 - **Results**: individual and team results, podium, biggest fishes, biggest catches and statistics charts
 - **Cup overview**: standings and statistics across all competitions in a cup; a new competition can copy its settings from the cup's previous one
-- **Sharing**: PDF and CSV export, plus phone-friendly public result pages for competitions and cups marked as public (shareable link or the phone's share sheet) and a public page listing what is live now and every competition by year with its winner
-- **Accounts**: login with httpOnly cookies and login rate limiting; everyone can change their own password; admins create users, give them a new password, remove them (their cups and competitions move to the admin) and see everyone's cups and competitions
+- **Sharing**: PDF and CSV export, plus phone-friendly public result pages for competitions and cups marked as public (shareable link or the phone's share sheet) and a public page listing what is live now and every competition by year with its winner. A link shared in WhatsApp or Facebook shows the competition's name, date and winner
+- **Records**: a public page with the best three of every cup by year, the biggest fishes and catches of each species, who has won the most, and the closest and biggest competitions
+- **Accounts**: login with httpOnly cookies and login rate limiting; everyone can change their own email and password; admins create users, give them a new password, remove them (their cups and competitions move to the admin) and see everyone's cups and competitions
 - Finnish and English UI, light and dark theme
 
 ## Tech stack
@@ -179,8 +180,9 @@ client/          Vue app (Vite)
 e2e/             browser tests of the whole app
 server/          Express API
   app.js           the app itself; index.js connects the database and starts it
-  routes/api/      competitions, cups, results, fishes, users
+  routes/api/      competitions, cups, results, fishes, records, users
   utils/scoring.js points, placements, cup points and status (the only place they are calculated)
+  utils/linkPreview.js  what WhatsApp and others show of a link to a public page
   utils/liveUpdates.js  tells the open pages about changes right away (Server-Sent Events)
   utils/inTurn.js  makes the changes to one competition one at a time
   scripts/         npm run check-data, fix-data, copy-data, send-data and import-history

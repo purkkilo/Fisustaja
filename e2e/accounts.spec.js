@@ -2,6 +2,7 @@
 // gives a new one and removes the user.
 const { test, expect } = require("@playwright/test");
 const { fillFirst } = require("./cursor");
+const { expectAccessible } = require("./helpers");
 const { users, login } = require("./users");
 
 test("an account from adding it to removing it", async ({ page, browser }) => {
@@ -32,7 +33,9 @@ test("an account from adding it to removing it", async ({ page, browser }) => {
     await expect(
       userPage.getByRole("heading", { name: "kalle", level: 1 }),
     ).toBeVisible();
-    await expect(userPage.getByText("kalle@example.com")).toBeVisible();
+    await expect(
+      userPage.getByText("Käyttäjä · kalle@example.com"),
+    ).toBeVisible();
     await userPage.getByRole("button", { name: "Vaihda salasana" }).click();
     const dialog = userPage.getByRole("dialog");
     const change = dialog.getByRole("button", { name: "Vaihda salasana" });
@@ -51,6 +54,31 @@ test("an account from adding it to removing it", async ({ page, browser }) => {
     // still logged in here
     await userPage.reload();
     await expect(userPage).toHaveURL(/profile/);
+  });
+
+  await test.step("the user changes the email and back", async () => {
+    const open = userPage.getByRole("button", { name: "Vaihda sähköposti" });
+    const dialog = userPage.getByRole("dialog");
+    const change = dialog.getByRole("button", { name: "Vaihda sähköposti" });
+    await open.click();
+    await fillFirst(
+      dialog.getByLabel("Uusi sähköposti"),
+      `${users.admin.name}@example.com`,
+    );
+    await dialog.getByLabel("Salasana").fill("second-password");
+    await change.click();
+    await expect(dialog.getByText("Sähköposti on jo käytössä!")).toBeVisible();
+    await expectAccessible(userPage, "email form");
+    await dialog.getByLabel("Uusi sähköposti").fill("uusi@example.com");
+    await change.click();
+    await expect(userPage.getByText("Sähköposti vaihdettu")).toBeVisible();
+    await userPage.reload();
+    await expect(userPage.getByText("uusi@example.com")).toHaveCount(2);
+    await open.click();
+    await fillFirst(dialog.getByLabel("Uusi sähköposti"), "kalle@example.com");
+    await dialog.getByLabel("Salasana").fill("second-password");
+    await change.click();
+    await expect(userPage.getByText("kalle@example.com")).toHaveCount(2);
   });
 
   const openMenu = async () => {

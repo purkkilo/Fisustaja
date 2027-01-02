@@ -70,6 +70,16 @@ const routes = [
     },
   },
   {
+    // cup winners by year, biggest fishes and most wins
+    path: "/public-records",
+    name: "PublicRecords",
+    component: () => import("../views/PublicRecords.vue"),
+    meta: {
+      title: "shell.public-records",
+      requiresAuth: false,
+    },
+  },
+  {
     // the big screen at the venue: own competitions with a login, public
     // ones without (a TV doesn't need to log in)
     path: "/screen/:id",

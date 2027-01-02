@@ -75,7 +75,11 @@ import { computed, ref, watch } from "vue";
 import { useI18n } from "vue-i18n";
 import { useMainStore } from "@/store";
 import { toast } from "@/composables/useToast";
-import { MIN_PASSWORD_LENGTH, passwordErrors } from "@/utils/password";
+import {
+  MIN_PASSWORD_LENGTH,
+  passwordErrors,
+  passwordSaveError,
+} from "@/utils/password";
 import UserService from "@/services/UserService";
 import ErrorList from "../ErrorList.vue";
 
@@ -129,20 +133,10 @@ async function submit() {
     }
     open.value = false;
   } catch (err) {
-    errors.value = [errorOf(err)];
+    errors.value = [passwordSaveError(err)];
   } finally {
     saving.value = false;
   }
-}
-
-function errorOf(err) {
-  if (!err.response) return "errors.network";
-  if (err.response.status === 429) return "errors.too-many-attempts";
-  if (err.response.data?.code === "wrong-password")
-    return "errors.wrong-password";
-  if (err.response.data?.code === "password-too-short")
-    return "errors.password-too-short";
-  return "errors.something-wrong";
 }
 </script>
 

@@ -44,8 +44,10 @@
     <ImportSigneesDialog
       v-model="importOpen"
       :signees="signees"
+      :species="store.competition?.fishes"
       :saving="saving"
       @import="importCsv"
+      @template="downloadTemplate"
     />
   </div>
 </template>
@@ -69,6 +71,7 @@ import {
 import { isFinal } from "@/utils/competitionStatus";
 import { readDraft, removeDraft, saveDraft } from "@/utils/draft";
 import { downloadCsv, toCsv } from "@/utils/csv";
+import { templateColumns } from "@/utils/importCsv";
 import ErrorList from "../components/ErrorList.vue";
 import SigneeForm from "../components/signing/SigneeForm.vue";
 import SigneesTable from "../components/signing/SigneesTable.vue";
@@ -93,7 +96,7 @@ const {
   findById,
   findFromCup,
   saveSignee,
-  importSignees,
+  importBoats,
   deleteSignee,
 } = useSigning();
 
@@ -285,6 +288,15 @@ async function remove() {
   }
 }
 
+/** "Kevätkisa-2026-<what>.csv" */
+function fileName(what) {
+  const name = (store.competition?.name || "kilpailu").replace(
+    /[^\p{L}\p{N}]+/gu,
+    "-",
+  );
+  return `${name}-${what}.csv`;
+}
+
 function exportCsv() {
   const columns = [
     { key: "boat_number", title: t("boat-number") },
@@ -294,23 +306,32 @@ function exportCsv() {
     { key: "starting_place", title: t("starting-place") },
   ];
   if (isTeamCompetition.value) columns.push({ key: "team", title: t("team") });
-  const name = (store.competition?.name || "kilpailu").replace(
-    /[^\p{L}\p{N}]+/gu,
-    "-",
+  downloadCsv(fileName(t("signees")), toCsv(signees.value, columns));
+}
+
+/** The boats that aren't weighed, with empty columns for their catches. */
+function downloadTemplate() {
+  downloadCsv(
+    fileName(t("results")),
+    toCsv(
+      signees.value.filter((boat) => !boat.returned),
+      templateColumns(store.competition, t),
+    ),
   );
-  downloadCsv(`${name}-${t("signees")}.csv`, toCsv(signees.value, columns));
 }
 
 const importOpen = ref(false);
 
-async function importCsv(list) {
-  const { count, error } = await importSignees(list);
+async function importCsv(boats) {
+  const { weighed, error } = await importBoats(boats);
   if (error) {
     notify(error, { type: "error" });
     return;
   }
   importOpen.value = false;
-  notify("import-page.done", { params: { n: count } });
+  notify(weighed ? "import-page.done-weighed" : "import-page.done", {
+    params: { n: boats.length, weighed },
+  });
   if (!selectedId.value) form.value.boat_number = nextNumber();
 }
 

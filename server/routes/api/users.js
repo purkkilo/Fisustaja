@@ -205,6 +205,69 @@ router.get("/", requireAdmin, async (req, res, next) => {
 });
 
 /**
+ * Is it the logged-in user's password? Sends the response when it isn't.
+ * Guessing it is limited like logging in.
+ */
+async function confirmPassword(req, res, password) {
+  const { user } = req;
+  const wait = loginLimiter.retryAfter(req, user.name);
+  if (wait) {
+    res.set("Retry-After", String(wait));
+    fail(res, 429, "Too many attempts");
+    return false;
+  }
+  if (!(await bcrypt.compare(password, user.password))) {
+    loginLimiter.recordFailure(req, user.name);
+    res.status(400).json({
+      success: false,
+      error: "The current password is wrong",
+      code: "wrong-password",
+    });
+    return false;
+  }
+  loginLimiter.reset(req, user.name);
+  return true;
+}
+
+/**
+ * @route PUT api/users/me/email
+ * @desc Change your own email: { current, email }. Answers { success, user }.
+ */
+router.put("/me/email", requireAuth, async (req, res, next) => {
+  const failUsed = () =>
+    res.status(409).json({
+      success: false,
+      error: "Email is already in use",
+      code: "email-used",
+    });
+  try {
+    const { user } = req;
+    const current = text(req.body?.current, { trim: false });
+    const email = text(req.body?.email);
+    if (!current || !email) {
+      return fail(res, 400, "The password and the email are required");
+    }
+    if (!/^[^\s@]+@[^\s@]+$/.test(email)) {
+      return res.status(400).json({
+        success: false,
+        error: "The email isn't an address",
+        code: "invalid-email",
+      });
+    }
+    if (!(await confirmPassword(req, res, current))) return;
+    if (await User.exists({ email, _id: { $ne: user._id } })) return failUsed();
+    await User.updateOne({ _id: user._id }, { $set: { email } });
+    return ok(res, {
+      success: true,
+      user: publicUser(await User.findById(user._id)),
+    });
+  } catch (err) {
+    // taken by another user at the same moment
+    return isDuplicateKeyError(err) ? failUsed() : next(err);
+  }
+});
+
+/**
  * @route PUT api/users/me/password
  * @desc Change your own password: { current, password }. Logs out the
  *   user's other browsers.
@@ -219,21 +282,7 @@ router.put("/me/password", requireAuth, async (req, res, next) => {
     }
     if (tooShort(password)) return failTooShort(res);
 
-    // guessing the current password is limited like logging in
-    const wait = loginLimiter.retryAfter(req, user.name);
-    if (wait) {
-      res.set("Retry-After", String(wait));
-      return fail(res, 429, "Too many attempts");
-    }
-    if (!(await bcrypt.compare(current, user.password))) {
-      loginLimiter.recordFailure(req, user.name);
-      return res.status(400).json({
-        success: false,
-        error: "The current password is wrong",
-        code: "wrong-password",
-      });
-    }
-    loginLimiter.reset(req, user.name);
+    if (!(await confirmPassword(req, res, current))) return;
 
     const session = verifyToken(req.cookies?.[ACCESS_COOKIE], ACCESS);
     await User.updateOne(

@@ -2,9 +2,11 @@
 // tests run on the same numbers the API would send.
 import { createRequire } from "node:module";
 
-const { scoreCompetition } = createRequire(import.meta.url)(
-  "../../../server/utils/scoring.js",
-);
+const require = createRequire(import.meta.url);
+const { scoreCompetition } = require("../../../server/utils/scoring.js");
+export const {
+  cupStandings,
+} = require("../../../server/utils/cupStandings.js");
 
 /** Results of `competitions` (matched by competition_id) with their scores. */
 export function scored(competitions, results) {

@@ -61,6 +61,12 @@ class UserService {
     await axios.put(`${me_url}/password`, { current, password });
   }
 
+  /** Change your own email; returns the user with it. */
+  static async changeEmail(current, email) {
+    const res = await axios.put(`${me_url}/email`, { current, email });
+    return res.data.user;
+  }
+
   /** An admin gives a user a new password. */
   static async resetPassword(id, password) {
     await axios.put(`${url}${id}/password`, { password });

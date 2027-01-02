@@ -181,7 +181,8 @@
     "delete-failed": "Poisto epäonnistui. Yritä uudelleen!",
     "missing-current-password": "Syötä nykyinen salasana!",
     "password-too-short": "Salasanassa pitää olla vähintään 8 merkkiä!",
-    "wrong-password": "Nykyinen salasana on väärin!"
+    "wrong-password": "Nykyinen salasana on väärin!",
+    "invalid-email": "Tarkista sähköpostiosoite!"
   },
   "finished": "Päättynyt",
   "fish": "Kala",
@@ -328,7 +329,8 @@
     "theme-light": "Vaalea teema",
     "logout": "Kirjaudu ulos",
     "user-role": "Käyttäjä",
-    "admin-role": "Ylläpitäjä"
+    "admin-role": "Ylläpitäjä",
+    "public-records": "Ennätykset"
   },
   "comp-status": {
     "finished": "Päättynyt",
@@ -539,7 +541,8 @@
     "dashboard": "Omat kilpailut ja cupit",
     "login": "Järjestäjille",
     "results": "Julkiset kilpailujen tulokset",
-    "cups": "Julkiset cuppien pistetilanteet"
+    "cups": "Julkiset cuppien pistetilanteet",
+    "records": "Cuppien voittajat ja suurimmat kalat"
   },
   "names-page": {
     "weights": "Kalojen painot kilpailuittain",
@@ -636,7 +639,7 @@
   "people": {
     "title": "Käyttäjät",
     "help-competitions": "Kenellä on pääsy tähän kilpailuun ja mitä kukin voi tehdä.",
-    "help-cups": "Kenellä on pääsy tähän cupiin ja kaikkiin sen kilpailuihin.",
+    "help-cups": "Kenellä on pääsy tähän cuppiin ja kaikkiin sen kilpailuihin.",
     "shared": "Jaettu",
     "owner": "Omistaja",
     "organizer": "Järjestäjä",
@@ -658,7 +661,7 @@
     "retry": "Yritä uudelleen",
     "refused": "Sinulla ei ole oikeutta tähän. Pyydä omistajalta.",
     "cup-by-owner": "Vain omistaja voi vaihtaa cupin.",
-    "cup-not-shared": "Tätä cupia ei ole jaettu sinulle, vain yksittäinen kilpailu siitä."
+    "cup-not-shared": "Tätä cuppia ei ole jaettu sinulle, vain yksittäinen kilpailu siitä."
   },
   "lock": {
     "ask-organizer": "Vain järjestäjä voi avata kilpailun.",
@@ -694,7 +697,7 @@
   },
   "import-page": {
     "open": "Tuo CSV",
-    "title": "Tuo venekunnat CSV-tiedostosta",
+    "title": "Tuo veneet CSV-tiedostosta",
     "help": "Sarakkeet: veneen numero, kapteeni, varakapteeni, seura/paikkakunta, lähtöpaikka ja tiimi. Otsikkorivi tunnistetaan suomeksi tai englanniksi; ilman sitä sarakkeet luetaan tässä järjestyksessä. Sovelluksen oma CSV-vienti kelpaa sellaisenaan.",
     "file": "CSV-tiedosto",
     "summary": "{ok} venettä voidaan tuoda, {skipped} riviä ohitetaan.",
@@ -705,7 +708,20 @@
     "import": "Tuo {n} venettä",
     "done": "{n} venettä tuotu.",
     "empty": "Tiedostosta ei löytynyt rivejä.",
-    "unreadable": "Tiedostoa ei voitu lukea."
+    "unreadable": "Tiedostoa ei voitu lukea.",
+    "help-weights": "Valmiit tulokset voi tuoda samalla: lisää jokaiselle kalalajille sarake, jonka otsikko on lajin nimi, ja halutessasi sarake ”Suurin” ja lajin nimi. Painot ovat grammoja; kilot käyvät, kun otsikon lopussa on (kg). Aiemmin ilmoittautunut vene saa painot numeronsa perusteella, jos sitä ei ole vielä punnittu.",
+    "template": "Lataa täytettävä pohja",
+    "weights": "Painot luetaan sarakkeista: {list}.",
+    "unknown": "Näitä sarakkeita ei tunnistettu, eikä niitä tuoda: {list}.",
+    "empty-returned": "Ilman painoja olevat veneet ({n}) ovat palanneet ilman saalista",
+    "catch": "Saalis",
+    "no-catch": "Ei saalista",
+    "not-weighed": "Ei punnittu",
+    "biggest": "Suurin",
+    "adds-catch": "Painot lisätään",
+    "bad-weight": "{fish}: ”{value}” ei ole paino",
+    "too-heavy": "Suurin {fish} painaa enemmän kuin koko saalis",
+    "done-weighed": "{n} venettä tuotu, {weighed} punnittu."
   },
   "phone-board": {
     "no-catch": "ei saalista",
@@ -794,5 +810,48 @@
     "image": "kuva",
     "table": "taulukko",
     "new-tab": "Avautuu uuteen välilehteen"
+  },
+  "email-dialog": {
+    "title": "Vaihda sähköposti",
+    "new": "Uusi sähköposti",
+    "why-password": "Vaihto vahvistetaan salasanallasi.",
+    "save": "Vaihda sähköposti",
+    "saved": "Sähköposti vaihdettu"
+  },
+  "records-page": {
+    "views": "Ennätysten näkymät",
+    "lead": "{n} julkista kilpailua vuodesta {year}",
+    "none": "Päättyneitä julkisia kilpailuja ei ole vielä.",
+    "cups": "Cuppien voittajat",
+    "fishes": "Suurimmat kalat",
+    "people": "Eniten voittoja",
+    "races": "{n} kilpailua",
+    "provisional": "Tilanne nyt",
+    "no-cups": "Julkisia cuppeja ei ole vielä.",
+    "no-fishes": "Suurimpia kaloja ei ole vielä kirjattu.",
+    "fishes-help": "Viisi painavinta jokaisesta lajista. Mukana ovat vain kalat, joiden paino on kirjattu tuloksiin.",
+    "people-help": "Julkisten kilpailujen kapteenit. Samannimiset lasketaan yhteen, ja vanhimmista kilpailuista osallistujia voi puuttua.",
+    "col-wins": "Voitot",
+    "col-topThree": "Kolmen joukossa",
+    "col-competitions": "Kilpailut",
+    "col-cupWins": "Cupin voitot",
+    "col-wins-short": "Voitot",
+    "col-competitions-short": "Kisat",
+    "col-cupWins-short": "Cupit",
+    "cups-short": "Cupit",
+    "fishes-short": "Kalat",
+    "people-short": "Voitot",
+    "catches": "Suurimmat saaliit",
+    "catches-short": "Saaliit",
+    "catches-help": "Yhden veneen saalis yhdessä kilpailussa. Vanhimmista kilpailuista puuttuvat ne, joista on tallessa vain pisteet.",
+    "whole-catch": "Koko saalis",
+    "no-catches": "Saaliita ei ole vielä.",
+    "competitions": "Kilpailut",
+    "competitions-short": "Kisat",
+    "competitions-help": "Pienin piste-ero voittajan ja toisen välillä, eniten veneitä ja kaikkien veneiden saalis yhteensä. Yhteissaaliista puuttuvat vanhimmat kilpailut, joista on tallessa vain pisteet.",
+    "closest": "Tasaisimmat voitot",
+    "tie": "Tasapeli",
+    "most-boats": "Eniten veneitä",
+    "most-fish": "Suurin yhteissaalis"
   }
 }

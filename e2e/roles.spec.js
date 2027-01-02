@@ -53,7 +53,8 @@ test("a cup and a competition shared with others", async ({
     const row = weigher.getByRole("row", { name });
     await expect(row.getByText("Jaettu", { exact: true })).toBeVisible();
     await expectAccessible(weigher, "a shared competition on the dashboard");
-    await row.getByRole("link", { name }).click();
+    // (the second one is its cup)
+    await row.getByRole("link", { name }).first().click();
     await weigher.waitForURL("**/overview");
     const header = weigher.locator(".fs-comp-header");
     await expect(header.getByRole("link", { name: "Tulokset" })).toBeVisible();
@@ -107,7 +108,7 @@ test("a cup and a competition shared with others", async ({
     ).toBeVisible();
     // only the competition was shared, not its cup
     await helper.goto(`/cups/${cup_id}`);
-    await expect(helper.getByText("Tätä cupia ei ole jaettu")).toBeVisible();
+    await expect(helper.getByText("Tätä cuppia ei ole jaettu")).toBeVisible();
     await helper.context().close();
   });
 

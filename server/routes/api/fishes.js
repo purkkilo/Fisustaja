@@ -2,8 +2,7 @@
 const express = require("express");
 const { readScope } = require("../../utils/readScope");
 const { ok, fail } = require("../../utils/responses");
-const { isDuplicateKeyError } = require("../../utils/boatNumbers");
-const { cupIdOf } = require("../../utils/copies");
+const { saveBiggest } = require("../../utils/biggestFish");
 const { notifyChange } = require("../../utils/liveUpdates");
 const { requireParentCompetitionAccess } = require("../../utils/ownership");
 const { isLocked, failLocked } = require("../../utils/lock");
@@ -53,34 +52,17 @@ router.put("/biggest", requireAuth, (req, res, next) => {
     });
     if (!boat) return fail(res, 404, "Not found");
 
-    const place = {
-      competition_id: String(competition._id),
-      boat_number: boat.boat_number,
-      fish_id: species.id,
-    };
     if (isLocked(competition)) {
       // it may have been saved before, and only the answer got lost
-      const same = await Fish.findOne({ ...place, weight: grams });
+      const same = await Fish.findOne({
+        competition_id: String(competition._id),
+        boat_number: boat.boat_number,
+        fish_id: species.id,
+        weight: grams,
+      });
       return same ? ok(res, same) : failLocked(res);
     }
-    const save = () =>
-      Fish.findOneAndUpdate(
-        place,
-        {
-          $set: {
-            name: species.name,
-            captain_name: boat.captain_name,
-            cup_id: cupIdOf(competition) ?? "-",
-            weight: grams,
-          },
-        },
-        { upsert: true, returnDocument: "after" },
-      );
-    // another server adding the same fish at once: the second one updates it
-    const saved = await save().catch((err) => {
-      if (isDuplicateKeyError(err)) return save();
-      throw err;
-    });
+    const saved = await saveBiggest(competition, boat, species, grams);
     notifyChange(competition._id);
     return ok(res, saved);
   }).catch(next);

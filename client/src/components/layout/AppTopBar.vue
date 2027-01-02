@@ -37,6 +37,13 @@
         prepend-icon="mdi-account-search-outline"
         >{{ $t("shell.public-names") }}</v-btn
       >
+      <v-btn
+        v-if="mdAndUp"
+        to="/public-records"
+        variant="text"
+        prepend-icon="mdi-star-circle-outline"
+        >{{ $t("shell.public-records") }}</v-btn
+      >
     </template>
     <!-- signed in these are in the menu -->
     <div v-if="!loggedIn" class="fs-topbar__actions">
